@@ -200,7 +200,7 @@
           ],
           lines:["스물셋… 아니 스물넷인가."] },
 
-        { id:"woman", name:"물 긷는 여인", char:"g02_housewife", at:[12, 12], mode:"wander", dir:"down", radius:4, speed:24, rumors:["r08", "r04"], only:"day",
+        { id:"woman", name:"물 긷는 여인", char:"g02_housewife", at:[12, 12], mode:"wander", dir:"down", radius:4, speed:24, rumors:["r24", "r08", "r04"], only:"day",
           lines:[
             "우물은 성문 밖 올리브 뜰에 있어요.",
             "해 뜨기 전에 다녀와야 덜 붐빕니다.",
@@ -360,18 +360,18 @@
         { id:"cr11", name:"환호하는 사람", char:"g07_beggar",          at:[7, 13],  mode:"idle", dir:"up", speed:0, who:"joel", crowd:true, lines:["호산나!"] },
         { id:"cr12", name:"환호하는 사람", char:"g20_levite",          at:[26, 12], mode:"idle", dir:"up", speed:0, who:"joel", crowd:true, lines:["호산나!"] },
 
-        { id:"merchant", name:"천 장수", char:"g12_cloth_merchant", at:[8, 14], mode:"wander", dir:"down", radius:2, speed:18, rumors:["r09", "r01"], only:"day",
+        { id:"merchant", name:"천 장수", char:"g12_cloth_merchant", at:[8, 14], mode:"wander", dir:"down", radius:2, speed:18, rumors:["r21", "r16", "r09", "r01"], only:"day",
           lines:[
             "두로에서 온 아마포입니다. 만져 보세요.",
             "값은… 오늘은 좀 깎아 드리죠.",
           ] },
         /* 밤에만 — 좌판이 걷힌 자리를 쓸어 담는다. 하루 값이 어땠는지는 이 사람이 안다 */
-        { id:"sweeper", name:"파장 청소꾼", char:"g01_laborer", at:[8, 14], mode:"wander", dir:"down", radius:2, speed:20, rumors:["r09", "r03"], only:"night",
+        { id:"sweeper", name:"파장 청소꾼", char:"g01_laborer", at:[8, 14], mode:"wander", dir:"down", radius:2, speed:20, rumors:["r03", "r09"], only:"night",
           lines:[
             "좌판이 다 걷혔습니다. 오늘은 일찍들 접었어요.",
             "쓸어 담은 지푸라기만 봐도 오늘 뭐가 팔렸는지 압니다.",
           ] },
-        { id:"changer", name:"환전상", char:"g13_money_changer", at:[17, 10], mode:"idle", dir:"down", speed:24, rumors:["r10"], only:"day",
+        { id:"changer", name:"환전상", char:"g13_money_changer", at:[17, 10], mode:"idle", dir:"down", speed:24, rumors:["r20", "r15", "r10"], only:"day",
           lines:[
             "성전에 바칠 돈은 여기서 바꾸셔야 합니다.",
           ] },
@@ -383,7 +383,7 @@
           lines:[
             "빵집 심부름 가는 길이에요!",
           ] },
-        { id:"crier", name:"호객꾼", char:"g11_spice_merchant", at:[6, 10], mode:"wander", dir:"down", radius:3, speed:20, rumors:["r03", "r09"], only:"day",
+        { id:"crier", name:"호객꾼", char:"g11_spice_merchant", at:[6, 10], mode:"wander", dir:"down", radius:3, speed:20, rumors:["r21", "r22", "r03", "r14", "r09"], only:"day",
           lines:[
             "오늘 들어온 물건입니다, 보고 가세요!",
           ] },
@@ -463,26 +463,25 @@
       ],
 
       npcs: [
-        { id:"scribe", name:"서기관", char:"g18_scribe", at:[12, 15], mode:"idle", dir:"up", speed:24, rumors:["r06", "r03"], only:"day",
+        { id:"scribe", name:"서기관", char:"g18_scribe", at:[12, 15], mode:"idle", dir:"up", speed:24, rumors:["r18", "r14", "r06", "r03"], only:"day",
           lines:[
             "두루마리를 함부로 만지지 마시오.",
             "오늘은 순례자가 유독 많군.",
           ] },
-        { id:"pilgrim1", name:"순례자", char:"g29_pilgrim_father", at:[14, 13], mode:"wander", dir:"down", radius:4, speed:22, rumors:["r03"], only:"day",
+        { id:"pilgrim1", name:"순례자", char:"g29_pilgrim_father", at:[14, 13], mode:"wander", dir:"down", radius:4, speed:22, rumors:["r03", "r13"], only:"day",
           lines:[
             "갈릴리에서 사흘을 걸어왔습니다.",
           ] },
-        { id:"pilgrim2", name:"순례자", char:"g30_pilgrim_mother", at:[20, 9], mode:"wander", dir:"down", radius:5, speed:26, rumors:["r05"], only:"day",
+        { id:"pilgrim2", name:"순례자", char:"g30_pilgrim_mother", at:[20, 9], mode:"wander", dir:"down", radius:5, speed:26, rumors:["r21", "r17", "r05"], only:"day",
           lines:[
             "이런 뜰은 처음 봅니다.",
           ] },
         /* 밤에만 — 뜰 문을 닫고 등을 켜는 당번. 낮 순례자가 섰던 자리에 선다 */
-        { id:"lamplit", name:"밤 당번 레위인", char:"g20_levite", at:[14, 13], mode:"idle", dir:"down", speed:20, rumors:["r06", "r05"], only:"night",
+        { id:"lamplit", name:"밤 당번 레위인", char:"g20_levite", at:[14, 13], mode:"idle", dir:"down", speed:20, rumors:["r05", "r06"], only:"night",
           lines:[
             "뜰은 닫았습니다. 등만 켜 두는 중입니다.",
-            "낮에 탁자가 엎어진 자리, 아직 저 모양이오.",
           ] },
-        { id:"guard2", name:"성전 경비", char:"g20_levite", at:[8, 9], mode:"patrol", dir:"down", speed:24, path:[[8, 9], [19, 9], [19, 15], [8, 15]], rumors:["r06"],
+        { id:"guard2", name:"성전 경비", char:"g20_levite", at:[8, 9], mode:"patrol", dir:"down", speed:24, path:[[8, 9], [19, 9], [19, 15], [8, 15]], rumors:["r17", "r15", "r06"],
           lines:[
             "안뜰은 이쪽이 아닙니다.",
           ] },
@@ -621,7 +620,7 @@
           ],
           lines:["(목판에 숫자를 적고 있다)"] },
 
-        { id:"gatekeep", name:"문지기", char:"g23_centurion", at:[17, 7], mode:"idle", dir:"left", speed:24, rumors:["r02", "r07"],
+        { id:"gatekeep", name:"문지기", char:"g23_centurion", at:[17, 7], mode:"idle", dir:"left", speed:24, rumors:["r23", "r02", "r07"],
           lines:[
             "해 지기 전에 돌아오시오.",
             "밤에는 문을 닫습니다.",
@@ -630,11 +629,11 @@
           lines:[
             "통행증은 있소?",
           ] },
-        { id:"trader", name:"대상 상인", char:"g26_wealthy_merchant", at:[24, 16], mode:"wander", dir:"down", radius:4, speed:20, rumors:["r07", "r01"],
+        { id:"trader", name:"대상 상인", char:"g26_wealthy_merchant", at:[24, 16], mode:"wander", dir:"down", radius:4, speed:20, rumors:["r16", "r07", "r01"],
           lines:[
             "낙타는 성 밖에 두고 왔습니다.",
           ] },
-        { id:"porter", name:"문지기 조수", char:"g01_laborer", at:[6, 9], mode:"wander", dir:"down", radius:3, speed:24, rumors:["r11", "r02"],
+        { id:"porter", name:"문지기 조수", char:"g01_laborer", at:[6, 9], mode:"wander", dir:"down", radius:3, speed:24, rumors:["r22", "r11", "r02"],
           lines:[
             "짐은 저쪽에 부리세요.",
           ] },
@@ -737,18 +736,18 @@
       ],
 
       npcs: [
-        { id:"farmer", name:"올리브 농부", char:"g01_laborer", at:[23, 16], mode:"wander", dir:"down", radius:3, speed:20, rumors:["r05", "r12"], only:"day",
+        { id:"farmer", name:"올리브 농부", char:"g01_laborer", at:[23, 16], mode:"wander", dir:"down", radius:3, speed:20, rumors:["r19", "r24", "r05", "r13", "r12"], only:"day",
           lines:[
             "압착기는 수확철에만 돌립니다.",
             "올해는 비가 적어 열매가 작아요.",
           ] },
         /* 밤에만 — 골짜기 건너에서 밤을 새우는 무리. 농부가 들어간 자리에 선다 */
-        { id:"torch", name:"횃불 든 사내", char:"g32_diaspora_pilgrim", at:[23, 16], mode:"idle", dir:"down", speed:20, rumors:["r12", "r05"], only:"night",
+        { id:"torch", name:"횃불 든 사내", char:"g32_diaspora_pilgrim", at:[23, 16], mode:"idle", dir:"down", speed:20, rumors:["r12", "r13", "r05"], only:"night",
           lines:[
             "불을 좀 멀리 두시오. 여기서는 눈이 밝으면 손해요.",
             "밤마다 사람이 늘어요. 성 안에서는 못 하는 말들을 여기서 합니다.",
           ] },
-        { id:"shepherd", name:"목자", char:"g04_shepherd", at:[6, 22], mode:"patrol", dir:"down", speed:22, path:[[6, 22], [8, 22], [8, 16], [6, 16]], rumors:["r12"],
+        { id:"shepherd", name:"목자", char:"g04_shepherd", at:[6, 22], mode:"patrol", dir:"down", speed:22, path:[[6, 22], [8, 22], [8, 16], [6, 16]], rumors:["r19", "r12"],
           lines:[
             "해 지기 전에 우리로 몰아야 합니다.",
           ] },
@@ -768,7 +767,7 @@
           lines:[
             "메에—",
           ] },
-        { id:"woman2", name:"물 긷는 여인", char:"g02_housewife", at:[11, 10], mode:"wander", dir:"down", radius:3, speed:18, rumors:["r05"], only:"day",
+        { id:"woman2", name:"물 긷는 여인", char:"g02_housewife", at:[11, 10], mode:"wander", dir:"down", radius:3, speed:18, rumors:["r13", "r05"], only:"day",
           lines:[
             "이 우물 물이 제일 답니다.",
           ] },
@@ -838,7 +837,7 @@
             "다섯 개면 된다니까.",
           ] },
 
-        { id:"host2", name:"집주인", char:"g21_synagogue_leader", at:[11, 8], mode:"wander", dir:"down", radius:2, speed:16, rumors:["r08", "r10"],
+        { id:"host2", name:"집주인", char:"g21_synagogue_leader", at:[11, 8], mode:"wander", dir:"down", radius:2, speed:16, rumors:["r20", "r08", "r14", "r10"],
           lines:[
             "유월절이라 옥상까지 손님을 받습니다.",
             "아래 골목은 발 디딜 틈도 없어요.",
