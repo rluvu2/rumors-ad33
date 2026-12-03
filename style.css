@@ -349,6 +349,9 @@ body.play{padding:0;display:grid;place-items:center;background:#0B0F0C;
    그래서 ③④⑥ 세 줄만 밝게 남깁니다(is-keep) — 나머지는 그냥 하루의 일입니다
    ══════════════════════════════════════════ */
 .book__tab--met.is-off{display:none;}
+/* 요엘의 하루에는 소문이 돌지 않습니다 — 소문 단추와 소문 수첩 칸을 감춥니다 (js/joel.js 의 begin) */
+body.is-joel #btnNotes,
+.book.is-joel .book__tab[data-tab="notes"]{display:none;}
 .met{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;}
 .met li{padding:6px 8px 7px;border-radius:3px;background:#141A17;border-left:2px solid #333D36;}
 .met li b{display:block;font-size:11px;font-weight:600;color:#6B756D;}

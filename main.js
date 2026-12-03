@@ -424,6 +424,9 @@
      ══════════════════════════════════════════ */
   function onAction() {
     if (trans.phase !== 'none') return;
+    /* 외치기가 열린 뒤 대로에서는 SPACE 도 «호산나!» 입니다 — 늘 누르던 열쇠로 외칠 수 있게.
+       (H 와 «호산나» 단추도 그대로 됩니다) */
+    if (!Dlg.isOpen() && Joel.canShout() && Joel.beatOn()) { doShout(); return; }
     if (Dlg.isOpen()) {
       const who = Dlg.target();
       const door = Dlg.advance();
@@ -604,7 +607,8 @@
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const c = Joel.combo();
     // 빗나갔을 때는 «다시» 를 먼저 보여 줍니다 — 잃는 것은 없고 박만 기다리면 됩니다
-    if (bad > 0)      { ctx.fillStyle = '#E0A08C'; ctx.fillText('빗나갔다 — 박을 기다렸다 다시', cx, cy + 8); }
+    if (Joel.carried()) { ctx.fillStyle = '#F2C86B'; ctx.fillText('사람들이 함께 외쳐 줬다!', cx, cy + 8); }
+    else if (bad > 0) { ctx.fillStyle = '#E0A08C'; ctx.fillText('빗나갔다 — 박을 기다렸다 다시', cx, cy + 8); }
     else if (c >= 2)  { ctx.fillStyle = '#F2C86B'; ctx.fillText(`함께 ${c}번째!`, cx, cy + 8); }
     else              { ctx.fillStyle = '#93A197'; ctx.fillText('두 고리가 겹칠 때', cx, cy + 8); }
 
@@ -622,11 +626,12 @@
     if (!Joel.canShout() || Dlg.isOpen() || Quest.busy() || Mini.isOpen() || bookOn) return;
     const r = Joel.shout();
     if (!r) return;
-    Snd.play('quest', r === 'hit' ? 0.6 : 0.3);
-    shoutT = r === 'hit' ? 0.48 : 0.2;
-    shoutHit = r === 'hit';
+    const good = r === 'hit' || r === 'carry';
+    Snd.play('quest', good ? 0.6 : 0.3);
+    shoutT = good ? 0.48 : 0.2;
+    shoutHit = good;
   }
-  let shoutT = 0, shoutHit = false;
+  let shoutT = 0, shoutHit = false, beatNo = 0;
   const btnShout = rd('btnShout');
   if (btnShout) btnShout.addEventListener('click', () => { doShout(); cv.focus(); });
 
@@ -792,8 +797,12 @@
       Joel.applyReveal(npcs);                  // 만난 사람의 이름표를 진짜 이름으로
       const crowd = npcs.filter(n => n.crowd);
       if (crowd.length) Joel.startBeat(); else Joel.stopBeat();
-      if (Joel.beatTick(dt))                   // 박이 넘어갔다 — 무리가 함께 외친다
-        for (const c of crowd) murmurs.set(c, 0.62);
+      if (Joel.beatTick(dt)) {                 // 박이 넘어갔다 — 무리가 함께 외친다
+        /* 열두 사람이 한꺼번에 말풍선을 띄우면 화면이 글씨로 덮입니다.
+           박마다 서너 사람씩 돌아가며 터뜨려도 «다 같이 외친다» 는 느낌은 그대로입니다 */
+        beatNo++;
+        crowd.forEach((c, i) => { if ((i + beatNo) % 3 === 0) murmurs.set(c, 0.62); });
+      }
     }
     if (trans.phase === 'none') checkPortal();
     snapCam();
@@ -916,6 +925,9 @@
 
   /* 사람 하나의 머리 위를 통째로 그린다 */
   function drawTags(e, ox, oy, focused, t) {
+    /* 대로에 늘어선 군중은 이름표를 달지 않습니다 — 열두 장이 한꺼번에 포개지면
+       정작 찾아가야 할 사람(옆에 선 노인)의 이름이 묻힙니다. 바로 앞에 섰을 때만 답니다 */
+    if (e.crowd && !focused) return;
     const a = tagAlpha(e);
     if (a <= 0.02) return;
     const cx = e.x - ox + e.w / 2;

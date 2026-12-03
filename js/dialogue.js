@@ -105,6 +105,9 @@
       return;
     }
     const lines = npc.lines.slice();
+    /* 요엘의 하루에는 소문이 붙지 않습니다 — 아홉 살짜리에게 어른들의 소문(값·병력·은전)은
+       들리지 않는 말이고, 소문 수첩도 열리지 않는 날입니다 (js/joel.js 의 연출 원칙) */
+    if (quiet()) { open(npc.name, lines, npc, null, null); return; }
     const fresh = npc.rumors.find(id => RUMORS[id] && !has(id));
     if (fresh) {
       lines.push(RUMORS[fresh].text);
@@ -159,8 +162,11 @@
     el.list.lastChild.scrollIntoView({ block: 'nearest' });
   }
 
+  /* 소문이 돌지 않는 회차인가 — 요엘의 하루 */
+  const quiet = () => !!(NS.Joel && NS.Joel.isRun());
+
   /* 아직 못 들은 소문을 쥐고 있는 사람인가 — 머리 위 «!» 표시에 씁니다 */
-  const hasNews = npc => !!npc.rumors && npc.rumors.some(id => RUMORS[id] && !has(id));
+  const hasNews = npc => !quiet() && !!npc.rumors && npc.rumors.some(id => RUMORS[id] && !has(id));
 
   /* 개발용 — debug.html 의 «소문 전부» 단추. 열두 자락을 한꺼번에 들은 것으로 칩니다 */
   const learnAll = () => { for (const id in RUMORS) learn(id); };

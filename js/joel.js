@@ -71,9 +71,10 @@
     word = false; shoutOn = false; seen = false; ending = false; endT = 0;
     met.clear(); picked.clear(); murmured.clear(); reveal.length = 0;
     beat.live = false; beat.t = 0; beat.off = 0;
-    beat.combo = 0; beat.best = 0; beat.hit = 0; beat.miss = 0; beat.lock = 0;
+    beat.combo = 0; beat.best = 0; beat.hit = 0; beat.miss = 0; beat.lock = 0; beat.carry = 0;
     if (el.book) el.book.classList.toggle('is-joel', on);
     if (el.tab) el.tab.classList.toggle('is-off', !on);
+    document.body.classList.toggle('is-joel', on);   // 소문 단추·소문 수첩 칸을 감춥니다 (style.css)
     paintSheet();
     paintShout();
   }
@@ -224,7 +225,7 @@
   const WINDOW = 0.15;                     // 이 안에 누르면 «맞춰 외쳤다» (한 박의 3분의 1쯤)
   const LOCK = 0.34;                       // 한 번 누른 뒤 이만큼은 안 받습니다 — 마구 눌러서는 안 됩니다
   const beat = { t: 0, off: 0, combo: 0, best: 0, live: false,
-                 hit: 0, miss: 0, lock: 0 };
+                 hit: 0, miss: 0, lock: 0, carry: 0 };
 
   const beatOn = () => on && beat.live;
   /* 0~1 — 지금 박의 어디쯤인가. 0 이 박의 한복판입니다 (화면의 박자 판이 씁니다) */
@@ -243,6 +244,7 @@
     if (beat.hit > 0) beat.hit -= dt;
     if (beat.miss > 0) beat.miss -= dt;
     if (beat.lock > 0) beat.lock -= dt;
+    if (beat.carry > 0) beat.carry -= dt;
     return Math.floor(beat.t / BEAT) !== was;
   }
 
@@ -252,10 +254,14 @@
     return Math.min(p, BEAT - p);
   }
 
-  /* 눌렀다 — 'hit'(맞춰 외쳤다) · 'off'(빗나갔다, 한 번 더) · null(아직 못 외치거나 손이 덜 떨어졌다)
+  /* 눌렀다 — 'hit'(맞춰 외쳤다) · 'carry'(빗나갔지만 군중이 메워 줬다) · 'off'(빗나갔다, 한 번 더)
+            · null(아직 못 외치거나 손이 덜 떨어졌다)
 
      빗나가면 아무것도 오르지 않습니다. 잃는 것도 없으니 그냥 한 번 더 외치면 됩니다.
-     한 번 누른 뒤 LOCK 동안은 받지 않으므로 마구 두드려서는 채워지지 않습니다 */
+     다만 CARRY 번 빗나갈 때마다 군중이 한 번 메워 줍니다 — 박자를 못 맞추는 사람도
+     계속 외치기만 하면 결국 채워집니다 (실패 판정이 없는 하루).
+     한 번 누른 뒤 LOCK 동안은 받지 않으므로 마구 두드려서는 빨리 채워지지 않습니다 */
+  const CARRY = 3;
   function shout() {
     if (!canShout()) return null;
     if (!beat.live) startBeat();
@@ -271,6 +277,12 @@
     }
     beat.combo = 0;
     beat.off++;
+    if (beat.off % CARRY === 0) {                  // 군중이 메워 준다
+      beat.hit = 0.34; beat.miss = 0; beat.carry = 1.1;
+      shouts++;
+      paintShout();
+      return 'carry';
+    }
     beat.miss = 0.34; beat.hit = 0;
     return 'off';
   }
@@ -378,7 +390,7 @@
     /* 박자 판 */
     BEAT, startBeat, stopBeat, beatTick, beatOn, beatPhase, beatPulse,
     combo: () => beat.combo, bestCombo: () => beat.best, misses: () => beat.off,
-    hitGlow: () => beat.hit, missGlow: () => beat.miss,
+    hitGlow: () => beat.hit, missGlow: () => beat.miss, carried: () => beat.carry > 0,
     look, wasSeen,
     openEnd, closeEnd, isEnd, saved, subtitleFor,
     onEnd: fn => { onClose = fn; }
