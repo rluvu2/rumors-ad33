@@ -990,7 +990,7 @@
       if (tg.map && tg.map !== mapId) continue;
       if (tg.npc) {
         for (const n of live(w))
-          if (n.id === tg.npc) out.push({ x: n.x + n.w / 2, y: headTop(n), top: 41 });
+          if (n.id === tg.npc) out.push({ x: n.x + n.w / 2, y: headTop(n), top: 29, n });
         continue;
       }
       const o = tg.ref || (tg.obj ? w.objs.find(x => x.a === tg.obj && (x.talk || x.to)) : null);
@@ -1007,14 +1007,16 @@
     return out;
   }
 
-  function drawGoalMarks(w, ox, oy, t) {
+  function drawGoalMarks(w, ox, oy, t, talkTo) {
     const spots = goalSpots(w);
     if (!spots.length) return;
     const px = player.x + player.w / 2, py = player.y + player.h / 2;
     let near = null, nd = Infinity;
     for (const s of spots) {
       const sx = s.x - ox, sy = s.y - oy;
-      drawMark(sx, sy - s.top, t);
+      // 사람 위 ▼ 는 이름표 바로 위에 붙인다. 말풍선·«!» 가 떠 있으면 그 한 줄 위로 비킨다
+      const top = s.n && (s.n === talkTo || Dlg.hasNews(s.n)) ? 41 : s.top;
+      drawMark(sx, sy - top, t);
       if (s.label) exitLabel(s.label, sx, sy - s.top - 8);
       const d = Math.hypot(s.x - px, s.y - py);
       if (d < nd) { nd = d; near = s; }
@@ -1231,7 +1233,7 @@
     }
     drawBeat();                                        // 대로의 박자 판
 
-    drawGoalMarks(w, ox, oy, t);
+    drawGoalMarks(w, ox, oy, t, near);
 
     drawSpecOverlay(w, ox, oy);
 
