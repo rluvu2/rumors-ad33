@@ -443,8 +443,10 @@
     if (n) {
       /* 아직 손이 빈 요엘 — 건넬 것이 있어야 건네는 장면이 됩니다.
          가지를 꺾어 오기 전에는 조우가 열리지 않습니다 (js/map.js 의 needs) */
-      if (n.needs === 'branch' && Joel.isRun() && Joel.branches() <= 0) {
-        Dlg.lookAt('요엘', ['아직 드릴 게 없다.', '종려 가지부터 꺾어 와야지.'], null);
+      if (n.needs === 'branch' && Joel.isRun() && Joel.inHand() <= 0) {
+        Dlg.lookAt('요엘', Joel.branches() > 0
+          ? ['손에 든 가지가 없다.', '성 밖 종려나무에서 더 꺾어 와야지.']
+          : ['아직 드릴 게 없다.', '종려 가지부터 꺾어 와야지.'], null);
         stickOff();
         return;
       }

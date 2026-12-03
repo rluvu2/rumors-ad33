@@ -68,7 +68,7 @@
   function begin(castId) {
     on = castId === ID;
     branch = 0; stone = 0; heard = 0; shouts = 0;
-    word = false; shoutOn = false; seen = false; ending = false; endT = 0; triedHigh = false;
+    word = false; shoutOn = false; seen = false; ending = false; endT = 0; triedHigh = false; given = 0;
     met.clear(); picked.clear(); murmured.clear(); reveal.length = 0;
     beat.live = false; beat.t = 0; beat.off = 0;
     beat.combo = 0; beat.best = 0; beat.hit = 0; beat.miss = 0; beat.lock = 0; beat.carry = 0;
@@ -157,12 +157,19 @@
      «글씨 쓰는 군인» 이 «롱기누스» 가 되는 식입니다. 아이는 이름을 못 들었지만
      플레이어는 이제 압니다. 수첩에는 아이가 붙인 이름 그대로 남습니다.
      ⑥ 나귀 탄 사람만은 끝까지 이름이 없습니다 — 요엘은 «이름도 모른다» 가 그 사람의 자리입니다 */
+  /* 돌려주는 값 — 수첩에 새로 적힌 한 줄 { name, line } (이미 적혀 있었으면 null).
+     main.js 가 이 한 줄을 화면 아래에 잠깐 띄웁니다 — 수첩이 채워지는 것이 이 하루의 진행입니다.
+     gives 를 단 사람(닛시 · 베드로 · 미갈)은 가지를 받아 가므로 손에 든 가지가 하나 줄어듭니다 */
   function meetNpc(npc) {
-    if (!on || !npc) return false;
+    if (!on || !npc) return null;
     if (npc.real) npc.name = npc.real;
     if (npc.reveals) reveal.push(npc.reveals);       // 병사를 만나면 그 뒤의 빌라도 이름이 드러납니다
-    return npc.meet ? meet(npc.meet) : false;
+    if (!npc.meet || !meet(npc.meet)) return null;
+    if (npc.gives && inHand() > 0) given++;
+    return SHEET[npc.meet];
   }
+  let given = 0;                                     // 건네준 가지
+  const inHand = () => Math.max(0, branch - given);  // 손에 든 가지
   /* 이름이 드러나기를 기다리는 사람들 — main.js 가 판마다 훑어 갈아 끼웁니다 */
   const reveal = [];
   function applyReveal(npcs) {
@@ -408,7 +415,7 @@
   NS.Joel = {
     ID, BRANCH, SHOUT, SHEET, WORD, CORE,
     init, begin, isRun,
-    canPick, pick, pickTargets, branches: () => branch, hasStone: () => stone > 0,
+    canPick, pick, pickTargets, branches: () => branch, inHand: () => inHand(), hasStone: () => stone > 0,
     heard: id => murmured.has(id),
     meet, meetNpc, applyReveal, met: () => met, metCount, paintSheet,
     overhear, heardCount,

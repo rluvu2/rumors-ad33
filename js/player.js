@@ -41,6 +41,7 @@
       murmur: d.murmur || null,                // 곁을 지나가면 들리는 한 마디 (요엘의 골목)
       real: d.real || null,                    // 만나고 나면 드러나는 진짜 이름
       needs: d.needs || null,                  // needs:"branch" — 손에 가지가 있어야 말이 걸린다
+      gives: !!d.gives,                        // gives:true — 가지를 받아 간다 (손에 든 가지가 하나 준다)
       reveals: d.reveals || null,              // 이 사람을 만나면 저 사람의 이름이 드러난다 (병사 → 빌라도)
       crowd: !!d.crowd,                        // 박자에 맞춰 «호산나» 를 외치는 무리
       firm: !!d.firm,                          // firm:true — 비켜 주지 않고 벽처럼 막는 사람 (창 든 열)

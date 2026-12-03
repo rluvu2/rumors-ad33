@@ -164,7 +164,7 @@
 
         /* ⑤ 베드로 — 던진 가지를 주워서 웃으며 함께 흔든다. 사다리에서 처음으로 받아 주는 사람 */
         { id:"peter", name:"제일 큰 아저씨", real:"시몬 베드로", char:"b05_peter", at:[17, 13], mode:"idle", dir:"down", speed:20,
-          who:"joel", meet:5, needs:"branch",
+          who:"joel", meet:5, needs:"branch", gives:true,
           say:[
             { w:"—",      t:"요엘이 가지를 떨어뜨린다. 큰 남자가 주워 준다." },
             { w:"베드로", t:"이거 네 거냐?" },
@@ -182,7 +182,7 @@
           ],
           lines:["구레네에서 걸어왔단다."] },
         { id:"michal", name:"손 없는 아주머니", real:"미갈", char:"g06_old_woman", at:[6, 20], mode:"idle", dir:"right", speed:14,
-          who:"joel", meet:8, needs:"branch",
+          who:"joel", meet:8, needs:"branch", gives:true,
           say:[
             { w:"요엘", t:"아주머니, 가지 하나 드릴까요?" },
             { w:"—",    t:"두 손이 다 찼다. 요엘이 짐 위에 얹어 준다." },
@@ -590,7 +590,7 @@
 
            ② 닛시 — 야단치면서도 받아 줍니다 */
         { id:"nitssi", name:"문 지키는 사람", real:"닛시", char:"p2_nitssi", at:[16, 13], mode:"idle", dir:"down", speed:22,
-          who:"joel", meet:2, needs:"branch",
+          who:"joel", meet:2, needs:"branch", gives:true,
           say:[
             { w:"닛시", t:"뛰지 마라, 꼬맹아." },
             { w:"요엘", t:"아저씨도 하나 가지실래요?" },
