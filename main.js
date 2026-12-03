@@ -913,6 +913,63 @@
     ctx.restore();
   }
 
+  /* ══════════════════════════════════════════
+     지금 찾아가야 할 곳 — 금색 ▼ 와 가장자리 화살표
+
+     표적이 여럿이면(수군거리는 세 사람 · 종려나무 · 만날 사람들) 모두에 ▼ 를 붙이고,
+     화면 밖 화살표는 가장 가까운 하나에만 세웁니다 (화살표가 여럿이면 어디로 가란 말인지 흐려집니다).
+     할 일이 딴 장소에 있으면 «그리로 나가는 길목» 에 ▼ 와 장소 이름을 세웁니다 —
+     작은 지도를 보지 않아도 화면 안에서 길이 읽히게
+     ══════════════════════════════════════════ */
+  function goalSpots(w) {
+    const out = [];
+    for (const tg of Quest.targets()) {
+      if (tg.map && tg.map !== mapId) continue;
+      if (tg.npc) {
+        for (const n of live(w))
+          if (n.id === tg.npc) out.push({ x: n.x + n.w / 2, y: headTop(n), top: 41 });
+        continue;
+      }
+      const o = tg.ref || (tg.obj ? w.objs.find(x => x.a === tg.obj && (x.talk || x.to)) : null);
+      if (!o) continue;
+      const a = A.ATLAS[o.a];
+      out.push({ x: o.c * TILE + a.w / 2, y: o.r * TILE, top: 12 });
+    }
+    if (!out.length) {
+      const s = Quest.step();
+      const ex = (s && s.at && s.at !== mapId) ? Map2.exitToward(w, s.at) : null;
+      // 판 맨 위 줄의 길목(골목 → 성문)은 표지가 판 밖으로 나가지 않게 조금 안쪽에 세운다
+      if (ex) out.push({ x: ex.x, y: Math.max(40, ex.y - (ex.door ? 26 : 6)), top: 14, label: Map2.mapName(ex.next) });
+    }
+    return out;
+  }
+
+  function drawGoalMarks(w, ox, oy, t) {
+    const spots = goalSpots(w);
+    if (!spots.length) return;
+    const px = player.x + player.w / 2, py = player.y + player.h / 2;
+    let near = null, nd = Infinity;
+    for (const s of spots) {
+      const sx = s.x - ox, sy = s.y - oy;
+      drawMark(sx, sy - s.top, t);
+      if (s.label) exitLabel(s.label, sx, sy - s.top - 8);
+      const d = Math.hypot(s.x - px, s.y - py);
+      if (d < nd) { nd = d; near = s; }
+    }
+    if (near) edgeArrow(near.x - ox, near.y - oy, t);
+  }
+
+  /* 나가는 길목 위의 «→ 장소 이름» */
+  function exitLabel(text, cx, by) {
+    ctx.font = '600 9px "IBM Plex Sans KR", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const s = '→ ' + text, w = Math.ceil(ctx.measureText(s).width) + 10;
+    const x = Math.round(Math.max(4, Math.min(VW - w - 4, cx - w / 2))), y = Math.round(Math.max(4, by - 12));
+    ctx.fillStyle = 'rgba(44,32,10,.92)'; ctx.fillRect(x, y, w, 12);
+    ctx.fillStyle = '#F2C86B'; ctx.fillText(s, x + w / 2, y + 6.5);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+
   /* 아직 못 들은 소문을 쥔 사람 위에 뜨는 «!» */
   function drawNews(cx, by, t) {
     const x = Math.round(cx - 2), y = Math.round(by - 12 + Math.sin(t * 3.4) * 1.6);
@@ -1111,26 +1168,7 @@
     }
     drawBeat();                                        // 대로의 박자 판
 
-    // 지금 찾아가야 할 사람·물건 — 이름표가 옅어져도 표지가 남고,
-    // 화면 밖에 있으면 가장자리에 방향 화살표가 선다
-    const tg = Quest.target();
-    if (tg && (!tg.map || tg.map === mapId)) {
-      let mx = null, my = 0, npcTarget = false;
-      if (tg.npc)
-        for (const n of live(w))
-          if (n.id === tg.npc) { mx = n.x - ox + n.w / 2; my = headTop(n) - oy; npcTarget = true; }
-      if (mx === null && tg.obj)
-        for (const o of w.objs) {
-          if (o.a !== tg.obj || !(o.talk || o.to)) continue;
-          const a = A.ATLAS[o.a];
-          mx = o.c * TILE - ox + a.w / 2; my = o.r * TILE - oy;
-          break;
-        }
-      if (mx !== null) {
-        drawMark(mx, my - (npcTarget ? 41 : 12), t);
-        edgeArrow(mx, my, t);
-      }
-    }
+    drawGoalMarks(w, ox, oy, t);
 
     drawSpecOverlay(w, ox, oy);
 

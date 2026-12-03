@@ -68,7 +68,7 @@
   function begin(castId) {
     on = castId === ID;
     branch = 0; stone = 0; heard = 0; shouts = 0;
-    word = false; shoutOn = false; seen = false; ending = false; endT = 0;
+    word = false; shoutOn = false; seen = false; ending = false; endT = 0; triedHigh = false;
     met.clear(); picked.clear(); murmured.clear(); reveal.length = 0;
     beat.live = false; beat.t = 0; beat.off = 0;
     beat.combo = 0; beat.best = 0; beat.hit = 0; beat.miss = 0; beat.lock = 0; beat.carry = 0;
@@ -103,8 +103,12 @@
     if (got >= o.pick) return { who: '종려나무', lines: ['이 나무에서 꺾을 만한 가지는 다 꺾었다.'] };
 
     if (o.high) {                                     // 안 닿는 가지 — 돌이 있어야 한다
-      if (!stone) return { who: '종려나무',
-        lines: ['가지가 높다. 발끝을 세워도 손이 안 닿는다.', '무언가 던져서 떨어뜨려야 할 것 같다.'] };
+      if (!stone) {
+        triedHigh = true;                             // 이제 돌무더기에도 금색 표지가 붙습니다 (pickTargets)
+        return { who: '종려나무',
+          lines: ['가지가 높다. 발끝을 세워도 손이 안 닿는다.', '무언가 던져서 떨어뜨려야 할 것 같다.',
+                  '근처에 주먹만 한 돌이 굴러다니던데.'] };
+      }
       stone = 0;
       picked.set(o, got + 1);
       return { got: ++branch, who: '종려나무',
@@ -112,6 +116,27 @@
     }
     picked.set(o, got + 1);
     return { got: ++branch, who: '종려나무', lines: [`가지를 하나 꺾었다. 종려 가지 ${branch}개.`] };
+  }
+
+  /* 가지를 꺾으러 갈 자리 — js/quest.js 의 targets 가 묻습니다 (금색 ▼ 를 붙일 곳).
+     가지가 남은 나무는 모두 짚고, 높은 가지에 한 번 손을 뻗어 본 뒤에야 돌무더기도 짚습니다 —
+     «던져야겠다» 를 스스로 떠올릴 틈은 남겨 두고, 헤매지는 않게 */
+  let triedHigh = false;
+  function pickTargets(map) {
+    const m = on && NS.World ? NS.World.MAPS[map] : null;
+    if (!m) return [];
+    const out = [];
+    let highLeft = false;
+    for (const o of m.objs) {
+      if (!o.pick || (picked.get(o) || 0) >= o.pick) continue;
+      if (o.high) highLeft = true;
+      out.push({ map, ref: o });
+    }
+    if (highLeft && !stone && triedHigh) {
+      const s = m.objs.find(o => o.stone);
+      if (s) out.push({ map, ref: s });
+    }
+    return out;
   }
 
   /* ══════════════════════════════════════════
@@ -383,7 +408,8 @@
   NS.Joel = {
     ID, BRANCH, SHOUT, SHEET, WORD, CORE,
     init, begin, isRun,
-    canPick, pick, branches: () => branch, hasStone: () => stone > 0,
+    canPick, pick, pickTargets, branches: () => branch, hasStone: () => stone > 0,
+    heard: id => murmured.has(id),
     meet, meetNpc, applyReveal, met: () => met, metCount, paintSheet,
     overhear, heardCount,
     learnWord, canShout, shout, shoutCount, knowsWord: () => word,

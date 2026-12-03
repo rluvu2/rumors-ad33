@@ -270,6 +270,7 @@
   let now = null;           // 지금 떠 있는 카드 { kind, step }
   let cardT = 0;            // 저절로 넘어가기까지 남은 시간(초)
   const stat = new Map();   // 할 일 → 'done' | 'miss'
+  const talked = new Set(); // 오늘 말을 건 사람 (npc id)
   const purse = { coin: 0, games: 0 };   // 좌판에서 번 세겔
   let el = {};
 
@@ -301,7 +302,7 @@
     plan = PLANS[castId] || null;
     ph = 'day'; idx = 0; prog = 0; here = mapId || null; sig = '';
     pend = []; now = null; cardT = 0; over = false;
-    stat.clear(); purse.coin = 0; purse.games = 0;
+    stat.clear(); talked.clear(); purse.coin = 0; purse.games = 0;
     joelDone = false;
     if (!plan) { hideAll(); return; }
     if (Clock()) Clock().begin(plan.n, plan.len);   // len 을 적어 둔 하루는 마디 길이가 다릅니다
@@ -341,6 +342,9 @@
      ══════════════════════════════════════════ */
   function on(kind, data) {
     if (kind === 'visit') here = data;
+    /* 오늘 말을 건 사람은 모두 적어 둡니다 — 차례가 오기 전에 미리 만난 사람도
+       그 차례가 되면 곧바로 «끝낸 일» 로 넘어갑니다 (같은 사람에게 두 번 말 걸게 하지 않기) */
+    if (kind === 'talk' && data && data.id) talked.add(data.id);
     const s = step();
     if (!s || brief || over) { paint(); return; }
 
@@ -387,6 +391,7 @@
       case 'hear':   return J ? J.heardCount() : 0;    // 골목에서 지나가며 들은 말
       case 'meet':   return J ? J.metCount() : 0;      // 수첩에 오른 사람
       case 'shout':  return J ? J.shoutCount() : 0;    // «호산나!»
+      case 'meetSet': return (s.npcs || []).filter(id => talked.has(id)).length;   // 순서 없이 만나기
       default:       return prog;
     }
   }
@@ -396,11 +401,12 @@
     switch (s.goal) {
       case 'gather': case 'hear': case 'meet': case 'shout':
         return progOf(s) >= (s.n || 1);
+      case 'meetSet': return progOf(s) >= (s.n || (s.npcs || []).length);
       case 'rumor':  return rumors() >= (s.n || 1);
       /* 이미 그 장소에 서 있으면 «가기» 는 끝난 것으로 봅니다 —
          해가 질 때 마침 그 장소에 있었다면 밖으로 나갔다 올 까닭이 없으니까 */
       case 'visit':  return prog >= 1 || here === s.at;
-      case 'talkTo':
+      case 'talkTo': return prog >= 1 || talked.has(s.npc);
       case 'game':   return prog >= 1;
       default:       return prog >= (s.n || 1);
     }
@@ -707,11 +713,30 @@
       if (el[k]) el[k].classList.remove('is-on');
   }
 
-  /* 지금 찾아가야 할 사람·물건 — main.js 가 그 위에 금색 표지를 붙일 때 씁니다 */
-  function target() {
+  /* 지금 찾아가야 할 것들 — 사람·물건이 여럿일 수 있습니다.
+     main.js 는 이 목록의 모든 자리 위에 금색 ▼ 를 붙이고, 작은 지도는 가장 가까운 곳을 짚습니다.
+       npc  — js/map.js 의 npcs id        obj — 그림 열쇠 (그 그림의 첫 물건)
+       ref  — 물건 그 자체 (종려나무처럼 같은 그림이 여럿일 때)
+     · hear    : 아직 못 지나간 수군거리는 사람들 (s.npcs)
+     · gather  : 가지가 남은 종려나무 — 높은 가지가 남았고 손에 돌이 없으면 돌무더기도
+     · meetSet : 아직 못 만난 사람들 (s.npcs) */
+  function targets() {
     const s = step();
-    if (!s || brief || over || (!s.npc && !s.obj)) return null;
-    return { map: s.at, npc: s.npc || null, obj: s.obj || null };
+    if (!s || brief || over) return [];
+    const J = NS.Joel;
+    if (s.goal === 'hear' && s.npcs)
+      return s.npcs.filter(id => !(J && J.heard(id))).map(id => ({ map: s.at, npc: id }));
+    if (s.goal === 'gather' && J) return J.pickTargets(s.at);
+    if (s.goal === 'meetSet' && s.npcs)
+      return s.npcs.filter(id => !talked.has(id)).map(id => ({ map: s.at, npc: id }));
+    if (s.npc) return [{ map: s.at, npc: s.npc }];
+    if (s.obj) return [{ map: s.at, obj: s.obj }];
+    return [];
+  }
+  /* 예전 창구 — 첫 표적 하나만 */
+  function target() {
+    const t = targets()[0];
+    return t ? { map: t.map, npc: t.npc || null, obj: t.obj || null, ref: t.ref || null } : null;
   }
 
   /* ══════════════════════════════════════════
@@ -744,7 +769,7 @@
   const canRest = () => !!plan && !(plan.len && plan.len.night === 0)
                      && !over && !brief && !now && idx >= list().length;
 
-  NS.Quest = { init, begin, on, tick, target, paint, earn, nightfall, endDay, canRest, dev,
+  NS.Quest = { init, begin, on, tick, target, targets, paint, earn, nightfall, endDay, canRest, dev,
                /* 지금 할 일 한 줄 그대로 — 작은 지도(js/minimap.js)가 «어느 장소인가 · 무엇을 하나» 를 읽습니다 */
                step: () => (brief || over ? null : step()),
                isBrief: () => brief, closeBrief,

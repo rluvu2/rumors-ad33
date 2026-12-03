@@ -144,6 +144,20 @@
 
   const mapName = id => (W().MAPS[id] ? W().MAPS[id].name : id);
 
+  /* 할 일이 딴 장소에 있을 때 — 이 장소에서 «그리로 나가는 길목» 의 자리(픽셀).
+     두 칸짜리 길처럼 같은 행선지의 길목이 여럿이면 그 가운데를 짚습니다.
+     main.js 가 이 자리에 금색 ▼ 와 «→ 장소 이름» 을 세웁니다 */
+  function exitToward(w, far) {
+    if (!w || !far || far === w.id) return null;
+    const next = route(w.id, far);
+    if (!next) return null;
+    const list = exitsOf(w.id).filter(e => e.to === next);
+    if (!list.length) return null;
+    const c = list.reduce((s, e) => s + e.c, 0) / list.length;
+    const r = list.reduce((s, e) => s + e.r, 0) / list.length;
+    return { next, far, door: list[0].kind === 'door', x: (c + 0.5) * TILE, y: (r + 0.5) * TILE };
+  }
+
   /* ══════════════════════════════════════════
      3. 지금 할 일이 어디에 있나
 
@@ -153,26 +167,38 @@
     const Q = NS.Quest;
     if (!Q || !Q.active || !Q.active() || Q.isOver()) return null;
     const s = Q.step ? Q.step() : null;
-    const tg = Q.target();
-    const at = (s && s.at) || (tg && tg.map) || null;
-    if (!s && !tg) return null;
-    return { at, npc: tg ? tg.npc : null, obj: tg ? tg.obj : null, goal: s ? s.goal : null };
+    const list = Q.targets ? Q.targets() : [];
+    const at = (s && s.at) || (list[0] && list[0].map) || null;
+    if (!s && !list.length) return null;
+    return { at, list, goal: s ? s.goal : null };
   }
 
-  /* 할 일의 표적이 이 장소 어디에 서 있나 — 칸 자리로 돌려줍니다 */
-  function aimSpot(w, a) {
-    if (!a) return null;
-    if (a.npc)
+  /* 표적 하나가 이 장소 어디에 서 있나 — 칸 자리로 돌려줍니다 */
+  function spotOf(w, tg) {
+    if (tg.map && tg.map !== w.id) return null;
+    if (tg.npc) {
       for (const n of w.npcs)
-        if (n.id === a.npc && !n.off) return { c: (n.x + n.w / 2) / TILE, r: (n.y + n.h / 2) / TILE };
-    if (a.obj) {
-      for (const o of w.objs) {
-        if (o.a !== a.obj || !(o.talk || o.to)) continue;
-        const f = W().footOf(o);
-        return f ? { c: f.c + f.w / 2, r: f.r + f.h - 0.5 } : { c: o.c, r: o.r };
-      }
+        if (n.id === tg.npc && !n.off) return { c: (n.x + n.w / 2) / TILE, r: (n.y + n.h / 2) / TILE };
+      return null;
     }
-    return null;
+    const o = tg.ref || (tg.obj ? w.objs.find(x => x.a === tg.obj && (x.talk || x.to)) : null);
+    if (!o) return null;
+    const f = W().footOf(o);
+    return f ? { c: f.c + f.w / 2, r: f.r + f.h - 0.5 } : { c: o.c, r: o.r };
+  }
+
+  /* 표적이 여럿이면(수군거리는 세 사람 · 종려나무 · 만날 사람들) 나에게서 가장 가까운 곳을 짚습니다 */
+  function aimSpot(w, a, player) {
+    if (!a || !a.list) return null;
+    let best = null, bd = Infinity;
+    const pc = player ? (player.x + player.w / 2) / TILE : 0, pr = player ? (player.y + player.h / 2) / TILE : 0;
+    for (const tg of a.list) {
+      const s = spotOf(w, tg);
+      if (!s) continue;
+      const d = Math.hypot(s.c - pc, s.r - pr);
+      if (d < bd) { bd = d; best = s; }
+    }
+    return best;
   }
 
   /* 할 일 한 줄이 시키는 «몸짓» — 지도 아래에 한 줄로 적어 둡니다 */
@@ -182,7 +208,11 @@
     look:   '앞에 서서 SPACE — 살펴봅니다',
     game:   '앞에 서서 SPACE — 판을 엽니다',
     visit:  '그 자리로 걸어 들어갑니다',
-    rumor:  '머리 위 « ! » 인 사람에게 SPACE'
+    rumor:  '머리 위 « ! » 인 사람에게 SPACE',
+    hear:   '금색 ▼ 사람 곁을 지나가기만 하면 됩니다',
+    gather: '금색 ▼ 나무 앞에서 SPACE',
+    meetSet:'금색 ▼ 사람 앞에서 SPACE',
+    shout:  '두 고리가 겹칠 때 SPACE'
   };
 
   /* ══════════════════════════════════════════
@@ -225,7 +255,7 @@
     ctx.drawImage(b.cv, ox, oy);
 
     const a = aim(w);
-    const spot = aimSpot(w, a);
+    const spot = aimSpot(w, a, player);
     const far = a && a.at && a.at !== w.id ? a.at : null;
     const next = far ? route(w.id, far) : null;
     const pulse = 0.62 + 0.38 * Math.sin(t * 4);
@@ -317,5 +347,5 @@
     if (ready && el.where && w) el.where.textContent = w.def.name;
   }
 
-  NS.Minimap = { init, paint, show, toggle, isOn, onTravel, route, mapName };
+  NS.Minimap = { init, paint, show, toggle, isOn, onTravel, route, mapName, exitToward, exitsOf };
 })();
