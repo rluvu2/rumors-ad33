@@ -432,7 +432,14 @@
       const door = Dlg.advance();
       Quest.on('advance');                       // 소문은 대사를 넘기는 사이에 늘어난다
       if (!Dlg.isOpen() && who) {                // 방금 대화가 끝났다
-        Joel.meetNpc(who);                       // 요엘의 수첩 — 만나기만 하면 채워집니다
+        // 요엘의 수첩 — 만나기만 하면 채워집니다. 새로 적힌 한 줄은 화면 위에 잠깐 띄웁니다
+        const got = Joel.meetNpc(who);
+        if (got) {
+          toast('수첩에 적었다', `${got.name} — ${got.line}`,
+                coach.book ? '' : (touch() ? '«할 일» 단추로 수첩을 펼쳐 볼 수 있습니다' : 'T 를 누르면 수첩을 펼쳐 봅니다'));
+          coach.book = true;
+          Snd.play('quest', 0.45);
+        }
         // 뜻을 배우는 것이 곧 조작 해금입니다 (기획안 5절 «호산나가 무슨 뜻이에요?»)
         if (who.id === 'hosanna' && Joel.learnWord()) Snd.play('quest', 0.6);
       }
@@ -450,6 +457,7 @@
         stickOff();
         return;
       }
+      coach.talk = true;                         // 말 걸기를 한 번 해냈다 — 이제 그 안내는 띄우지 않는다
       n.busy = true;
       const dx = player.x - n.x, dy = player.y - n.y;
       if (Math.abs(dx) > Math.abs(dy)) n.dir = dx > 0 ? 'right' : 'left';
@@ -462,6 +470,7 @@
     }
     const o = facingObj();
     if (o) {
+      coach.look = true;
       if (o.game && Mini.has(o.game)) { openMini(o.game); return; }   // 좌판의 작은 판
       // 요엘의 종려 가지 · 돌 — 꺾거나 줍습니다 (js/joel.js)
       if (Joel.canPick(o)) {
@@ -529,6 +538,56 @@
     const on = canRest();
     restBtn.classList.toggle('is-on', on);
     if (on && restLab) restLab.textContent = Clock.isNight() ? '잠자리' : '눈 붙이기';
+  }
+
+  /* ══════════════════════════════════════════
+     3-d. 한 줄 안내 — 쪽지(toast)와 길잡이(coach)
+
+     쪽지 — 화면 아래 가운데(길잡이 바로 위)에 잠깐 떴다 사라지는 한 줄. 수첩에 새로 적힌 것 따위.
+            대사창이 열려 있는 동안은 숨고, 그동안은 시간도 흐르지 않습니다.
+     길잡이 — 화면 아래 가운데. «지금 이 자리에서 무슨 열쇠를 누르면 되는지» 를
+              그 순간에만 알려 줍니다. 한 번 해낸 조작은 다시 알려 주지 않으므로
+              처음 몇 분만 말이 많고, 손에 익으면 조용해집니다.
+              브리핑 카드에 조작을 다 적어 두는 대신 «필요할 때 하나씩» 가르칩니다
+     ══════════════════════════════════════════ */
+  const toastEl = rd('toast'), coachEl = rd('coach');
+  let toastT = 0;
+  function toast(head, text, foot) {
+    if (!toastEl) return;
+    toastEl.innerHTML = '';
+    const b = document.createElement('b'); b.textContent = head;
+    const p = document.createElement('span'); p.textContent = text;
+    toastEl.append(b, p);
+    if (foot) { const s = document.createElement('small'); s.textContent = foot; toastEl.appendChild(s); }
+    toastEl.classList.remove('is-on'); void toastEl.offsetWidth; toastEl.classList.add('is-on');
+    toastT = foot ? 6 : 4.5;
+  }
+
+  const coach = { walk: false, talk: false, look: false, shout: false, book: false };
+  let idleT = 0, freeT = 0, coachSig = '';
+  function coachTick(dt, free) {
+    if (toastT > 0 && free) { toastT -= dt; if (toastT <= 0 && toastEl) toastEl.classList.remove('is-on'); }
+    if (!coachEl) return;
+    if (free) { freeT += dt; idleT = player.moving ? 0 : idleT + dt; if (player.moving) coach.walk = true; }
+    else idleT = 0;
+    const text = free && cardT <= 0 ? coachText() : '';
+    if (text === coachSig) return;
+    coachSig = text;
+    coachEl.textContent = text;
+    coachEl.classList.toggle('is-on', !!text);
+  }
+  function coachText() {
+    const T = touch(), SP = T ? '«살펴보기»' : 'SPACE';
+    if (!coach.walk) return freeT > 1.2 ? (T ? '왼쪽 아래 조이스틱을 밀어 걷습니다' : 'W A S D 또는 방향키로 걷습니다') : '';
+    if (Joel.canShout() && Joel.beatOn() && !coach.shout)
+      return `화면 아래 두 고리가 겹치는 순간 ${SP}${T ? '' : ' (또는 H)'} — «호산나!»`;
+    const n = nearbyNpc();
+    if (n && !coach.talk) return `${SP} — ${n.name}에게 말 걸기`;
+    const o = n ? null : facingObj();
+    if (o && !coach.look && (o.talk || o.to || o.pick || o.stone))
+      return `${SP} — ${o.to ? '문으로 들어가기' : (o.pick ? '가지 꺾기' : '살펴보기')}`;
+    if (idleT > 12 && Quest.step()) return '할 일은 왼쪽 위 — 금색 ▼ 와 화살표를 따라가세요';
+    return '';
   }
 
   /* ══════════════════════════════════════════
@@ -628,6 +687,7 @@
     if (!Joel.canShout() || Dlg.isOpen() || Quest.busy() || Mini.isOpen() || bookOn) return;
     const r = Joel.shout();
     if (!r) return;
+    coach.shout = true;
     const good = r === 'hit' || r === 'carry';
     Snd.play('quest', good ? 0.6 : 0.3);
     shoutT = good ? 0.48 : 0.2;
@@ -787,6 +847,7 @@
     if (onStick) { input.ax = stick.ax; input.ay = stick.ay; }
     Actors.updatePlayer(w, player, dt, input, npcs);
     Snd.step(dt, player.moving, input.run);
+    coachTick(dt, free);                       // 화면 아래 한 줄 길잡이 · 그 위 쪽지
 
     const all = [player, ...npcs];
     for (const n of npcs) Actors.updateNpc(w, n, dt, all);
