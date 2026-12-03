@@ -720,6 +720,13 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
 .cast__b:hover{border-color:#7F9384;background:rgba(40,52,44,.75);}
 .cast__b.is-on{border-color:var(--gold);background:rgba(242,200,107,.18);color:var(--parch);}
 .cast__b.is-locked{opacity:.45;cursor:default;}
+/* 칸 위 꼬리표 — «처음이라면» · «✓ 마침» · «다음» · «이어서 · N일차» (js/title.js 의 badgeFor) */
+.cast__b{position:relative;}
+.cast__badge{position:absolute;top:-7px;left:50%;transform:translateX(-50%);white-space:nowrap;
+             padding:1px 5px;border-radius:7px;font-size:8.5px;line-height:1.4;font-style:normal;
+             background:var(--gold);color:#16130A;box-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none;}
+.cast__badge.is-done{background:#2E3A32;color:#BFD8C8;border:1px solid #5D7666;}
+.cast{padding-top:9px;}
 .cast__b:focus{outline:none;}
 .cast__b:focus-visible{outline:2px solid var(--gold);outline-offset:1px;}
 

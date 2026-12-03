@@ -264,17 +264,51 @@
       }
 
       // 고른 칸을 한 번 더 누르면 바로 시작합니다
-      b.addEventListener('click', () => { if (castSel === i && c.ready) castGo(); else pickCast(i); });
+      b.addEventListener('click', () => { if (castSel === i && c.ready) castGo(); else pickCast(i, true); });
       el.cast.appendChild(b);
     });
-    const on = list.findIndex(c => c.ready);
-    castSel = on < 0 ? 0 : on;
+    castSel = suggested();
+    paintBadges();
     paintCast();
+  }
+
+  /* 처음 펼칠 때 골라 둘 칸 — 요엘을 아직 안 했으면 요엘, 했으면 그다음 이야기 */
+  const joelDone = () => !!(NS.Joel && NS.Joel.saved && NS.Joel.saved());
+  function suggested() {
+    const list = cast();
+    const tut = list.findIndex(c => c.ready && c.tutorial);
+    const next = list.findIndex(c => c.ready && !c.tutorial);
+    const i = (joelDone() || tut < 0) ? (next >= 0 ? next : tut) : tut;
+    return i < 0 ? 0 : i;
+  }
+
+  /* 칸 위 꼬리표 — 처음 온 사람에게는 어디서 시작하면 되는지,
+     다녀온 사람에게는 어디까지 했는지. 결말에 닿는 말은 적지 않습니다 */
+  function badgeFor(c) {
+    if (!c || !c.ready) return null;
+    if (c.tutorial) return joelDone() ? { t: '✓ 마침', done: true } : { t: '처음이라면' };
+    const Q = NS.Quest, at = (Q && Q.savedDay) ? Q.savedDay(c.id) : null;
+    if (at && at.done) return { t: '✓ 마침', done: true };
+    if (at) return { t: `이어서 · ${at.day}일차` };
+    return joelDone() ? { t: '다음 이야기' } : null;
+  }
+  function paintBadges() {
+    if (!el.cast) return;
+    for (const b of el.cast.children) {
+      const g = badgeFor(cast()[+b.dataset.i]);
+      let s = b.querySelector('.cast__badge');
+      if (!g) { if (s) s.remove(); continue; }
+      if (!s) { s = document.createElement('i'); s.className = 'cast__badge'; b.appendChild(s); }
+      s.textContent = g.t;
+      s.classList.toggle('is-done', !!g.done);
+    }
   }
 
   /* 요엘의 수첩이 새로 남았을 수 있으므로 칸이 열릴 때마다 부제를 다시 답니다 —
      요엘의 하루를 막 끝내고 돌아온 «바로 그 화면» 에서 여섯 줄이 보여야 하기 때문입니다 */
   function refreshSubs() {
+    paintBadges();
+    if (!castTouched) castSel = suggested();   // 요엘을 막 마치고 돌아왔으면 다음 이야기에 불을 켜 둔다
     if (!el.cast || !NS.Joel) return;
     for (const b of el.cast.children) {
       const i = +b.dataset.i;
@@ -286,14 +320,16 @@
     }
   }
 
-  function pickCast(i) {
+  let castTouched = false;       // 이번에 펼친 뒤로 사람이 직접 칸을 옮겼나 (시작 화면이 다시 뜨면 잊는다)
+  function pickCast(i, byHand) {
     castSel = i;
+    if (byHand) castTouched = true;
     paintCast();
   }
   function moveCast(d) {
     const n = cast().length;
     if (!n) return;
-    pickCast((castSel + d + n) % n);
+    pickCast((castSel + d + n) % n, true);
   }
 
   function paintCast() {
@@ -390,6 +426,7 @@
      ══════════════════════════════════════════ */
   function show(m) {
     mode = m || 'title';
+    castTouched = false;
     open = true;
     el.root.classList.remove('is-off');
     page('main');
