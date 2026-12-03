@@ -559,7 +559,7 @@ body.is-joel #btnNotes,
 .brief{position:absolute;inset:9px;z-index:4;display:none;place-items:center;padding:14px;
        background:rgba(6,9,7,.88);border-radius:2px;}
 .brief.is-on{display:grid;}
-.brief__card{width:min(430px,100%);max-height:100%;overflow-y:auto;
+.brief__card{width:min(600px,100%);max-height:100%;overflow-y:auto;
              background:rgba(14,19,15,.97);border:1px solid #4A574E;border-radius:4px;
              padding:14px 17px 15px;box-shadow:0 10px 34px rgba(0,0,0,.55);}
 .brief__day{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--data-dim);}
@@ -578,13 +578,33 @@ body.is-joel #btnNotes,
               background:rgba(242,200,107,.09);border-radius:0 3px 3px 0;}
 .brief__first b{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--data-dim);}
 .brief__first span{display:block;margin-top:3px;font-size:12px;font-weight:600;color:var(--parch);}
+/* «내 몫» 과 «하루의 흐름» 을 나란히 — 카드가 화면 높이를 넘지 않게 */
+.brief__cols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start;margin-top:11px;}
+.brief__cols.is-one{grid-template-columns:1fr;}
+.brief__cols .brief__role{margin-top:0;}
+/* 하루의 흐름 — 번호 붙은 네 줄. 장소는 굵게, 할 일은 옅게 */
+.brief__flow{margin-top:0;padding-top:2px;}
+.brief__flow[hidden]{display:none;}
+.brief__flow > b{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--data-dim);}
+.brief__route{margin:5px 0 0;padding:0;list-style:none;counter-reset:rt;}
+.brief__route li{counter-increment:rt;display:grid;grid-template-columns:12px 70px 1fr;gap:0 5px;
+                 align-items:baseline;padding:3px 0;font-size:11px;line-height:1.55;
+                 border-top:1px dashed rgba(142,205,174,.14);}
+.brief__route li:first-child{border-top:0;}
+.brief__route li::before{content:counter(rt);font-family:var(--mono);font-size:9.5px;color:var(--gold);}
+.brief__route b{font-weight:600;color:var(--parch);white-space:nowrap;}
+.brief__route span{color:#A7B1A8;}
 .brief__clock{margin:8px 0 0;font-size:10.5px;line-height:1.6;color:var(--data);}
-.brief__keys{display:grid;grid-template-columns:auto 1fr;gap:5px 13px;margin:12px 0 0;
-             font-size:11.5px;align-items:baseline;}
-.brief__keys dt{font-family:var(--mono);font-size:10.5px;color:var(--data);white-space:nowrap;}
-.brief__keys dd{margin:0;color:#A7B1A8;}
-.brief__touch{margin:9px 0 0;font-size:10.5px;line-height:1.6;color:#8A948B;}
+/* 열쇠는 한두 줄로 — 나머지는 그 순간이 오면 화면 아래 길잡이가 알려 줍니다 */
+.brief__keys{display:flex;flex-wrap:wrap;gap:5px 12px;margin:10px 0 0;font-size:10.5px;color:#A7B1A8;}
+.brief__keys span{white-space:nowrap;}
+.brief__keys kbd{font-family:var(--mono);font-size:9.5px;color:var(--data);margin-right:3px;
+                 padding:0 4px;border:1px solid rgba(142,205,174,.3);border-radius:2px;}
+body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩이 없습니다 */
+.brief__touch{display:none;margin:9px 0 0;font-size:10.5px;line-height:1.6;color:#8A948B;}
 .brief__touch b{color:#C1C9C0;}
+/* 손가락 기기 — 열쇠 대신 조이스틱 · «살펴보기» 안내를 */
+@media (pointer:coarse){ .brief__keys{display:none;} .brief__touch{display:block;} }
 .brief__go{display:block;width:100%;margin-top:13px;padding:9px 0;cursor:pointer;
            font-family:var(--pixel);font-size:10.5px;letter-spacing:.04em;color:#12170F;
            background:var(--gold);border:0;border-radius:3px;}
@@ -872,8 +892,10 @@ body.is-joel #btnNotes,
   .brief__me,.brief__loop{font-size:10.5px;line-height:1.6;}
   .brief__first{margin-top:9px;padding:6px 8px;}
   .brief__first span{font-size:11px;}
-  .brief__keys{font-size:10.5px;gap:4px 10px;margin-top:10px;}
-  .brief__keys dt{font-size:9.5px;}
+  .brief__keys{font-size:9.5px;gap:4px 10px;margin-top:8px;}
+  .brief__flow{margin-top:9px;}
+  .brief__route li{font-size:10px;grid-template-columns:11px 62px 1fr;padding:2px 0;}
+  .brief__cols{margin-top:9px;gap:0 11px;}
   .brief__touch{font-size:9.5px;margin-top:7px;}
   .brief__go{margin-top:10px;padding:8px 0;font-size:9.5px;}
   .cast{gap:5px;}

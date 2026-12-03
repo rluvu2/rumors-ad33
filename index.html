@@ -227,26 +227,34 @@
         <div class="brief__who" id="briefWho">—</div>
         <p class="brief__aim" id="briefAim"></p>
 
-        <!-- 내가 누구이고, 왜 소문을 모으며, 앞으로 무엇을 반복하게 되는가 -->
-        <div class="brief__role">
-          <b>내 몫</b>
-          <p class="brief__me" id="briefRole"></p>
-          <p class="brief__loop" id="briefLoop"></p>
+        <!-- 왼쪽은 «내 몫», 오른쪽은 «하루의 흐름». 흐름이 없는 하루는 한 칸으로 넓게 (js/quest.js 의 openBrief) -->
+        <div class="brief__cols" id="briefCols">
+          <!-- 내가 누구이고, 왜 소문을 모으며, 앞으로 무엇을 반복하게 되는가 -->
+          <div class="brief__role">
+            <b>내 몫</b>
+            <p class="brief__me" id="briefRole"></p>
+            <p class="brief__loop" id="briefLoop"></p>
+          </div>
+          <!-- 하루의 흐름 — 오늘 어디를 거쳐 무엇을 하는지 장(章) 단위로 (js/quest.js 의 route) -->
+          <div class="brief__flow" id="briefFlow" hidden>
+            <b>하루의 흐름</b>
+            <ol class="brief__route" id="briefRoute"></ol>
+          </div>
         </div>
 
         <div class="brief__first"><b>첫 할 일</b><span id="briefFirst">—</span></div>
         <p class="brief__clock" id="briefClock"></p>
-        <dl class="brief__keys">
-          <dt>W A S D</dt><dd>걷기 (방향키도 됩니다)</dd>
-          <dt>SPACE</dt><dd>말 걸기 · 살펴보기 · 문으로 들어가기</dd>
-          <dt>T · N</dt><dd>오늘 할 일 · 소문 수첩 펼쳐 보기</dd>
-          <dt>M</dt><dd>작은 지도 — 어디로 가서 무엇을 해야 하는지가 적혀 있습니다</dd>
-          <dt>R</dt><dd>눈 붙이기 — 할 일을 다 했을 때 남은 시간을 건너뜁니다</dd>
-          <dt>Esc</dt><dd>잠시 멈춤</dd>
-        </dl>
-        <p class="brief__touch">휴대폰은 왼쪽 아래 <b>조이스틱</b>으로 걷고 —
-        <b>끝까지 밀면 달립니다</b> — 오른쪽 <b>«살펴보기»</b>로 말을 겁니다.
-        세로로 들어도 화면은 <b>저절로 가로로</b> 돌아가고, 오른쪽 위 <b>⛶</b> 로 주소창을 걷어냅니다.</p>
+        <!-- 열쇠는 꼭 필요한 것만. 나머지는 그 순간이 오면 화면 아래 길잡이가 알려 줍니다 (main.js 의 coach) -->
+        <p class="brief__keys">
+          <span><kbd>W A S D</kbd> 걷기</span>
+          <span><kbd>SPACE</kbd> 말 걸기 · 살펴보기</span>
+          <span><kbd>T</kbd> 할 일</span>
+          <span class="brief__k--rumor"><kbd>N</kbd> 소문 수첩</span>
+          <span><kbd>M</kbd> 지도</span>
+          <span><kbd>Esc</kbd> 멈춤</span>
+        </p>
+        <p class="brief__touch">왼쪽 아래 <b>조이스틱</b>으로 걷고(끝까지 밀면 달립니다),
+        오른쪽 <b>«살펴보기»</b>로 말을 겁니다. 오른쪽 위 <b>⛶</b> 로 주소창을 걷어냅니다.</p>
         <button class="brief__go" id="briefGo" type="button">SPACE — 시작</button>
       </div>
     </div>

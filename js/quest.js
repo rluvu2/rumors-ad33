@@ -170,6 +170,15 @@
       loop: '그래서 오늘 할 일은 대개 «걷고, 말을 걸고, 가지를 건네는 것» 입니다.\n'
           + '틀릴 수 있는 것이 하나도 없습니다. 가지를 덜 꺾어도, 누가 안 받아 줘도 하루는 그대로 갑니다.',
 
+      /* 브리핑 카드의 «하루의 흐름» — 오늘 어디를 거쳐 무엇을 하는지 한눈에.
+         할 일 한 줄 한 줄(day)보다 굵게, 장(章) 단위로 적습니다 */
+      route: [
+        ['집 (옥상)',   '어머니께 심부름을 듣는다'],
+        ['성 밖',       '종려 가지 다섯 개를 꺾는다'],
+        ['돌아오는 길', '만나는 사람에게 가지를 건넨다 — 수첩에 적힌다'],
+        ['대로',        '행렬을 맞으며 «호산나» 를 외친다']
+      ],
+
       /* ── 낮 · 열 분. 기획안 4절의 비트 시트 그대로입니다 ──
          (돌아오는 길의 만남은 장소마다 한 묶음입니다. 누구부터 만나든 괜찮고,
           수첩에는 언제나 1 → 6 차례로 적힙니다 — 사다리는 수첩과 엔딩에서 읽힙니다) */
@@ -271,6 +280,7 @@
       brief: rd('brief'), bDay: rd('briefDay'), bWho: rd('briefWho'),
       bAim: rd('briefAim'), bRole: rd('briefRole'), bLoop: rd('briefLoop'),
       bFirst: rd('briefFirst'), bClock: rd('briefClock'),
+      bFlow: rd('briefFlow'), bRoute: rd('briefRoute'), bCols: rd('briefCols'),
       card: rd('questCard'), qLab: rd('qcDoneLab'), qT: rd('qcDoneT'), qS: rd('qcDoneS'),
       next: rd('nextCard'), qnLab: rd('qnLab'), qnT: rd('qnT'), qnH: rd('qnH'), qnW: rd('qnW'),
       night: rd('nightCard'), ncS: rd('ncSay'), ncMiss: rd('ncMiss'),
@@ -306,11 +316,25 @@
     el.bWho.textContent = plan.who;
     el.bAim.textContent = plan.aim;
     if (el.bRole) el.bRole.textContent = plan.role || '';
-    if (el.bLoop) el.bLoop.textContent = plan.loop || '';
+    /* 하루의 흐름(route)이 있으면 그것이 «무엇을 반복하나» 를 대신합니다 — 같은 말을 두 번 읽히지 않게 */
+    const route = plan.route || [];
+    if (el.bLoop) el.bLoop.textContent = route.length ? '' : (plan.loop || '');
+    if (el.bRoute) {
+      el.bRoute.innerHTML = '';
+      for (const [where, what] of route) {
+        const li = document.createElement('li');
+        const b = document.createElement('b'); b.textContent = where;
+        const p = document.createElement('span'); p.textContent = what;
+        li.append(b, p);
+        el.bRoute.appendChild(li);
+      }
+      if (el.bFlow) el.bFlow.hidden = !route.length;
+    }
+    if (el.bCols) el.bCols.classList.toggle('is-one', !route.length);
     el.bFirst.textContent = plan.day.length ? plan.day[0].title : '—';
     if (el.bClock) el.bClock.textContent = (plan.len && plan.len.hold)
-      ? '오른쪽 위 도넛은 하루가 얼마나 흘렀는지입니다. 오늘은 해가 지지 않고, '
-        + '할 일을 다 마칠 때까지 하루가 기다려 줍니다 — 서두를 것도, 틀릴 것도 없습니다.'
+      ? '오늘은 해가 지지 않습니다. 할 일을 다 마칠 때까지 하루가 기다려 줍니다 — '
+        + '서두를 것도, 틀릴 것도 없습니다.'
       : (plan.len && plan.len.night === 0)
       ? '오른쪽 위 도넛이 한 바퀴 차면 하루가 끝납니다. 오늘은 해가 지지 않습니다 — '
         + '틀릴 수 있는 것도, 놓쳐서 닫히는 일도 없습니다.'
