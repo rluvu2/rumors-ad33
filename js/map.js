@@ -338,27 +338,40 @@
            줌인도 음악 정지도 없습니다 (기획안 «입성 컷 과장 연출 금지»).
            이름표는 끝까지 «나귀 탄 사람» 입니다 — 요엘은 이름을 모릅니다 */
         { id:"jesus", name:"나귀 탄 사람", char:"b01_jesus", at:[6, 8], mode:"patrol", dir:"right", speed:15,
-          path:[[6, 8], [28, 8]], who:"joel", firm:true,
+          path:[[6, 8], [28, 8]], who:["joel", "asaph"], days:[4], only:"day", firm:true,
           lines:["…"] },
         { id:"donkeyj", name:"나귀", sprite:"x15_donkey", at:[5, 9], mode:"patrol", dir:"right", speed:15,
-          path:[[5, 9], [27, 9]], who:"joel", firm:true,
+          path:[[5, 9], [27, 9]], who:["joel", "asaph"], days:[4], only:"day", firm:true,
           lines:["히힝—"] },
 
         /* ── 대로에 모인 사람들 — 앞줄에 늘어서서 박자에 맞춰 «호산나» 를 외칩니다.
              crowd 를 단 사람은 js/joel.js 의 박자에 맞춰 머리 위로 한 마디씩 터집니다.
              요엘이 박자를 맞추면 함께 외친 것으로 칩니다 (js/main.js 의 박자 판) ── */
-        { id:"cr01", name:"환호하는 사람", char:"g29_pilgrim_father",  at:[9, 11],  mode:"idle", dir:"up", speed:0, who:"joel", crowd:true, lines:["호산나!"] },
-        { id:"cr02", name:"환호하는 사람", char:"g30_pilgrim_mother",  at:[12, 11], mode:"idle", dir:"up", speed:0, who:"joel", crowd:true, lines:["호산나!"] },
-        { id:"cr03", name:"환호하는 아이", char:"g08_boy",             at:[14, 11], mode:"idle", dir:"up", speed:0, who:"joel", crowd:true, lines:["호산나!"] },
-        { id:"cr04", name:"환호하는 사람", char:"g01_laborer",         at:[18, 11], mode:"idle", dir:"up", speed:0, who:"joel", crowd:true, lines:["호산나!"] },
-        { id:"cr05", name:"환호하는 사람", char:"g32_diaspora_pilgrim",at:[21, 11], mode:"idle", dir:"up", speed:0, who:"joel", crowd:true, lines:["호산나!"] },
-        { id:"cr06", name:"환호하는 사람", char:"g06_old_woman",       at:[24, 11], mode:"idle", dir:"up", speed:0, who:"joel", crowd:true, lines:["호산나!"] },
-        { id:"cr07", name:"환호하는 사람", char:"g03_fisherman",       at:[10, 13], mode:"idle", dir:"up", speed:0, who:"joel", crowd:true, lines:["호산나!"] },
-        { id:"cr08", name:"환호하는 아이", char:"g09_girl",            at:[13, 13], mode:"idle", dir:"up", speed:0, who:"joel", crowd:true, lines:["호산나!"] },
-        { id:"cr09", name:"환호하는 사람", char:"g31_traveler",        at:[19, 13], mode:"idle", dir:"up", speed:0, who:"joel", crowd:true, lines:["호산나!"] },
-        { id:"cr10", name:"환호하는 사람", char:"g05_old_man",         at:[22, 13], mode:"idle", dir:"up", speed:0, who:"joel", crowd:true, lines:["호산나!"] },
-        { id:"cr11", name:"환호하는 사람", char:"g07_beggar",          at:[7, 13],  mode:"idle", dir:"up", speed:0, who:"joel", crowd:true, lines:["호산나!"] },
-        { id:"cr12", name:"환호하는 사람", char:"g20_levite",          at:[26, 12], mode:"idle", dir:"up", speed:0, who:"joel", crowd:true, lines:["호산나!"] },
+        { id:"cr01", name:"환호하는 사람", char:"g29_pilgrim_father",  at:[9, 11],  mode:"idle", dir:"up", speed:0, who:["joel", "asaph"], days:[4], only:"day", crowd:true, lines:["호산나!"] },
+        { id:"cr02", name:"환호하는 사람", char:"g30_pilgrim_mother",  at:[12, 11], mode:"idle", dir:"up", speed:0, who:["joel", "asaph"], days:[4], only:"day", crowd:true, lines:["호산나!"] },
+        { id:"cr03", name:"환호하는 아이", char:"g08_boy",             at:[14, 11], mode:"idle", dir:"up", speed:0, who:["joel", "asaph"], days:[4], only:"day", crowd:true, lines:["호산나!"] },
+        { id:"cr04", name:"환호하는 사람", char:"g01_laborer",         at:[18, 11], mode:"idle", dir:"up", speed:0, who:["joel", "asaph"], days:[4], only:"day", crowd:true, lines:["호산나!"] },
+        { id:"cr05", name:"환호하는 사람", char:"g32_diaspora_pilgrim",at:[21, 11], mode:"idle", dir:"up", speed:0, who:["joel", "asaph"], days:[4], only:"day", crowd:true, lines:["호산나!"] },
+        { id:"cr06", name:"환호하는 사람", char:"g06_old_woman",       at:[24, 11], mode:"idle", dir:"up", speed:0, who:["joel", "asaph"], days:[4], only:"day", crowd:true, lines:["호산나!"] },
+        { id:"cr07", name:"환호하는 사람", char:"g03_fisherman",       at:[10, 13], mode:"idle", dir:"up", speed:0, who:["joel", "asaph"], days:[4], only:"day", crowd:true, lines:["호산나!"] },
+        { id:"cr08", name:"환호하는 아이", char:"g09_girl",            at:[13, 13], mode:"idle", dir:"up", speed:0, who:["joel", "asaph"], days:[4], only:"day", crowd:true, lines:["호산나!"] },
+        { id:"cr09", name:"환호하는 사람", char:"g31_traveler",        at:[19, 13], mode:"idle", dir:"up", speed:0, who:["joel", "asaph"], days:[4], only:"day", crowd:true, lines:["호산나!"] },
+        { id:"cr10", name:"환호하는 사람", char:"g05_old_man",         at:[22, 13], mode:"idle", dir:"up", speed:0, who:["joel", "asaph"], days:[4], only:"day", crowd:true, lines:["호산나!"] },
+        { id:"cr11", name:"환호하는 사람", char:"g07_beggar",          at:[7, 13],  mode:"idle", dir:"up", speed:0, who:["joel", "asaph"], days:[4], only:"day", crowd:true, lines:["호산나!"] },
+        { id:"cr12", name:"환호하는 사람", char:"g20_levite",          at:[26, 12], mode:"idle", dir:"up", speed:0, who:["joel", "asaph"], days:[4], only:"day", crowd:true, lines:["호산나!"] },
+
+        /* 아삽의 4일차 — 요엘에게 «호산나» 를 가르친 그 노인 자리. 아삽에게는 이름을 알려 줍니다 */
+        { id:"oldman4", name:"앞줄의 노인", char:"g05_old_man", at:[15, 12], mode:"idle", dir:"down", speed:14,
+          who:"asaph", days:[4], only:"day",
+          story:{ asaph:{ 4:{ say:[
+            { w:"아삽", t:"어르신, 누가 오길래 이 난리요? 짐승을 끌고 지나가야 하는데." },
+            { w:"노인", t:"나사렛 예수라오. 갈릴리 선생." },
+            { w:"아삽", t:"베다니에서 죽은 사람을 불러냈다는 그 사람?" },
+            { w:"노인", t:"그렇다더군. 저기 보시오 — 나귀를 탔소." },
+            { w:"노인", t:"시온의 딸아, 네 왕이 나귀를 타고 오신다 하지 않았소." },
+            { w:"아삽", t:"…왕이 나귀를 타면 나귀 값이 오르겠군." },
+          ], lines:["저기 보시오. 나귀를 탔소."] } } },
+          lines:["…"] },
 
         { id:"merchant", name:"천 장수", char:"g12_cloth_merchant", at:[8, 14], mode:"wander", dir:"down", radius:2, speed:18, rumors:["r21", "r16", "r09", "r01"], only:"day",
           lines:[
@@ -480,7 +493,16 @@
         { id:"lamplit", name:"밤 당번 레위인", char:"g20_levite", at:[14, 13], mode:"idle", dir:"down", speed:20, rumors:["r05", "r06"], only:"night",
           lines:[
             "뜰은 닫았습니다. 등만 켜 두는 중입니다.",
-          ] },
+          ],
+          /* 아삽의 4일차 밤 — 그 사람이 뜰을 둘러보고 나갔다 (막 11:11) */
+          story:{ asaph:{
+            4:{ say:[
+              { w:"레위인", t:"짐승을 들이시오? 늦었구려." },
+              { w:"레위인", t:"해 질 녘에 그 갈릴리 사람이 제자들을 데리고 뜰에 들어왔었소." },
+              { w:"레위인", t:"이것저것 다 둘러보더니, 아무것도 사지 않고 아무 말도 없이 나갔소." },
+              { w:"아삽",   t:"둘러만 보고?" },
+              { w:"레위인", t:"날이 저물었으니까. 베다니로 간다더군." },
+            ], lines:["뜰은 닫았습니다. 등만 켜 두는 중입니다."] } } } },
         { id:"guard2", name:"성전 경비", char:"g20_levite", at:[8, 9], mode:"patrol", dir:"down", speed:24, path:[[8, 9], [19, 9], [19, 15], [8, 15]], rumors:["r17", "r15", "r06"],
           lines:[
             "안뜰은 이쪽이 아닙니다.",
@@ -619,6 +641,32 @@
             { w:"요엘", t:"…아저씨?" },
           ],
           lines:["(목판에 숫자를 적고 있다)"] },
+
+        /* ══ 아삽의 4일차(종려주일) — 요엘의 하루와 같은 날, 같은 성문 ══
+             요엘이 가지를 내밀던 장면을 이번에는 짐승 파는 사람 쪽에서 봅니다 */
+        { id:"drover", name:"양 떼 몰이꾼", char:"g04_shepherd", at:[22, 13], mode:"idle", dir:"left", speed:18,
+          who:"asaph", days:[4],
+          story:{ asaph:{ 4:{ say:[
+            { w:"몰이꾼", t:"아삽 형님, 약조한 대로요. 어린양 열둘, 비둘기 두 장." },
+            { w:"아삽",   t:"흠은?" },
+            { w:"몰이꾼", t:"제가 다 봤지요. 내일이면 값이 두 배라던데요." },
+            { w:"아삽",   t:"내일 값은 내일 매긴다. 오늘은 성문이나 빠져나가자." },
+            { w:"몰이꾼", t:"그게… 오늘은 어려울 겁니다. 성 밖에서 무리가 몰려와요. 다들 가지를 꺾어 들고." },
+          ], lines:["성 밖에서 무리가 몰려와요. 다들 가지를 꺾어 들고."] } } },
+          lines:["양은 제가 몰지요."] },
+        { id:"dsheep1", name:"어린양", sprite:"x16_sheep", at:[23, 14], mode:"wander", dir:"down", radius:1, speed:14,
+          who:"asaph", days:[4], lines:["매에—"] },
+        { id:"dsheep2", name:"어린양", sprite:"x16_sheep", at:[24, 13], mode:"wander", dir:"down", radius:1, speed:12,
+          who:"asaph", days:[4], lines:["매에—"] },
+        { id:"joelkid", name:"가지 든 아이", char:"p0_joel", at:[18, 13], mode:"idle", dir:"right", speed:30,
+          who:"asaph", days:[4], goneAfter:"kidran",
+          story:{ asaph:{ 4:{ say:[
+            { w:"아이", t:"아저씨, 가지 하나 드릴까요?" },
+            { w:"아삽", t:"얘, 비켜라. 짐승이 놀란다." },
+            { w:"아이", t:"…네." },
+            { w:"—",    t:"아이가 가지를 거두고 문 지키는 사람 쪽으로 뛰어간다." },
+          ], lines:["(가지를 꼭 쥐고 문 쪽을 보고 있다)"] } } },
+          lines:["…"] },
 
         { id:"gatekeep", name:"문지기", char:"g23_centurion", at:[17, 7], mode:"idle", dir:"left", speed:24, rumors:["r23", "r02", "r07"],
           lines:[
