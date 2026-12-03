@@ -634,6 +634,19 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
 /* 하위 쪽은 글을 읽어야 하므로 통으로 어둡게 */
 #pageOption, #pageHelp, #pageCredit, #pageChar{background:rgba(8,11,9,.93);}
 
+/* 프롤로그 — 처음 여는 사람에게만 네 장 (js/title.js 의 PROLOGUE). 영상이 옅게 비치도록 조금 덜 어둡게 */
+#pageProlog{background:rgba(8,11,9,.9);align-items:center;text-align:center;}
+#pageProlog .menu--row{justify-content:center;}
+.pro{max-width:500px;min-height:150px;display:flex;flex-direction:column;justify-content:center;}
+.pro.is-in{animation:proIn .5s ease;}
+@keyframes proIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pro__kick{font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--gold);}
+.pro__text{margin:12px 0 0;font-size:13.5px;line-height:1.95;color:#DCD6C6;white-space:pre-line;word-break:keep-all;
+           text-shadow:0 1px 6px rgba(0,0,0,.8);}
+.pro__dots{display:flex;justify-content:center;gap:6px;margin-top:16px;}
+.pro__dots i{width:5px;height:5px;border-radius:50%;background:#4A574E;}
+.pro__dots i.is-on{background:var(--gold);}
+
 /* 영상을 못 틀 때만 글자 제목이 나온다 */
 .title__fallback{display:none;margin-bottom:auto;padding-top:4px;}
 .title.no-video .title__fallback{display:block;}

@@ -50,14 +50,18 @@
       root: rd('title'), vid: rd('titleVid'), tag: rd('titleTag'), hint: rd('titleHint'),
       start: rd('btnStart'), load: rd('titleLoad'), bar: rd('titleBar'),
       sound: rd('btnVidSound'),
-      pages: { main: rd('pageMain'), char: rd('pageChar'), option: rd('pageOption'),
+      pages: { main: rd('pageMain'), prolog: rd('pageProlog'), char: rd('pageChar'), option: rd('pageOption'),
                help: rd('pageHelp'), credit: rd('pageCredit') },
+      proKick: rd('proKick'), proText: rd('proText'), proDots: rd('proDots'),
+      proNext: rd('btnProNext'), proSkip: rd('btnProSkip'),
       cast: rd('castList'), castName: rd('castName'), castRole: rd('castRole'),
       castLine: rd('castLine'), castBrief: rd('castBrief'), castSpan: rd('castSpan'),
       castGo: rd('btnCastGo')
     };
     buildCast();
     el.castGo.addEventListener('click', castGo);
+    if (el.proNext) el.proNext.addEventListener('click', () => turnProlog(1));
+    if (el.proSkip) el.proSkip.addEventListener('click', endProlog);
 
     /* 차림표 — 누르거나, 방향키로 고르고 Enter */
     items.push(...document.querySelectorAll('#titleMenu .menu__item'));
@@ -70,6 +74,11 @@
     addEventListener('keydown', e => {
       if (!open) return;
       const k = e.code;
+      if (cur === 'prolog') {                     // 프롤로그 — Enter · SPACE · → 로 넘기고 ← 로 되짚는다
+        if (k === 'Enter' || k === 'Space' || k === 'ArrowRight' || k === 'KeyD') { e.preventDefault(); turnProlog(1); }
+        else if (k === 'ArrowLeft' || k === 'KeyA') { e.preventDefault(); turnProlog(-1); }
+        return;                                   // Esc 는 main.js 가 첫 화면으로 되돌린다
+      }
       if (cur === 'char') {                       // 인물 고르기 — 좌우로 옮기고 Enter 로 시작
         if (k === 'ArrowRight' || k === 'KeyD' || k === 'ArrowDown' || k === 'KeyS') { e.preventDefault(); moveCast(1); }
         else if (k === 'ArrowLeft' || k === 'KeyA' || k === 'ArrowUp' || k === 'KeyW') { e.preventDefault(); moveCast(-1); }
@@ -149,6 +158,70 @@
   }
   function bindCheck(id, key) {
     rd(id).addEventListener('change', e => { opt[key] = e.target.checked; save(); apply(); });
+  }
+
+  /* ══════════════════════════════════════════
+     프롤로그 — 처음 여는 사람에게만, START 와 인물 고르기 사이에 네 장
+
+     이 게임이 무엇인지(소문이 도는 성 안, 그 열흘을 사는 사람 하나)와
+     처음이면 어디서 시작하면 되는지까지만 말합니다.
+     ★ 결말은 적지 않습니다 — 누가 무엇을 보게 되는지는 이야기 끝에서 드러날 몫입니다
+       (js/cast.js 머리말과 같은 원칙)
+     한 번 다 넘기거나 건너뛰면 다시 뜨지 않습니다 (localStorage 'jr.prolog').
+     ══════════════════════════════════════════ */
+  const PROLOGUE = [
+    { kick: '니산월 · 예루살렘',
+      text: '유월절을 여드레 앞둔 봄.\n순례객이 성문마다 밀려들고, 성 안에는 소문이 돈다.' },
+    { kick: '소문',
+      text: '갈릴리에서 올라온다는 한 사람.\n'
+          + '누구는 병자를 일으켰다 하고, 누구는 위험한 사람이라 한다.\n'
+          + '똑똑히 본 사람은 없다. 다들 들은 말만 옮긴다.' },
+    { kick: '누구의 눈으로',
+      text: '당신은 그 사람이 아니다. 그 열이틀을 성 안에서 살아낸 사람 가운데 하나가 된다.\n'
+          + '걷고, 듣고, 말을 건다. 들은 말은 수첩에 쌓이고 — 소문은 당신을 어딘가로 데려간다.' },
+    { kick: '처음이라면',
+      text: '아이 요엘의 하루부터.\n'
+          + '열 분 남짓이면 걷기와 말 걸기, 이 성 안의 길을 익힌다.\n'
+          + '건너뛰어도 괜찮다. 다른 이야기도 그 자체로 읽힌다.' }
+  ];
+  const PRO_KEY = 'jr.prolog';
+  let proAt = 0;
+  function prologSeen() {
+    try { return localStorage.getItem(PRO_KEY) === '1'; } catch (e) { return true; }
+  }
+  function openProlog() {
+    proAt = 0;
+    page('prolog');
+    paintProlog();
+  }
+  function paintProlog() {
+    const p = PROLOGUE[proAt];
+    if (!p || !el.proText) return;
+    el.proKick.textContent = p.kick;
+    el.proText.textContent = p.text;
+    el.proDots.innerHTML = '';
+    PROLOGUE.forEach((_, i) => {
+      const d = document.createElement('i');
+      if (i === proAt) d.className = 'is-on';
+      el.proDots.appendChild(d);
+    });
+    const last = proAt >= PROLOGUE.length - 1;
+    el.proNext.textContent = last ? '인물 고르기' : '다음';
+    el.proNext.classList.add('is-sel');
+    // 글이 바뀔 때마다 살짝 떠오르게 — 같은 칸을 다시 그려 애니메이션을 처음부터
+    const box = rd('proBox');
+    if (box) { box.classList.remove('is-in'); void box.offsetWidth; box.classList.add('is-in'); }
+  }
+  function turnProlog(d) {
+    const n = proAt + d;
+    if (n < 0) return;
+    if (n >= PROLOGUE.length) { endProlog(); return; }
+    proAt = n;
+    paintProlog();
+  }
+  function endProlog() {
+    try { localStorage.setItem(PRO_KEY, '1'); } catch (e) { /* 못 적으면 다음에 한 번 더 볼 뿐 */ }
+    page('char');
   }
 
   /* ══════════════════════════════════════════
@@ -306,6 +379,8 @@
     if (act !== 'start') { if (act) page(act); return; }
     if (!ready) return;
     if (mode === 'pause') { hide(); hooks.onResume && hooks.onResume(); return; }
+    /* 처음 여는 사람에게는 인물 고르기 앞에 네 장짜리 프롤로그를 한 번 보여 줍니다 */
+    if (!prologSeen()) { openProlog(); return; }
     page('char');            // 시작 = 곧바로 게임이 아니라 «누구의 눈으로 볼 것인가»
     refreshSubs(); paintCast();
   }

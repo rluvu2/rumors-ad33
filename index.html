@@ -314,6 +314,20 @@
         <div class="title__load" id="titleLoad"><i id="titleBar"></i></div>
       </div>
 
+      <!-- 처음 여는 사람에게만 — START 와 인물 고르기 사이의 네 장 (js/title.js 의 PROLOGUE).
+           결말은 적지 않습니다. 이 성 안에 무엇이 돌고, 플레이어가 무엇을 하게 되는지까지만 -->
+      <div class="title__page" id="pageProlog">
+        <div class="pro" id="proBox">
+          <div class="pro__kick" id="proKick">—</div>
+          <p class="pro__text" id="proText"></p>
+          <div class="pro__dots" id="proDots" aria-hidden="true"></div>
+        </div>
+        <nav class="menu menu--row">
+          <button class="menu__item menu__item--big" id="btnProNext" type="button">다음</button>
+          <button class="menu__item" id="btnProSkip" type="button">SKIP</button>
+        </nav>
+      </div>
+
       <!-- 인물 고르기 — START 를 누르면 여기부터. 칸은 js/title.js 가 js/cast.js 의 표로 채웁니다 -->
       <div class="title__page" id="pageChar">
         <h2 class="title__head">WHOSE EYES<small>누구의 눈으로 볼 것인가</small></h2>
