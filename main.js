@@ -416,16 +416,62 @@
              r: Math.floor((cy + o[1] * TILE * 0.7) / TILE),
              x: cx + o[0] * TILE * 0.7, y: cy + o[1] * TILE * 0.7 };
   }
-  function nearbyNpc() {
-    const f = frontCell();
-    let best = null, bd = 26;
-    for (const n of live()) {
-      const d = Math.hypot(n.x + n.w / 2 - f.x, n.y + n.h / 2 - f.y);
-      if (d < bd) { bd = d; best = n; }
+  /* 지금 할 일이 가리키는 사람·물건 (금색 ▼ 가 붙은 것) — 이 판에 있는 것만 */
+  function goalRefs() {
+    const ids = new Set(), objs = new Set();
+    for (const tg of Quest.targets()) {
+      if (tg.map && tg.map !== mapId) continue;
+      if (tg.npc) ids.add(tg.npc);
+      else if (tg.ref) objs.add(tg.ref);
+      else if (tg.obj) for (const o of world().objs) if (o.a === tg.obj) objs.add(o);
     }
-    return best;
+    return { ids, objs };
   }
-  const facingObj = () => { const f = frontCell(); return W.interactAt(world(), f.c, f.r); };
+
+  /* SPACE 가 닿는 것 고르기.
+     예전에는 «바로 앞 한 점» 에서 26px 안의 사람과 «바로 앞 한 칸» 의 물건만 잡혀서,
+     비스듬히 서거나 한 뼘만 어긋나도 SPACE 가 헛돌았습니다 (처음 하는 사람이 가장 많이 막힌 곳 —
+     종려나무 밑동, 성문, 걸어 다니는 사람). 이제는
+       사람 — 앞 점에서 30px 안이거나 몸에서 40px 안이면 후보, 앞에 있을수록 먼저
+       물건 — 바로 앞 칸 → 그 좌우 칸 → 내 둘레 여덟 칸(문은 빼고) 순
+     그리고 할 일이 가리키는 쪽(▼)을 먼저, 짐승은 사람 뒤에 고릅니다.
+     말 걸 사람 위의 말풍선·이름표 테두리도 이 고르기를 그대로 따릅니다 — 보이는 대로 눌린다 */
+  const REACH_FRONT = 30, REACH_BODY = 40;
+  function reach() {
+    const w = world(), f = frontCell(), goal = goalRefs();
+    const px = player.x + player.w / 2, py = player.y + player.h / 2;
+
+    let npc = null, ns = Infinity;
+    for (const n of live(w)) {
+      const nx = n.x + n.w / 2, ny = n.y + n.h / 2;
+      const df = Math.hypot(nx - f.x, ny - f.y);
+      if (df >= REACH_FRONT && Math.hypot(nx - px, ny - py) >= REACH_BODY) continue;
+      let s = df;
+      if (goal.ids.has(n.id)) s -= 24;              // 할 일의 사람
+      if (n.sprite && !n.char) s += 18;             // 양·염소·나귀는 사람 뒤로
+      if (s < ns) { ns = s; npc = n; }
+    }
+
+    const o = { down:[0,1], up:[0,-1], left:[-1,0], right:[1,0] }[player.dir];
+    const cells = [[f.c, f.r, 0], [f.c + o[1], f.r + o[0], 1], [f.c - o[1], f.r - o[0], 1]];
+    if (!W.isWet(w, f.c, f.r)) {                    // 물을 바라보고 있으면 물이 먼저
+      const pc = Math.floor(px / TILE), pr = Math.floor(py / TILE);
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (i || j) cells.push([pc + i, pr + j, 2]);
+    }
+    let obj = null, os = Infinity;
+    for (const [c, r, tier] of cells) {
+      const it = W.interactAt(w, c, r);
+      if (!it || (it.to && tier === 2)) continue;   // 등 뒤의 문으로 잘못 들어가지 않게
+      let s = tier * 40 + Math.hypot((c + 0.5) * TILE - f.x, (r + 0.5) * TILE - f.y) * 0.25;
+      if (goal.objs.has(it)) s -= 100;
+      if (s < os) { os = s; obj = it; }
+    }
+    // 할 일의 물건(종려나무 따위)이 손에 닿는데 곁의 사람·짐승은 할 일이 아니면 — 물건을 먼저
+    if (npc && obj && goal.objs.has(obj) && !goal.ids.has(npc.id)) npc = null;
+    return { npc, obj: npc ? null : obj };
+  }
+  const nearbyNpc = () => reach().npc;
+  const facingObj = () => reach().obj;
 
   /* ══════════════════════════════════════════
      3. SPACE — 말 걸기 · 살펴보기 · 들어가기
@@ -470,6 +516,8 @@
       const dx = player.x - n.x, dy = player.y - n.y;
       if (Math.abs(dx) > Math.abs(dy)) n.dir = dx > 0 ? 'right' : 'left';
       else n.dir = dy > 0 ? 'down' : 'up';
+      // 비스듬히 서서 말을 걸어도 서로 마주 본다
+      player.dir = { left: 'right', right: 'left', up: 'down', down: 'up' }[n.dir];
       Snd.play('talk', 0.8);
       Dlg.talkTo(n);
       stickOff();                                                     // 대사창이 조이스틱을 덮는다
@@ -592,8 +640,11 @@
     const n = nearbyNpc();
     if (n && !coach.talk) return `${SP} — ${n.name}에게 말 걸기`;
     const o = n ? null : facingObj();
-    if (o && !coach.look && (o.talk || o.to || o.pick || o.stone))
-      return `${SP} — ${o.to ? '문으로 들어가기' : (o.pick ? '가지 꺾기' : '살펴보기')}`;
+    // 꺾을 가지가 남은 나무·돌무더기 앞에서는 늘 알려 준다 — 무엇을 눌러야 꺾이는지가 가장 헷갈리는 곳
+    if (o && Joel.canPick(o) && Joel.pickTargets(mapId).some(t => t.ref === o))
+      return `${SP} — ${o.stone ? '돌 줍기' : '가지 꺾기'}`;
+    if (o && !coach.look && (o.talk || o.to))
+      return `${SP} — ${o.to ? '문으로 들어가기' : '살펴보기'}`;
     if (idleT > 12 && Quest.step()) return '할 일은 왼쪽 위 — 금색 ▼ 와 화살표를 따라가세요';
     return '';
   }
@@ -1034,7 +1085,11 @@
       const o = tg.ref || (tg.obj ? w.objs.find(x => x.a === tg.obj && (x.talk || x.to)) : null);
       if (!o) continue;
       const a = A.ATLAS[o.a];
-      out.push({ x: o.c * TILE + a.w / 2, y: o.r * TILE, top: 12 });
+      /* 키 큰 소품(종려나무)은 ▼ 를 우듬지 위가 아니라 밑동 바로 위에 —
+         잎 위에 붙여 두면 잎 쪽으로 걸어 올라가 헤맵니다. 손이 닿는 곳은 밑동입니다 */
+      if (a.kind !== 'building' && a.rows >= 3 && a.fh)
+        out.push({ x: o.c * TILE + a.w / 2, y: (o.r + a.rows - a.fh) * TILE, top: 14 });
+      else out.push({ x: o.c * TILE + a.w / 2, y: o.r * TILE, top: 12 });
     }
     if (!out.length) {
       const s = Quest.step();
