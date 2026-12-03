@@ -895,7 +895,7 @@
     /* 끝냈다 · 해가 졌다 뒤에는 «그다음 할 일» 한 장을 이어 붙입니다.
        한꺼번에 여러 가지가 끝났으면(소문 따위) 마지막 완료 쪽지 뒤에 한 번만 붙입니다 */
     if ((kind === 'done' || kind === 'night') && !over &&
-        !pend.some(c => c.kind === 'done' || c.kind === 'night' || c.kind === 'ledger'))
+        !pend.some(c => c.kind === 'done' || c.kind === 'night' || c.kind === 'ledger' || c.kind === 'joelEnd'))
       pend.push({ kind: 'next' });
 
     if (kind === 'next') flashGoal();           // 새 할 일이 들어왔다고 «할 일» 띠를 번쩍인다
@@ -1028,7 +1028,10 @@
     if (!el.list) return;
     el.list.innerHTML = '';
     if (!plan) return;
-    for (const [key, label] of [['day', '낮 · 해 지기 전'], ['night', '밤 · 해가 진 뒤']]) {
+    const hold = !(plan.night || []).length;
+    for (const [key, label] of [['day', hold ? '오늘 · 다 마칠 때까지 해가 기다려 줍니다' : '낮 · 해 지기 전'],
+                                ['night', '밤 · 해가 진 뒤']]) {
+      if (!(plan[key] || []).length) continue;
       const sep = document.createElement('li');
       sep.className = 'quest__sep';
       sep.textContent = label;
