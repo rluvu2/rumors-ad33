@@ -516,6 +516,14 @@
         stickOff();
         return;
       }
+      /* 짐승의 한 마디(«매에—»)는 대사창을 열지 않고 머리 위에 잠깐 띄운다 —
+         한 줄 울음소리에 화면 절반짜리 창이 열렸다 닫히면 무엇을 놓쳤나 싶어 다시 읽게 된다 */
+      if (n.sprite && !n.char && !n.say && !Dlg.hasNews(n) && !Dlg.hasStory(n) && (n.lines || []).length <= 1) {
+        barks.set(n, { text: (n.lines && n.lines[0]) || '…', left: BARK_HOLD });
+        Snd.play('talk', 0.4);
+        Quest.on('talk', n);
+        return;
+      }
       coach.talk = true;                         // 말 걸기를 한 번 해냈다 — 이제 그 안내는 띄우지 않는다
       n.busy = true;
       const dx = player.x - n.x, dy = player.y - n.y;
@@ -686,12 +694,15 @@
      ══════════════════════════════════════════ */
   const MURMUR_NEAR = 62, MURMUR_HOLD = 3.4;
   const murmurs = new Map();                   // 사람 → 남은 시간(초)
+  const BARK_HOLD = 1.6;
+  const barks = new Map();                     // 짐승 → { 울음 한 마디, 남은 시간 } (SPACE 로 건드렸을 때)
 
   function hearAround(npcs, dt) {
     for (const [n, t] of murmurs) {
       const left = t - dt;
       if (left <= 0) murmurs.delete(n); else murmurs.set(n, left);
     }
+    for (const [n, b] of barks) if ((b.left -= dt) <= 0) barks.delete(n);
     if (!Joel.isRun()) return;
     for (const n of npcs) {
       if (!n.murmur || murmurs.has(n)) continue;
@@ -1373,6 +1384,8 @@
     // 지나가며 들린 말 · 무리의 «호산나!» — 대사창을 열지 않고 머리 위에 잠깐 떴다 사라집니다
     for (const [n, left] of murmurs)
       if (!n.off) drawMurmur(n, ox, oy, n.murmur || '호산나!', Math.min(1, left / 0.5), !n.murmur);
+    for (const [n, b] of barks)
+      if (!n.off && !murmurs.has(n)) drawMurmur(n, ox, oy, b.text, Math.min(1, b.left / 0.4), false);
 
     // 외칠 때마다 화면이 한 번 밝아집니다 — 박에 맞으면 크게, 빗나가면 살짝
     if (shoutT > 0) {
