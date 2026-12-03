@@ -91,7 +91,12 @@
     if (Mini.isOpen()) { Mini.key(k); return; } // 작은 판이 열려 있으면 열쇠를 그쪽에 넘긴다
     // 브리핑·완료 카드를 보는 동안도 마찬가지 — SPACE 한 번이면 카드를 닫고 이어 갑니다
     if (Quest.isBrief()) { if (k === 'Space') Quest.closeBrief(); return; }
-    if (Quest.isCard()) { if (k === 'Space') Quest.closeCard(); return; }
+    if (Quest.isCard()) {
+      if (k === 'Space') Quest.closeCard();
+      // R — 카드를 닫고 이어서 눈 붙이기. 마지막 일을 끝내자마자 누른 첫 R 이 카드에 먹히지 않게
+      else if (k === 'KeyR') { Quest.closeCard(); restWish = 2; }
+      return;
+    }
     // 수첩이 펼쳐져 있으면 같은 열쇠로 덮는다
     if (bookOn) { if (k === 'Space' || k === 'KeyT' || k === 'KeyN') closeBook(); return; }
     if (held.has(k)) return;
@@ -101,7 +106,7 @@
     if (k === 'KeyN') openBook('notes');       // 소문 수첩
     if (k === 'KeyM') Map2.toggle();           // 작은 지도 켜고 끄기
     if (k === 'KeyH') doShout();               // 호산나! — 뜻을 배운 뒤에만 열립니다
-    if (k === 'KeyR') startNap();              // 눈 붙이기 — 할 일을 다 했을 때만 열립니다
+    if (k === 'KeyR') tryRest();               // 눈 붙이기 — 할 일을 다 했을 때만 열립니다
     if (k === 'KeyG') {                        // 규격 표시 한 번에 켜고 끄기
       const on = !(show.foot && show.door && show.sprite && show.base);
       for (const id of ['ckFoot', 'ckDoor', 'ckSprite', 'ckBase']) { const b = rd(id); if (b) b.checked = on; }
@@ -572,6 +577,29 @@
     paintRest();
   }
 
+  /* R 을 눌렀는데 아직 눈 붙일 수 없으면 — 왜 안 되는지 한 줄로 (말없이 안 되면 고장 난 줄 안다) */
+  let restWish = 0;                     // 카드를 닫자마자 눈 붙이려는 참 (남은 초)
+  function tryRest() {
+    if (canRest()) { startNap(); return; }
+    if (Dlg.isOpen() || Mini.isOpen() || bookOn || nap.on || trans.phase !== 'none') return;
+    if (!Quest.active() || Quest.isOver() || Joel.isRun()) return;
+    const s = Quest.step();
+    if (s) toast('아직 눈 붙일 때가 아니다', `남은 할 일 — ${s.title}`,
+                 '이 마디의 할 일을 다 하면 R 로 해 질 녘까지 건너뜁니다');
+  }
+  function restTick(dt) {
+    if (restWish <= 0) return;
+    restWish -= dt;
+    if (Quest.isCard()) {
+      // «이 마디 몫을 다 했다» 는 그다음 쪽지는 눈 붙이기와 같은 말이라 건너뛴다
+      if (Quest.cardKind() === 'next' && !Quest.step()) Quest.closeCard();
+      return;
+    }
+    if (Quest.busy()) return;
+    restWish = 0;
+    tryRest();
+  }
+
   function napTick(dt) {
     if (!nap.on) return;
     nap.t += dt;
@@ -907,6 +935,7 @@
     const npcs = live(w);
     // 대사창·장소 이동·브리핑·완료 카드·작은 판·수첩이 떠 있는 동안은 발이 묶인다
     napTick(dt);
+    restTick(dt);
     const free = !Dlg.isOpen() && trans.phase === 'none' && !Quest.busy() && !Mini.isOpen()
                  && !bookOn && !nap.on && !Joel.isEnd();
     const onStick = free && stick.mag > STICK.dead;      // 가운데 언저리는 멈춤으로 친다

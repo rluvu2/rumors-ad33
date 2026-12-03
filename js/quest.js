@@ -1157,6 +1157,7 @@
                step: () => (brief || over ? null : step()),
                isBrief: () => brief, closeBrief,
                isCard: () => !!now, closeCard,
+               cardKind: () => (now ? now.kind : null),
                busy: () => brief || !!now,          // 이게 참이면 성 안은 잠깐 멈춥니다
                phase: () => ph,
                isOver: () => over,
