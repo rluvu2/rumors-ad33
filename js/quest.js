@@ -26,6 +26,20 @@
      title  할 일 한 줄 · how 조작 안내 · way 길 안내 · say 끝냈을 때 주인공의 혼잣말
 
    새 인물의 하루를 넣으려면 PLANS 에 인물 id(js/cast.js)로 한 덩이 더하면 됩니다.
+
+   여러 날짜리 회차(아삽)는 하루 덩이를 배열로 늘어놓습니다 — PLANS.asaph = [1일차, 4일차, 5일차, 6일차].
+     start  그날 아침에 서 있는 장소 (없으면 js/cast.js 의 start)
+     gap    그날로 넘어가기 전에 뜨는 쪽지 { lab, title, say } — 건너뛴 날들에 무슨 일이 있었는지
+     final  마지막 날 장부 뒤에 뜨는 맺음 쪽지 { lab, title, say }
+   장부를 덮으면 gap 쪽지 → 다음 날 브리핑으로 이어지고, 어디까지 왔는지는 브라우저에 남습니다
+   (localStorage 'jr.story.<id>' = { at, done }). 인물 고르기의 «이어서 · N일차» 꼬리표가 이 값을 읽습니다.
+
+   할 일 한 줄에 sets:'cleansed' 를 적으면 그 일을 끝낸 순간부터 «벌어진 일» 로 남습니다.
+   js/dialogue.js 의 소문(flag)과 js/map.js 의 사람(after · goneAfter)이 이 값을 봅니다.
+
+   그 밖의 할 일 모양
+     'see'    npc 곁까지 가기만 하면 끝 — 말을 걸 수 없는 사람(행렬 속 나귀 탄 사람)
+     'learn'  소문 한 자락(rumor)을 듣기 — npcs 에 그 소문을 쥔 사람들을 적어 두면 ▼ 가 붙습니다
    ══════════════════════════════════════════ */
 (() => {
   'use strict';
@@ -265,13 +279,50 @@
   let cardT = 0;            // 저절로 넘어가기까지 남은 시간(초)
   const stat = new Map();   // 할 일 → 'done' | 'miss'
   const talked = new Set(); // 오늘 말을 건 사람 (npc id)
+  const flags = new Set();  // 이 회차에서 벌어진 일 (할 일의 sets)
+  let castNow = null;       // 지금 누구의 회차인가
+  let dayAt = 0;            // 여러 날짜리 회차에서 몇 번째 날인가 (PLANS 배열의 자리)
+  let rumorBase = 0;        // 오늘 아침 수첩에 이미 있던 소문 수 — «오늘 들은 소문» 은 여기서부터 셉니다
+  let hooks = {};           // main.js 가 거는 고리 { onDay, onFinish, onFlag }
   const purse = { coin: 0, games: 0 };   // 좌판에서 번 세겔
   let el = {};
 
   const rd = id => document.getElementById(id);
   const list = () => (plan ? (ph === 'night' ? plan.night : plan.day) : []);
   const step = () => { const L = list(); return idx < L.length ? L[idx] : null; };
-  const rumors = () => (NS.Dialogue ? NS.Dialogue.count() : 0);
+  const rumors = () => (NS.Dialogue ? NS.Dialogue.count() : 0) - rumorBase;   // 오늘 들은 소문
+
+  /* 여러 날짜리 회차 — 하루 덩이 배열. 하루짜리는 한 칸짜리 배열로 봅니다 */
+  const daysOf = id => { const p = PLANS[id]; return Array.isArray(p) ? p : (p ? [p] : []); };
+  const SAVE = id => 'jr.story.' + id;
+  function loadSave(id) {
+    try { return JSON.parse(localStorage.getItem(SAVE(id))) || null; } catch (e) { return null; }
+  }
+  function writeSave(id, v) {
+    try { localStorage.setItem(SAVE(id), JSON.stringify(v)); } catch (e) { /* 못 적으면 처음부터 할 뿐 */ }
+  }
+  /* 이어서 할 날의 자리 — 다 마쳤으면 처음부터 */
+  function resumeAt(id) {
+    const L = daysOf(id);
+    if (L.length < 2) return 0;
+    const v = loadSave(id);
+    return (v && !v.done) ? Math.max(0, Math.min(L.length - 1, v.at | 0)) : 0;
+  }
+  /* 인물 고르기의 꼬리표가 묻습니다 — 어디까지 왔나 { day, done } (처음이면 null) */
+  function savedDay(id) {
+    const L = daysOf(id);
+    if (L.length < 2) return null;
+    const v = loadSave(id);
+    if (!v) return null;
+    if (v.done) return { day: L[L.length - 1].n, done: true };
+    const at = resumeAt(id);
+    return at > 0 ? { day: L[at].n, done: false } : null;
+  }
+  /* 이 회차를 열면 아침에 서 있을 장소 */
+  function dayStart(id) {
+    const L = daysOf(id);
+    return L.length ? (L[resumeAt(id)].start || null) : null;
+  }
 
   function init() {
     el = {
@@ -285,22 +336,43 @@
       next: rd('nextCard'), qnLab: rd('qnLab'), qnT: rd('qnT'), qnH: rd('qnH'), qnW: rd('qnW'),
       night: rd('nightCard'), ncS: rd('ncSay'), ncMiss: rd('ncMiss'),
       dayC: rd('dayCard'), dcLab: rd('dcLab'), dcT: rd('dcT'), dcS: rd('dcS'), dcL: rd('dcLedger'),
-      list: rd('questList'), count: rd('questCount')
+      list: rd('questList'), count: rd('questCount'),
+      bw: rd('betweenCard'), bwLab: rd('bwLab'), bwT: rd('bwT'), bwS: rd('bwS'), bwGo: rd('bwGo')
     };
     if (el.brief) el.brief.addEventListener('click', closeBrief);
-    for (const k of ['card', 'next', 'night', 'dayC'])
+    for (const k of ['card', 'next', 'night', 'dayC', 'bw'])
       if (el[k]) el[k].addEventListener('click', closeCard);
   }
 
-  /* 인물을 고르고 게임이 열릴 때 — js/cast.js 의 id 로 하루를 집는다 */
+  /* 인물을 고르고 게임이 열릴 때 — js/cast.js 의 id 로 하루를 집는다.
+     여러 날짜리 회차는 남겨 둔 자리(이어서 할 날)부터 엽니다 */
   function begin(castId, mapId) {
-    plan = PLANS[castId] || null;
+    castNow = castId || null;
+    const L = daysOf(castId);
+    dayAt = resumeAt(castId);
+    /* 건너온 날들에 벌어진 일은 이미 벌어진 것으로 — 이어서 열었을 때 소문·사람이 그날에 맞게 */
+    flags.clear();
+    for (let i = 0; i < dayAt; i++)
+      for (const s of [...(L[i].day || []), ...(L[i].night || [])]) if (s.sets) flags.add(s.sets);
+    if (NS.Dialogue && NS.Dialogue.reset) NS.Dialogue.reset();   // 새 회차 — 수첩을 비운다
+    /* 이어서 열면 — 전날까지 수첩에 적어 둔 소문을 다시 펴 둡니다 */
+    const v = dayAt > 0 ? loadSave(castId) : null;
+    if (v && Array.isArray(v.heard) && NS.Dialogue)
+      v.heard.filter(id => NS.Dialogue.RUMORS[id]).forEach(id => NS.Dialogue.learn(id));
+    beginDay(L[dayAt] || null, mapId);
+  }
+
+  /* 하루를 연다 — 첫날이든, 장부를 덮고 넘어온 다음 날이든 */
+  function beginDay(p, mapId) {
+    plan = p || null;
     ph = 'day'; idx = 0; prog = 0; here = mapId || null; sig = '';
     pend = []; now = null; cardT = 0; over = false;
     stat.clear(); talked.clear(); purse.coin = 0; purse.games = 0;
     joelDone = false;
+    rumorBase = NS.Dialogue ? NS.Dialogue.count() : 0;
     if (!plan) { hideAll(); return; }
     if (Clock()) Clock().begin(plan.n, plan.len);   // len 을 적어 둔 하루는 마디 길이가 다릅니다
+    if (NS.Dialogue && NS.Dialogue.renderNotes) NS.Dialogue.renderNotes();   // 수첩의 분모가 날마다 늘어난다
     buildList();
     openBrief();
     paint();
@@ -369,6 +441,8 @@
       if (s.goal === 'game' && (!s.game || data === s.game)) prog = 1;
     } else if (kind === 'visit') {
       if (s.goal === 'visit' && data === s.at) prog = 1;
+    } else if (kind === 'see') {
+      if (s.goal === 'see' && data === s.npc && here === s.at) prog = 1;
     }
     check();
   }
@@ -404,6 +478,7 @@
       case 'meet':   return J ? J.metCount() : 0;      // 수첩에 오른 사람
       case 'shout':  return J ? J.shoutCount() : 0;    // «호산나!»
       case 'meetSet': return (s.npcs || []).filter(id => talked.has(id)).length;   // 순서 없이 만나기
+      case 'learn':  return (NS.Dialogue && NS.Dialogue.has(s.rumor)) ? 1 : 0;      // 소문 한 자락
       default:       return prog;
     }
   }
@@ -414,6 +489,8 @@
       case 'gather': case 'hear': case 'meet': case 'shout':
         return progOf(s) >= (s.n || 1);
       case 'meetSet': return progOf(s) >= (s.n || (s.npcs || []).length);
+      case 'learn':  return progOf(s) >= 1;
+      case 'see':    return prog >= 1;
       case 'rumor':  return rumors() >= (s.n || 1);
       /* 이미 그 장소에 서 있으면 «가기» 는 끝난 것으로 봅니다 —
          해가 질 때 마침 그 장소에 있었다면 밖으로 나갔다 올 까닭이 없으니까 */
@@ -436,11 +513,20 @@
       joelDone = true;
       pend.push({ kind: 'joelEnd' });
     }
+    /* 시계가 기다려 주는 하루(len.hold · 밤 없음)도 마지막 할 일이 하루를 닫습니다 — 곧장 장부로 */
+    else if (!s && !over && !joelDone && plan && plan.len && plan.len.hold && !(plan.night || []).length) {
+      joelDone = true;
+      over = true;
+      if (Clock()) Clock().finish();
+      pend.push({ kind: 'ledger' });
+    }
   }
 
   function finish(s) {
     idx++; prog = 0;
     stat.set(s, 'done');
+    /* 벌어진 일로 남긴다 — 소문이 돌기 시작하고, 사람이 들고 납니다 */
+    if (s.sets && !flags.has(s.sets)) { flags.add(s.sets); if (hooks.onFlag) hooks.onFlag(s.sets); }
     /* 외치는 사이에 그 사람이 지나가며 본다 — 1.5초. 수첩 여섯째 칸이 여기서 찹니다.
        줌인도 음악 정지도 없습니다. 무게는 나중에 플레이어가 알아서 얹습니다 */
     if (s.goal === 'shout' && NS.Joel) NS.Joel.look();
@@ -496,6 +582,7 @@
     if (c.kind === 'next') return openNextCard();
     if (c.kind === 'night') return openNightCard(c.missed);
     if (c.kind === 'ledger') return openLedger();
+    if (c.kind === 'between' || c.kind === 'final') return openBetween(c);
     /* 요엘의 엔딩 — 장부 대신 수첩을 펼칩니다 (js/joel.js) */
     if (c.kind === 'joelEnd') {
       over = true;
@@ -560,18 +647,21 @@
     const all = plan.day.length + plan.night.length;
     let done = 0, miss = 0;
     for (const v of stat.values()) { if (v === 'done') done++; else miss++; }
-    const total = NS.Dialogue ? NS.Dialogue.total : 12;
+    const total = NS.Dialogue ? NS.Dialogue.total() : 12;
+    const L = daysOf(castNow), next = L.length > 1 ? L[dayAt + 1] : null;
 
     el.dcLab.textContent = d ? `${d.label} — 장부를 덮는다` : '장부를 덮는다';
     el.dcT.textContent = plan.end ? plan.end.title : '오늘의 장부';
     el.dcS.textContent = plan.end ? plan.end.say : '';
 
     const rows = [
-      ['좌판 셈', purse.games ? `${purse.coin >= 0 ? '+' : ''}${purse.coin} 세겔` : '— (흠 검사를 못 했다)'],
-      ['들은 소문', `${rumors()} / ${total} 자락`],
+      ['좌판 셈', purse.games ? `${purse.coin >= 0 ? '+' : ''}${purse.coin} 세겔` : (plan.stall || '— (흠 검사를 못 했다)')],
+      ...(plan.lost ? [['잃은 것', plan.lost]] : []),
+      ['들은 소문', L.length > 1 ? `오늘 ${rumors()} 자락 · 수첩 ${NS.Dialogue.count()} / ${total}` : `${rumors()} / ${total} 자락`],
       ['끝낸 일', `${done} / ${all} 가지`],
       ['놓친 일', miss ? `${miss} 가지` : '없음'],
-      ['다음 날', d ? `${Clock().dayOf(d.n + 1).label}` : '—']
+      ['다음 날', L.length > 1 ? (next ? Clock().dayOf(next.n).label : '— 이야기가 잠시 멈춥니다')
+                               : (d ? `${Clock().dayOf(d.n + 1).label}` : '—')]
     ];
     el.dcL.innerHTML = '';
     for (const [k, v] of rows) {
@@ -587,7 +677,7 @@
     if (!now) return;
     const kind = now.kind;
     now = null; cardT = 0;
-    for (const k of ['card', 'next', 'night', 'dayC']) if (el[k]) el[k].classList.remove('is-on');
+    for (const k of ['card', 'next', 'night', 'dayC', 'bw']) if (el[k]) el[k].classList.remove('is-on');
 
     /* 끝냈다 · 해가 졌다 뒤에는 «그다음 할 일» 한 장을 이어 붙입니다.
        한꺼번에 여러 가지가 끝났으면(소문 따위) 마지막 완료 쪽지 뒤에 한 번만 붙입니다 */
@@ -596,7 +686,51 @@
       pend.push({ kind: 'next' });
 
     if (kind === 'next') flashGoal();           // 새 할 일이 들어왔다고 «할 일» 띠를 번쩍인다
+    if (kind === 'ledger') afterLedger();       // 여러 날짜리 회차 — 다음 날로, 또는 맺음으로
+    if (kind === 'between') toNextDay();
+    if (kind === 'final' && hooks.onFinish) hooks.onFinish();
     paint();
+  }
+
+  /* 장부를 덮은 뒤 — 다음 날이 있으면 건너뛴 날들의 쪽지를, 없으면 맺음 쪽지를 띄운다.
+     어디까지 왔는지는 여기서 남깁니다 (장부를 덮어야 그날을 마친 것으로 칩니다) */
+  function afterLedger() {
+    const L = daysOf(castNow);
+    if (L.length < 2) return;                  // 하루짜리 회차는 장부에서 멈춥니다
+    if (dayAt + 1 < L.length) {
+      const heard = NS.Dialogue ? NS.Dialogue.learned.slice() : [];
+      writeSave(castNow, { at: dayAt + 1, heard });   // 어느 날 아침부터 · 수첩에 무엇이 적혔나
+      pend.push({ kind: 'between', next: L[dayAt + 1] });
+    } else {
+      writeSave(castNow, { at: 0, done: true });
+      pend.push({ kind: 'final' });
+    }
+  }
+  function toNextDay() {
+    const L = daysOf(castNow);
+    if (dayAt + 1 >= L.length) return;
+    dayAt++;
+    if (hooks.onDay) hooks.onDay(L[dayAt]);    // main.js 가 그날 아침 장소로 옮기고 beginDay 를 부릅니다
+    else beginDay(L[dayAt], here);
+  }
+
+  /* 날과 날 사이 · 맺음 — 한 장짜리 쪽지 (index.html 의 #betweenCard) */
+  function openBetween(c) {
+    if (!el.bw) { if (c.kind === 'between') toNextDay(); return; }
+    /* 맺음 쪽지를 따로 적지 않은 마지막 날 — 장부 제목에 «잠시 멈춤» 한 줄 */
+    const g = c.kind === 'final'
+      ? (plan.final || { title: (plan.end && plan.end.title) || '',
+                         say: '이 사람의 이야기는 여기서 잠시 멈춥니다.\n그다음 날들은 아직 준비 중입니다.' })
+      : (c.next.gap || {});
+    now = { kind: c.kind }; cardT = 0;           // 저절로 닫히지 않습니다
+    const label = c.kind === 'between' && Clock() ? Clock().dayOf(c.next.n).label : '';
+    el.bwLab.textContent = g.lab || label || '';
+    el.bwT.textContent = g.title || label || '';
+    el.bwS.textContent = g.say || '';
+    el.bwGo.textContent = c.kind === 'final' ? 'SPACE — 인물 고르기로' : 'SPACE — 그날 아침으로';
+    el.bw.classList.toggle('is-final', c.kind === 'final');
+    el.bw.classList.add('is-on');
+    if (NS.Audio) NS.Audio.play(c.kind === 'final' ? 'quest' : 'door', 0.8);
   }
 
   function flashGoal() {
@@ -724,7 +858,7 @@
   function hideAll() {
     brief = false; now = null; pend = [];
     if (el.goal) el.goal.classList.remove('is-on');
-    for (const k of ['card', 'next', 'night', 'dayC', 'brief'])
+    for (const k of ['card', 'next', 'night', 'dayC', 'brief', 'bw'])
       if (el[k]) el[k].classList.remove('is-on');
   }
 
@@ -744,6 +878,8 @@
     if (s.goal === 'gather' && J) return J.pickTargets(s.at);
     if (s.goal === 'meetSet' && s.npcs)
       return s.npcs.filter(id => !talked.has(id)).map(id => ({ map: s.at, npc: id }));
+    if (s.goal === 'learn' && s.npcs)          // 그 소문을 쥔 사람들 — 아무에게서나 들으면 끝
+      return s.npcs.map(id => ({ map: s.at, npc: id }));
     if (s.npc) return [{ map: s.at, npc: s.npc }];
     if (s.obj) return [{ map: s.at, obj: s.obj }];
     return [];
@@ -784,7 +920,12 @@
   const canRest = () => !!plan && !(plan.len && plan.len.night === 0)
                      && !over && !brief && !now && idx >= list().length;
 
-  NS.Quest = { init, begin, on, tick, target, targets, paint, earn, nightfall, endDay, canRest, dev,
+  NS.Quest = { init, begin, beginDay, on, tick, target, targets, paint, earn, nightfall, endDay, canRest, dev,
+               /* 여러 날 — main.js 가 고리를 겁니다 · 인물 고르기가 어디까지 왔는지 묻습니다 */
+               hook: h => { hooks = h || {}; },
+               flag: id => flags.has(id),
+               savedDay, dayStart,
+               dayNo: () => (plan ? plan.n : 0),
                /* 지금 할 일 한 줄 그대로 — 작은 지도(js/minimap.js)가 «어느 장소인가 · 무엇을 하나» 를 읽습니다 */
                step: () => (brief || over ? null : step()),
                isBrief: () => brief, closeBrief,

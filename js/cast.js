@@ -48,6 +48,7 @@
     {
       id: 'asaph',
       name: '아삽 벤 요아스',
+      short: '아삽',                            // 주고받는 대사에서 줄여 부르는 이름 (js/dialogue.js 의 setMe)
       role: '성전 제물 상인',
       age: 34,
       tag: '두 번째 이야기',

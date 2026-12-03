@@ -11,6 +11,9 @@
                   주인공은 사람에게 막히지 않고 비집고 지나갑니다(js/player.js 의 makeWay).
                   firm:true 를 단 사람만 벽처럼 막습니다 — 막는 것 자체가 장면인 사람들입니다
                   days:[5,6] 은 그 일차에만 나오는 사람입니다 (아삽의 여러 날)
+                  who 는 여럿일 수 있습니다 — who:["joel","asaph"] (종려주일 행렬은 두 회차가 함께 봅니다)
+                  after:'cleansed' 는 그 일이 벌어진 뒤에야, goneAfter:'cleansed' 는 벌어지면 자리를 뜹니다
+                  story:{ asaph:{ 5:{ say:[…], lines:[…] } } } — 그 회차 · 그 일차에만 하는 말 (js/dialogue.js)
      portals    : 밟으면 넘어가는 칸. {c, r, to, at:[칸x,칸y], dir}
 
    장소를 하나 더 만들려면 MAPS 에 같은 모양으로 한 덩이 더 붙이면 됩니다.

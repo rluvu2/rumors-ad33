@@ -276,6 +276,10 @@
   const joelDone = () => !!(NS.Joel && NS.Joel.saved && NS.Joel.saved());
   function suggested() {
     const list = cast();
+    /* 하다 만 이야기가 있으면 그 칸부터 — «이어서 · N일차» */
+    const Q = NS.Quest, open = c => { const s = Q && Q.savedDay ? Q.savedDay(c.id) : null; return s && !s.done; };
+    const going = list.findIndex(c => c.ready && !c.tutorial && open(c));
+    if (going >= 0) return going;
     const tut = list.findIndex(c => c.ready && c.tutorial);
     const next = list.findIndex(c => c.ready && !c.tutorial);
     const i = (joelDone() || tut < 0) ? (next >= 0 ? next : tut) : tut;

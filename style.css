@@ -405,6 +405,11 @@ body.is-joel #btnNotes,
 .hud__b--shout:active{background:rgba(96,80,38,.96);}
 
 /* 요엘의 엔딩 — 장부 대신 수첩 */
+/* 날과 날 사이 · 맺음 — 새벽빛. 맺음(is-final)은 금빛 테두리로 한 번 더 무겁게 */
+.qcard--between .qcard__box{width:min(400px,100%);}
+.qcard--between .qcard__say{white-space:pre-line;font-size:12px;line-height:1.85;color:#B9C2B9;}
+.qcard--between.is-final .qcard__box{border-color:var(--gold);box-shadow:0 0 0 1px rgba(242,200,107,.2), 0 12px 38px rgba(0,0,0,.66);}
+.qcard--between.is-final .qcard__t{color:var(--gold);font-size:15px;}
 .qcard--joel .qcard__box{border-color:#7E9BD8;
                          box-shadow:0 0 0 1px rgba(126,155,216,.18), 0 12px 38px rgba(0,0,0,.66);}
 .qcard--joel .qcard__lab{color:#A9C2F0;}

@@ -50,14 +50,22 @@
 
      회차도 함께 봅니다. js/map.js 에서 who:"joel" 을 단 사람은 요엘의 하루에만 섭니다 —
      조우 사다리의 여섯(아사프·닛시·롱기누스·빌라도·베드로·그 사람)이 그렇습니다.
-     아사프의 회차에서는 아사프가 곧 주인공이므로 그 사람들이 성 안을 돌아다니면 안 됩니다 */
+     아사프의 회차에서는 아사프가 곧 주인공이므로 그 사람들이 성 안을 돌아다니면 안 됩니다.
+     who 는 여럿일 수 있습니다(who:["joel","asaph"] — 종려주일 행렬은 두 회차가 함께 봅니다).
+
+     아삽의 여러 날 — days:[5] 는 그 일차에만, after:'cleansed' 는 그 일이 벌어진 뒤에만,
+     goneAfter:'cleansed' 는 그 일이 벌어지면 자리를 뜹니다 (js/quest.js 의 sets) */
   function applyPhase() {
-    const night = Clock.isNight();
+    const night = Clock.isNight(), dn = Clock.dayNo();
+    const flag = f => !!(Quest.flag && Quest.flag(f));
     let gone = false;
     for (const id in W.worlds)
       for (const n of W.worlds[id].npcs) {
-        const off = (n.who ? n.who !== castId : false)
-                 || (n.only ? ((n.only === 'night') !== night) : false);
+        const off = (n.who ? ![].concat(n.who).includes(castId) : false)
+                 || (n.only ? ((n.only === 'night') !== night) : false)
+                 || (n.days ? !n.days.includes(dn) : false)
+                 || (n.after ? !flag(n.after) : false)
+                 || (n.goneAfter ? flag(n.goneAfter) : false);
         if (off && !n.off) { n.busy = false; gone = true; }
         n.off = off;
       }
@@ -733,6 +741,14 @@
     Map2.onTravel(world());               // 작은 지도의 장소 이름과 길 안내를 갈아 끼운다
     Quest.on('visit', mapId);
   }
+  /* 새 회차 · 새 날 아침 — 모두 제자리로 돌아가 섭니다 (밀려나 있던 사람, 순찰 중이던 사람) */
+  function resetPeople() {
+    for (const id in W.worlds)
+      for (const n of W.worlds[id].npcs) {
+        n.x = n.homeX; n.y = n.homeY; n.busy = false; n.pushT = 0;
+        n.pathIdx = 0; n.dir = n.dir0 || n.dir; n.vx = 0; n.vy = 0;
+      }
+  }
   function jumpTo(id) {
     if (trans.phase !== 'none') return;
     trans.phase = 'out'; trans.a = 0;
@@ -750,9 +766,13 @@
     castId = who ? who.id : null;
     if (who && who.sprite && A.CHARS[who.sprite]) { player.char = who.sprite; applied.hero = who.sprite; }
     if (who && who.name) player.name = who.name;   // 이름표는 빌려 쓴 그림이 아니라 고른 사람 이름으로
-    Dlg.setMe(player.name);                        // 주고받는 대사에서 «내가 말하는 줄» 을 가려냅니다
+    Dlg.setMe(player.name, who && who.short);      // 주고받는 대사에서 «내가 말하는 줄» 을 가려냅니다
+    Dlg.setCast(castId);                           // 사람의 대사가 회차·일차마다 갈 수 있어서
     Joel.begin(castId);                            // 요엘의 회차면 가지·수첩을 새로 깝니다
-    const first = (who && who.start && W.MAPS[who.start]) ? who.start : 'lower';
+    resetPeople();
+    /* 여러 날짜리 회차는 남겨 둔 날의 아침 장소에서 엽니다 (js/quest.js 의 dayStart) */
+    const at = Quest.dayStart(castId);
+    const first = (at && W.MAPS[at]) ? at : (who && who.start && W.MAPS[who.start]) ? who.start : 'lower';
     travel(first, W.MAPS[first].spawn, 'down');
     Quest.begin(who ? who.id : null, first);     // 오늘 할 일을 깔고 브리핑 카드를 띄운다
     applyPhase();                                // 낮 몫 사람들을 세운다
@@ -867,9 +887,27 @@
         crowd.forEach((c, i) => { if ((i + beatNo) % 3 === 0) murmurs.set(c, 0.62); });
       }
     }
+    /* 말을 걸 수 없는 사람 곁까지 가기 (할 일 'see' — 행렬 속 나귀 탄 사람) */
+    const ss = Quest.step();
+    if (ss && ss.goal === 'see' && ss.at === mapId) {
+      const n = npcs.find(x => x.id === ss.npc);
+      if (n && distTo(n) < (ss.near || SEE_NEAR)) Quest.on('see', n.id);
+    }
+    if (flagWait && !Dlg.isOpen()) { flagWait = false; applyPhase(); }
+
+    /* 요엘이 아닌 회차에서도 행렬이 지나가는 날은 무리가 «호산나» 를 외칩니다 (박자 판 없이) */
+    if (!Joel.isRun()) {
+      const crowd = npcs.filter(n => n.crowd);
+      if (crowd.length && (cheerT -= dt) <= 0) {
+        cheerT = 1.3; beatNo++;
+        crowd.forEach((c, i) => { if ((i + beatNo) % 3 === 0) murmurs.set(c, 0.62); });
+      }
+    }
     if (trans.phase === 'none') checkPortal();
     snapCam();
   }
+  const SEE_NEAR = 84;                         // 이만큼 다가가면 «봤다» (할 일에 near 를 적으면 그 값)
+  let cheerT = 0, flagWait = false;
 
   /* ══════════════════════════════════════════
      6. 그리기
@@ -1463,6 +1501,24 @@
     Joel.onEnd(() => {
       started = false;
       setTimeout(() => { Title.show('main'); Title.page('char'); }, 280);
+    });
+    /* 여러 날짜리 회차(아삽) — 장부를 덮으면 다음 날 아침으로, 마지막 날이면 인물 고르기로 */
+    Quest.hook({
+      onDay: p => {
+        const to = (p.start && W.MAPS[p.start]) ? p.start : mapId;
+        resetPeople();
+        travel(to, W.MAPS[to].spawn, 'down');
+        Quest.beginDay(p, to);                   // 시계가 그날로 넘어간 뒤에야 그날 사람을 세울 수 있다
+        applyPhase();
+        paintClock();
+      },
+      onFinish: () => {
+        started = false;
+        setTimeout(() => { Title.show('main'); Title.page('char'); }, 280);
+      },
+      /* 벌어진 일 — 들고 나는 사람이 있다. 말을 건 그 자리에서 벌어지므로(성전 뜰이 뒤집힌다)
+         대사창이 닫힌 뒤에 사람을 갈아 끼웁니다 — 바로 갈면 장면이 도중에 끊깁니다 */
+      onFlag: () => { flagWait = true; }
     });
     Title.init({ onStart: start, onResume: resume, apply: applyOptions });
     W.buildAll();

@@ -7,6 +7,15 @@
 
    소문을 하나 더 넣으려면 RUMORS 에 한 줄 적고,
    js/map.js 의 인물에게 rumors:['r13'] 처럼 물려 주면 됩니다.
+
+   소문에는 «언제부터 도는가» 가 붙습니다 (아삽의 여러 날).
+     day  — 그 일차부터 돕니다. 1일차(D-8)에 다음 주 일이 미리 돌면 안 되니까요
+     flag — 그 일이 벌어진 뒤부터 돕니다 (js/quest.js 의 할 일 sets — 예: 'cleansed' 성전 뜰이 뒤집힌 뒤)
+   아직 때가 안 된 소문은 쥐고 있는 사람도 말하지 않고, 머리 위 «!» 도 뜨지 않습니다.
+   아직 만들지 않은 날(7일차 이후)의 소문은 day 를 그 날로 적어 두면 그날이 오기 전까지 잠겨 있습니다.
+
+   사람의 대사도 회차 · 일차마다 갈 수 있습니다 (js/map.js 의 story).
+     story: { asaph: { 4: { say:[…], lines:[…] } } } — 아삽의 4일차에는 이 대사로
    ══════════════════════════════════════════ */
 (() => {
   'use strict';
@@ -27,7 +36,17 @@
     r11: { text: '성 밖 언덕에 기둥 세울 자리를 미리 파 두었다더라.',              short: '성 밖에 자리를 파 두었다',   from: '성문' },
     r12: { text: '새벽에 횃불 든 무리가 골짜기로 내려가는 걸 봤다는 사람이 있어.',  short: '횃불 든 무리가 내려갔다',    from: '올리브 뜰' }
   };
-  const TOTAL = Object.keys(RUMORS).length;
+  /* 지금 도는 소문인가 — 일차(day)와 벌어진 일(flag)을 봅니다 */
+  const dayNow = () => (NS.Clock ? NS.Clock.dayNo() : 1);
+  const avail = id => {
+    const r = RUMORS[id];
+    if (!r) return false;
+    if (r.day && dayNow() < r.day) return false;
+    if (r.flag && !(NS.Quest && NS.Quest.flag && NS.Quest.flag(r.flag))) return false;
+    return true;
+  };
+  /* 수첩의 분모 — 지금까지 돌기 시작한 소문 수 */
+  const totalNow = () => Object.keys(RUMORS).filter(avail).length;
 
   const learned = [];                       // 들은 순서대로 소문 id
   const has = id => learned.includes(id);
@@ -35,8 +54,19 @@
   let el = null;                            // 화면 요소 묶음
   const state = { open: false, who: '', me: '', lines: [], idx: 0, target: null, door: null, learnAt: -1, learnId: null };
 
-  /* 주인공의 이름 — 주고받는 대사에서 «내가 말하는 줄» 을 가려내는 데 씁니다 (js/main.js 가 적어 줍니다) */
-  const setMe = name => { state.me = name || ''; };
+  /* 주인공의 이름 — 주고받는 대사에서 «내가 말하는 줄» 을 가려내는 데 씁니다 (js/main.js 가 적어 줍니다).
+     줄여 부르는 이름이 따로 있으면 함께 받습니다 (아삽 벤 요아스 → 아삽) */
+  let meAlso = [];
+  const setMe = (name, ...also) => { state.me = name || ''; meAlso = also.filter(Boolean); };
+  const isMe = w => !!w && (w === state.me || meAlso.includes(w));
+
+  /* 지금 누구의 회차인가 — 사람의 대사가 회차·일차마다 갈 수 있어서 (js/map.js 의 story) */
+  let castNow = null;
+  const setCast = id => { castNow = id || null; };
+  function storyOf(npc) {
+    const byCast = npc.story && castNow ? npc.story[castNow] : null;
+    return byCast ? (byCast[dayNow()] || null) : null;
+  }
 
   function init(els) {
     el = els;
@@ -70,7 +100,7 @@
     const isRumor = state.idx === state.learnAt;
     const who = lineWho(l) || state.who;
     el.box.classList.toggle('is-rumor', isRumor);
-    el.box.classList.toggle('is-me', lineWho(l) === state.me);   // 주인공이 말하는 줄
+    el.box.classList.toggle('is-me', isMe(lineWho(l)));          // 주인공이 말하는 줄
     el.who.textContent = isRumor ? '소문 · ' + who : who;
     const last = state.idx >= state.lines.length - 1;
     el.more.textContent = last ? (state.door ? 'SPACE 들어가기' : 'SPACE 닫기') : 'SPACE 계속';
@@ -104,11 +134,19 @@
       open(npc.name, npc.say.slice(), npc, null, null);
       return;
     }
-    const lines = npc.lines.slice();
+    /* 이 회차 · 이 일차에만 하는 말 — 한 번 주고받은 뒤에는 그날의 lines(없으면 늘 하는 말)로 */
+    const st = storyOf(npc);
+    const key = `${castNow}:${dayNow()}`;
+    if (st && st.say && npc.saidKey !== key) {
+      npc.saidKey = key;
+      open(npc.name, st.say.slice(), npc, null, null);
+      return;
+    }
+    const lines = ((st && st.lines) || npc.lines).slice();
     /* 요엘의 하루에는 소문이 붙지 않습니다 — 아홉 살짜리에게 어른들의 소문(값·병력·은전)은
        들리지 않는 말이고, 소문 수첩도 열리지 않는 날입니다 (js/joel.js 의 연출 원칙) */
     if (quiet()) { open(npc.name, lines, npc, null, null); return; }
-    const fresh = npc.rumors.find(id => RUMORS[id] && !has(id));
+    const fresh = npc.rumors.find(id => avail(id) && !has(id));
     if (fresh) {
       lines.push(RUMORS[fresh].text);
       open(npc.name, lines, npc, null, fresh);
@@ -143,7 +181,7 @@
 
   function renderNotes() {
     if (!el || !el.list) return;
-    el.count.textContent = `${learned.length}/${TOTAL}`;
+    el.count.textContent = `${learned.length}/${totalNow()}`;
     if (!learned.length) {
       el.list.innerHTML = '<li class="notes__none">아직 들은 소문이 없습니다.</li>';
       return;
@@ -166,16 +204,22 @@
   const quiet = () => !!(NS.Joel && NS.Joel.isRun());
 
   /* 아직 못 들은 소문을 쥐고 있는 사람인가 — 머리 위 «!» 표시에 씁니다 */
-  const hasNews = npc => !quiet() && !!npc.rumors && npc.rumors.some(id => RUMORS[id] && !has(id));
+  const hasNews = npc => !quiet() && !!npc.rumors && npc.rumors.some(id => avail(id) && !has(id));
+  /* 아직 안 들은 «이 회차 · 이 일차의 이야기» 가 남은 사람인가 */
+  const hasStory = npc => { const st = storyOf(npc); return !!(st && st.say && npc.saidKey !== `${castNow}:${dayNow()}`); };
 
-  /* 개발용 — debug.html 의 «소문 전부» 단추. 열두 자락을 한꺼번에 들은 것으로 칩니다 */
-  const learnAll = () => { for (const id in RUMORS) learn(id); };
+  /* 개발용 — debug.html 의 «소문 전부» 단추. 지금 도는 소문을 한꺼번에 들은 것으로 칩니다 */
+  const learnAll = () => { for (const id in RUMORS) if (avail(id)) learn(id); };
+
+  /* 새 회차를 열 때 — 수첩을 비웁니다 (같은 탭에서 요엘을 하고 아삽을 열 수 있으므로) */
+  function reset() { learned.length = 0; renderNotes(); }
 
   NS.Dialogue = {
-    RUMORS, learned, init, open, advance, close, talkTo, lookAt, learn, learnAll, hasNews, setMe,
+    RUMORS, learned, init, open, advance, close, talkTo, lookAt, learn, learnAll, hasNews, hasStory, setMe, setCast,
+    reset, has, avail, renderNotes,
     isOpen: () => state.open,
     target: () => state.target,          // 지금 말을 걸고 있는 사람 (요엘의 수첩이 봅니다)
     count: () => learned.length,
-    total: TOTAL
+    total: () => totalNow()
   };
 })();
