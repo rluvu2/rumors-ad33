@@ -287,6 +287,10 @@ body.is-talk .toast{display:none;}
 .coach.is-on{display:block;animation:qcFade .25s ease;}
 body.is-talk .coach{display:none;}
 
+/* 밑에 내가 서 있거나 찾아갈 ▼ 가 깔리면 «할 일» 띠·작은 지도가 옅어진다 (main.js 의 hudDodge) */
+.goal,.mmap{transition:opacity .2s ease;}
+.goal.is-under,.mmap.is-under{opacity:.26;}
+
 /* 밤에는 «할 일» 띠도 푸른 등불 빛으로 */
 .goal.is-night{border-left-color:#8FB0EE;background:rgba(9,13,26,.86);}
 .goal.is-night .goal__way{color:#A9C2F0;}

@@ -956,6 +956,29 @@
     }
     if (trans.phase === 'none') checkPortal();
     snapCam();
+    hudDodge(dt);
+  }
+
+  /* 위쪽 띠 비켜 주기 — «할 일» 띠나 작은 지도 밑으로 내가 들어가거나
+     찾아갈 사람·길목(▼)이 깔리면, 그동안 띠를 옅게 해 밑이 보이게 합니다.
+     (처음 하는 사람이 작은 지도에 덮인 성문 길목과 노인의 ▼ 를 못 보고 한참 헤맸습니다) */
+  const dodgeEls = ['goal', 'mmap'].map(rd).filter(Boolean);
+  let dodgeT = 0;
+  function hudDodge(dt) {
+    if ((dodgeT -= dt) > 0 || !dodgeEls.length) return;
+    dodgeT = 0.15;
+    const cr = cv.getBoundingClientRect();
+    if (!cr.width) return;
+    const kx = cr.width / VW, ky = cr.height / VH, ox = Math.round(cam.x), oy = Math.round(cam.y);
+    const pts = [[player.x + player.w / 2, player.y + player.h / 2], [player.x + player.w / 2, headTop(player)]];
+    if (!Dlg.isOpen()) for (const s of goalSpots(world())) pts.push([s.x, s.y], [s.x, s.y - s.top - 8]);
+    const scr = pts.map(([x, y]) => [cr.left + (x - ox) * kx, cr.top + (y - oy) * ky]);
+    for (const el of dodgeEls) {
+      const r = el.getBoundingClientRect(), m = 8;
+      const under = r.width > 0 &&
+        scr.some(([x, y]) => x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m);
+      el.classList.toggle('is-under', under);
+    }
   }
   const SEE_NEAR = 84;                         // 이만큼 다가가면 «봤다» (할 일에 near 를 적으면 그 값)
   let cheerT = 0, flagWait = false;
