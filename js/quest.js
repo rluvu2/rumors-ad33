@@ -174,7 +174,7 @@
       role: '내일은 니산월 열흘 — 집집마다 유월절 어린양을 고르는 날이다.\n'
           + '오늘 들인 짐승이 내일의 값이 된다. 성문이 막히면 대목도 막힌다.',
       route: [
-        ['성문',        '목자에게서 짐승을 넘겨받는다'],
+        ['성문',        '몰이꾼에게서 짐승을 넘겨받는다'],
         ['성문',        '가지를 든 아이'],
         ['대로',        '길이 막혔다 — 무슨 행렬인가'],
         ['성전 뜰 · 밤', '짐승을 들이고 그날 일을 듣는다']
@@ -182,8 +182,8 @@
       stall: '— 짐승을 들이는 날',
       day: [
         { goal:'talkTo', at:'gate', npc:'drover',
-          title:'성문 안쪽 목자에게서 짐승을 넘겨받는다',
-          how:'금색 ▼ 가 붙은 목자 앞에서 SPACE',
+          title:'성문 안쪽 몰이꾼에게서 짐승을 넘겨받는다',
+          how:'금색 ▼ 가 붙은 양 떼 몰이꾼 앞에서 SPACE',
           way:'성문 안쪽 오른편, 양 떼 곁',
           say:'어린양 열둘, 비둘기 두 장. 내일이면 값이 두 배다.' },
 
@@ -862,6 +862,10 @@
     for (const v of stat.values()) { if (v === 'done') done++; else miss++; }
     const total = NS.Dialogue ? NS.Dialogue.total() : 12;
     const L = daysOf(castNow), next = L.length > 1 ? L[dayAt + 1] : null;
+    /* 1일차 다음이 4일차면 «다음 날 4일차» 가 셈이 안 맞아 보인다 — 건너뛰는 날을 적어 둔다
+       (어떻게 지나갔는지는 장부를 덮은 뒤 날과 날 사이 쪽지가 들려줍니다) */
+    const gap = (next && d && next.n > d.n + 1)
+      ? ` (${Array.from({ length: next.n - d.n - 1 }, (_, i) => d.n + 1 + i).join('·')}일차는 건너뜁니다)` : '';
 
     el.dcLab.textContent = d ? `${d.label} — 장부를 덮는다` : '장부를 덮는다';
     el.dcT.textContent = plan.end ? plan.end.title : '오늘의 장부';
@@ -873,7 +877,7 @@
       ['들은 소문', L.length > 1 ? `오늘 ${rumors()} 자락 · 수첩 ${NS.Dialogue.count()} / ${total}` : `${rumors()} / ${total} 자락`],
       ['끝낸 일', `${done} / ${all} 가지`],
       ['놓친 일', miss ? `${miss} 가지` : '없음'],
-      ['다음 날', L.length > 1 ? (next ? Clock().dayOf(next.n).label : '— 이야기가 잠시 멈춥니다')
+      ['다음 날', L.length > 1 ? (next ? Clock().dayOf(next.n).label + gap : '— 이야기가 잠시 멈춥니다')
                                : (d ? `${Clock().dayOf(d.n + 1).label}` : '—')]
     ];
     el.dcL.innerHTML = '';

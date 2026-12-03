@@ -883,7 +883,7 @@
             "불을 좀 멀리 두시오. 여기서는 눈이 밝으면 손해요.",
             "밤마다 사람이 늘어요. 성 안에서는 못 하는 말들을 여기서 합니다.",
           ] },
-        { id:"shepherd", name:"목자", char:"g04_shepherd", at:[6, 22], mode:"patrol", dir:"down", speed:22, path:[[6, 22], [8, 22], [8, 16], [6, 16]], rumors:["r19", "r12"],
+        { id:"shepherd", name:"목자", char:"g04_shepherd", at:[6, 22], mode:"patrol", dir:"down", speed:22, path:[[6, 22], [8, 22], [8, 16], [6, 16]], rumors:["r19", "r12"], only:"day",
           lines:[
             "해 지기 전에 우리로 몰아야 합니다.",
           ] },
