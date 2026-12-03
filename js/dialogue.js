@@ -91,7 +91,10 @@
   const has = id => learned.includes(id);
 
   let el = null;                            // 화면 요소 묶음
-  const state = { open: false, who: '', me: '', lines: [], idx: 0, target: null, door: null, learnAt: -1, learnId: null };
+  /* learnAt — 몇째 줄이 새 소문인가(줄 번호 → 소문 id). 그 줄이 뜨는 순간 수첩에 적힙니다.
+     echoAt  — 이미 들은 소문을 옮겨 말하는 줄 (새 소문처럼 보이면 수첩이 안 느는 까닭을 모른다) */
+  const state = { open: false, who: '', me: '', lines: [], idx: 0, target: null, door: null,
+                  learnAt: new Map(), echoAt: -1 };
 
   /* 주인공의 이름 — 주고받는 대사에서 «내가 말하는 줄» 을 가려내는 데 씁니다 (js/main.js 가 적어 줍니다).
      줄여 부르는 이름이 따로 있으면 함께 받습니다 (아삽 벤 요아스 → 아삽) */
@@ -115,13 +118,16 @@
   /* ══════════════════════════════════════════
      대사창
      ══════════════════════════════════════════ */
-  function open(who, lines, target, door, learnId) {
+  /* news — 소문 id 하나(마지막 줄이 그 소문) 또는 { 줄 번호: 소문 id } */
+  function open(who, lines, target, door, news, echoAt) {
     state.open = true;
     state.who = who;
     state.lines = lines; state.idx = 0;
     state.target = target; state.door = door;
-    state.learnId = learnId || null;
-    state.learnAt = learnId ? lines.length - 1 : -1;
+    state.learnAt = new Map();
+    if (typeof news === 'string') state.learnAt.set(lines.length - 1, news);
+    else if (news) for (const k in news) state.learnAt.set(+k, news[k]);
+    state.echoAt = echoAt == null ? -1 : echoAt;
     render();
     el.box.classList.add('is-open');
     // 말을 거는 동안에는 발이 묶이므로, 터치 기기에서는 십자키를 감춥니다 (style.css 의 body.is-talk)
@@ -136,14 +142,15 @@
   function render() {
     const l = state.lines[state.idx];
     el.text.textContent = lineText(l);
-    const isRumor = state.idx === state.learnAt;
+    const rid = state.learnAt.get(state.idx) || null, isEcho = state.idx === state.echoAt;
     const who = lineWho(l) || state.who;
-    el.box.classList.toggle('is-rumor', isRumor);
+    el.box.classList.toggle('is-rumor', !!rid);
+    el.box.classList.toggle('is-echo', isEcho);
     el.box.classList.toggle('is-me', isMe(lineWho(l)));          // 주인공이 말하는 줄
-    el.who.textContent = isRumor ? '소문 · ' + who : who;
+    el.who.textContent = rid ? '새 소문 · ' + who : (isEcho ? '이미 들은 소문 · ' + who : who);
     const last = state.idx >= state.lines.length - 1;
     el.more.textContent = last ? (state.door ? 'SPACE 들어가기' : 'SPACE 닫기') : 'SPACE 계속';
-    if (isRumor && state.learnId) learn(state.learnId);
+    if (rid) learn(rid);
   }
 
   /* SPACE 한 번 = 다음 줄. 마지막 줄이면 닫고, 출입구였으면 그 문을 돌려준다 */
@@ -157,8 +164,8 @@
   function close() {
     if (state.target) state.target.busy = false;
     state.open = false; state.target = null; state.door = null;
-    state.learnAt = -1; state.learnId = null;
-    el.box.classList.remove('is-open', 'is-rumor');
+    state.learnAt = new Map(); state.echoAt = -1;
+    el.box.classList.remove('is-open', 'is-rumor', 'is-echo');
     document.body.classList.remove('is-talk');
   }
 
@@ -185,15 +192,19 @@
     /* 요엘의 하루에는 소문이 붙지 않습니다 — 아홉 살짜리에게 어른들의 소문(값·병력·은전)은
        들리지 않는 말이고, 소문 수첩도 열리지 않는 날입니다 (js/joel.js 의 연출 원칙) */
     if (quiet()) { open(npc.name, lines, npc, null, null); return; }
-    const fresh = npc.rumors.find(id => avail(id) && !has(id));
-    if (fresh) {
-      lines.push(RUMORS[fresh].text);
-      open(npc.name, lines, npc, null, fresh);
+    /* 이 사람이 쥔 새 소문은 한 번에 다 듣습니다.
+       예전에는 한 번에 한 자락이라, 같은 사람에게 두 번 세 번 말을 걸어야 하는 줄 모르고
+       «아홉 자락에서 막혔다» 가 처음 하는 사람의 가장 큰 벽이었습니다 */
+    const fresh = npc.rumors.filter(id => avail(id) && !has(id));
+    if (fresh.length) {
+      const at = {};
+      for (const id of fresh) { at[lines.length] = id; lines.push(RUMORS[id].text); }
+      open(npc.name, lines, npc, null, at);
       return;
     }
     const echo = pickEcho(npc);
     if (echo) lines.push(echo);
-    open(npc.name, lines, npc, null, null);
+    open(npc.name, lines, npc, null, null, echo ? lines.length - 1 : -1);
   }
 
   /* 이미 퍼진 소문은 아무나 옮겨 말한다 */
@@ -232,7 +243,7 @@
       if (i === learned.length - 1) li.className = 'is-new';
       li.textContent = r.short;
       const src = document.createElement('small');
-      src.textContent = `${r.from} · ${id}`;
+      src.textContent = r.from;                         // 어디서 들었나 (소문 번호는 개발용이라 적지 않는다)
       li.appendChild(src);
       el.list.appendChild(li);
     });

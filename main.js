@@ -1116,7 +1116,10 @@
     }
     if (!out.length) {
       const s = Quest.step();
-      const ex = (s && s.at && s.at !== mapId) ? Map2.exitToward(w, s.at) : null;
+      /* 할 일에 장소가 적혀 있지 않고 표적이 딴 장소들에 흩어져 있으면(소문 모으기) 가장 가까운 곳으로 */
+      const far = (s && s.at) ? s.at
+                : Map2.nearestOf ? Map2.nearestOf(mapId, Quest.targets().map(t => t.map)) : null;
+      const ex = (far && far !== mapId) ? Map2.exitToward(w, far) : null;
       // 판 맨 위 줄의 길목(골목 → 성문)은 표지가 판 밖으로 나가지 않게 조금 안쪽에 세운다
       if (ex) out.push({ x: ex.x, y: Math.max(40, ex.y - (ex.door ? 26 : 6)), top: 14, label: Map2.mapName(ex.next) });
     }

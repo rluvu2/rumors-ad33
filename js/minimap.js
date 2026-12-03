@@ -142,6 +142,23 @@
     return next;
   }
 
+  /* 여러 장소 가운데 여기서 가장 가까운 곳 (길목을 가장 적게 넘는 곳). 여기가 들어 있으면 여기 */
+  function nearestOf(from, maps) {
+    const want = new Set((maps || []).filter(Boolean));
+    if (!from || !want.size) return null;
+    if (want.has(from)) return from;
+    const seen = new Set([from]), q = [from];
+    while (q.length) {
+      const cur = q.shift();
+      for (const e of exitsOf(cur)) {
+        if (seen.has(e.to)) continue;
+        if (want.has(e.to)) return e.to;
+        seen.add(e.to); q.push(e.to);
+      }
+    }
+    return null;
+  }
+
   const mapName = id => (W().MAPS[id] ? W().MAPS[id].name : id);
 
   /* 할 일이 딴 장소에 있을 때 — 이 장소에서 «그리로 나가는 길목» 의 자리(픽셀).
@@ -168,7 +185,8 @@
     if (!Q || !Q.active || !Q.active() || Q.isOver()) return null;
     const s = Q.step ? Q.step() : null;
     const list = Q.targets ? Q.targets() : [];
-    const at = (s && s.at) || (list[0] && list[0].map) || null;
+    /* 표적이 여러 장소에 흩어져 있으면(소문 모으기) — 여기에 있으면 여기, 없으면 가장 가까운 장소 */
+    const at = (s && s.at) || nearestOf(w && w.id, list.map(t => t.map)) || (list[0] && list[0].map) || null;
     if (!s && !list.length) return null;
     return { at, list, goal: s ? s.goal : null };
   }
@@ -347,5 +365,5 @@
     if (ready && el.where && w) el.where.textContent = w.def.name;
   }
 
-  NS.Minimap = { init, paint, show, toggle, isOn, onTravel, route, mapName, exitToward, exitsOf };
+  NS.Minimap = { init, paint, show, toggle, isOn, onTravel, route, mapName, exitToward, exitsOf, nearestOf };
 })();

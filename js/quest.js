@@ -90,7 +90,7 @@
 
         { goal:'rumor', n:3,
           title:'소문 세 자락을 듣는다',
-          how:'머리 위에 노란 « ! » 이 뜬 사람에게 말을 걸면 한 자락씩 붙습니다',
+          how:'머리 위에 노란 « ! » 이 뜬 사람에게 말을 걸면 그 사람이 아는 소문이 수첩에 붙습니다',
           say:'세 자락. 아직 값을 움직일 만큼은 아니다.' },
 
         { goal:'visit', at:'market',
@@ -1093,10 +1093,24 @@
       return s.npcs.filter(id => !talked.has(id)).map(id => ({ map: s.at, npc: id }));
     if (s.goal === 'learn' && s.npcs)          // 그 소문을 쥔 사람들 — 아무에게서나 들으면 끝
       return s.npcs.map(id => ({ map: s.at, npc: id }));
+    if (s.goal === 'rumor') return newsTargets();
     if (s.npc) return [{ map: s.at, npc: s.npc }];
     if (s.obj) return [{ map: s.at, obj: s.obj }];
     return [];
   }
+  /* 소문 모으기의 표적 — 아직 못 들은 소문을 쥔 사람(머리 위 « ! »)이 곧 갈 곳입니다.
+     장소를 가리지 않고 다 짚습니다. 이 판에 없으면 main.js 와 작은 지도가 가장 가까운 장소로 길을 냅니다
+     (밤에만 나오는 사람에게 남은 한 자락을 몰라 «아홉에서 막혔다» 가 없게) */
+  function newsTargets() {
+    const W = NS.World, D = NS.Dialogue;
+    if (!W || !W.worlds || !D) return [];
+    const out = [];
+    for (const id in W.worlds)
+      for (const n of W.worlds[id].npcs)
+        if (!n.off && D.hasNews(n)) out.push({ map: id, npc: n.id });
+    return out;
+  }
+
   /* 예전 창구 — 첫 표적 하나만 */
   function target() {
     const t = targets()[0];
