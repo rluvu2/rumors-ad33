@@ -433,10 +433,12 @@
     castTouched = false;
     open = true;
     el.root.classList.remove('is-off');
+    /* 멈춤은 시작 화면과 같은 차림이라 «처음으로 돌아갔나» 하고 놀란다 — 영상을 어둡게 누르고 금빛 한 줄로 */
+    el.root.classList.toggle('is-pause', mode === 'pause');
     page('main');
     sel = 0; paintSel();
     el.tag.textContent = mode === 'pause'
-      ? '잠시 멈췄습니다. 성 안은 그대로 있습니다.'
+      ? '⏸ 잠시 멈춤 — 성 안은 그대로 있습니다. RESUME 이나 Esc 로 하던 데서 이어집니다.'
       : '유월절 D-8, 성 안에는 소문이 돈다.';
     el.hint.textContent = mode === 'pause' ? 'PRESS ESC TO RESUME' : 'PRESS START';
     if (mode === 'pause') { el.start.disabled = false; el.start.textContent = 'RESUME'; }

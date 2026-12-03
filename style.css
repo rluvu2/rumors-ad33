@@ -636,6 +636,9 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
 .title__bg.is-gone{display:none;}
 /* 영상 위에 아주 옅게만 깔아 색을 눌러 준다. 진한 가림은 각 페이지가 알아서 */
 .title__veil{position:absolute;inset:0;background:rgba(9,12,10,.14);}
+/* 멈춤 — 시작 화면과 헷갈리지 않게 (js/title.js 의 show) */
+.title.is-pause .title__veil{background:rgba(9,12,10,.58);}
+.title.is-pause .title__tag{color:#F2C86B;font-weight:600;font-size:13px;}
 
 .title__page{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;
              padding:26px 30px;gap:9px;overflow-y:auto;}
