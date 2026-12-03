@@ -384,6 +384,9 @@
        ══════════════════════════════════════════ */
     joel: {
       n: 4,                                  // 4일차 = 니산월 9일 · D-5 · 일요일(종려주일)
+      /* 처음 하는 사람이 여는 하루인데 «4일차» 로 적으면 1~3일차를 건너뛴 줄 안다 —
+         요엘의 하루는 일차 대신 그날의 이름으로 적습니다 (브리핑 · 오른쪽 위 시계) */
+      dayName: '종려주일',
       /* 이 하루에는 밤이 없습니다. 낮 열 분 하나로 끝납니다 (js/clock.js 의 begin).
          hold — 시계가 다 돌아도 하루를 닫지 않고, 마지막 «호산나» 까지 기다립니다 */
       len: { day: 600, night: 0, dusk: 0, hold: true },
@@ -597,7 +600,8 @@
     if (!el.brief || !plan) return;
     brief = true;
     const d = Clock() ? Clock().day() : null;
-    el.bDay.textContent = d ? d.label : `${plan.n}일차`;
+    el.bDay.textContent = d ? (plan.dayName ? `니산월 ${d.nisan}일 · ${plan.dayName} · 유월절 ${d.dtag}` : d.label)
+                            : `${plan.n}일차`;
     el.bWho.textContent = plan.who;
     el.bAim.textContent = plan.aim;
     if (el.bRole) el.bRole.textContent = plan.role || '';
@@ -1160,6 +1164,7 @@
                flag: id => flags.has(id),
                savedDay, dayStart,
                dayNo: () => (plan ? plan.n : 0),
+               dayName: () => (plan && plan.dayName) || '',
                /* 지금 할 일 한 줄 그대로 — 작은 지도(js/minimap.js)가 «어느 장소인가 · 무엇을 하나» 를 읽습니다 */
                step: () => (brief || over ? null : step()),
                isBrief: () => brief, closeBrief,

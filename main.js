@@ -1496,7 +1496,8 @@
   function paintClock() {
     if (!clockEl.root || !started) return;
     const night = Clock.isNight(), over = Clock.isOver();
-    clockEl.day.textContent = Clock.day().short;             // 1일차 · D-8 목
+    const dn = Quest.dayName ? Quest.dayName() : '', cd = Clock.day();
+    clockEl.day.textContent = dn ? `${dn} · ${cd.dtag}` : cd.short;   // 1일차 · D-8 목 (요엘: 종려주일 · D-5)
     clockEl.hour.textContent = over ? '하루 끝' : Clock.hourText();   // 제6시 · 이경
     clockEl.ico.textContent = night ? '☾' : '☀';
     clockEl.arc.style.strokeDashoffset = (CIRC * (1 - Clock.dayRatio())).toFixed(2);
