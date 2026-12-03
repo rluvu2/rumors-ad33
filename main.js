@@ -1362,6 +1362,21 @@
     Title.markReady();
   }
 
+  /* 만드는 사람이 콘솔·자동 시험에서 들여다볼 창구 — 게임 규칙은 건드리지 않습니다 */
+  NS.Dbg = {
+    player, cam,
+    map: () => mapId,
+    world: () => world(),
+    live: () => live(),
+    go: (id, at) => travel(id, at || W.MAPS[id].spawn, 'down'),
+    state: () => ({
+      map: mapId, x: Math.round(player.x), y: Math.round(player.y),
+      c: Math.floor((player.x + player.w / 2) / TILE), r: Math.floor((player.y + player.h / 2) / TILE),
+      day: Clock.dayNo(), phase: Clock.phase(), t: Math.round(Clock.elapsed()),
+      step: Quest.step() ? Quest.step().title : null, busy: Quest.busy(), talk: Dlg.isOpen()
+    })
+  };
+
   fitView();      // 첫 그림을 받기 전에 창부터 재 둡니다 (1-d)
   boot();
 })();

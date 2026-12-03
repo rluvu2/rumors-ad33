@@ -8,6 +8,9 @@
      npcs       : 인물. char 는 assets 의 인물 그림, sprite 는 짐승 그림
                   only:"day" 는 해가 지면 들어가고, only:"night" 는 해가 진 뒤에만 나옵니다
                   (없으면 하루 종일 서 있습니다 — 성문 경비·짐꾼처럼)
+                  주인공은 사람에게 막히지 않고 비집고 지나갑니다(js/player.js 의 makeWay).
+                  firm:true 를 단 사람만 벽처럼 막습니다 — 막는 것 자체가 장면인 사람들입니다
+                  days:[5,6] 은 그 일차에만 나오는 사람입니다 (아삽의 여러 날)
      portals    : 밟으면 넘어가는 칸. {c, r, to, at:[칸x,칸y], dir}
 
    장소를 하나 더 만들려면 MAPS 에 같은 모양으로 한 덩이 더 붙이면 됩니다.
@@ -145,11 +148,11 @@
              셋 다 큰길(7줄) 위에 나란히 둡니다 — 병사 둘이 늘어서고 그 너머에 빌라도가 서 있어야,
              병사가 «무엇을» 막고 있는지가 한눈에 보입니다.
              말이 걸리는 것은 앞의 병사뿐이고, 그 장면이 끝나면 뒤에 선 사람의 이름이 드러납니다 */
-        { id:"pilate", name:"제일 높은 사람", real:"본디오 빌라도", char:"b17_pontius_pilate", at:[23, 7], mode:"idle", dir:"left", speed:0, who:"joel",
+        { id:"pilate", name:"제일 높은 사람", real:"본디오 빌라도", char:"b17_pontius_pilate", at:[23, 7], mode:"idle", dir:"left", speed:0, who:"joel", firm:true,
           lines:["(멀어서 얼굴이 보이지 않는다)"] },
-        { id:"pguard2", name:"창 든 병사", char:"g22_legionary", at:[21, 8], mode:"idle", dir:"left", speed:0, who:"joel",
+        { id:"pguard2", name:"창 든 병사", char:"g22_legionary", at:[21, 8], mode:"idle", dir:"left", speed:0, who:"joel", firm:true,
           lines:["…"] },
-        { id:"pguard", name:"창 든 병사", char:"g22_legionary", at:[21, 7], mode:"idle", dir:"left", speed:0,
+        { id:"pguard", name:"창 든 병사", char:"g22_legionary", at:[21, 7], mode:"idle", dir:"left", speed:0, firm:true,
           who:"joel", meet:4, needs:"branch", reveals:"pilate",
           say:[
             { w:"—",    t:"창을 든 열이 막아선다." },
@@ -332,10 +335,10 @@
            줌인도 음악 정지도 없습니다 (기획안 «입성 컷 과장 연출 금지»).
            이름표는 끝까지 «나귀 탄 사람» 입니다 — 요엘은 이름을 모릅니다 */
         { id:"jesus", name:"나귀 탄 사람", char:"b01_jesus", at:[6, 8], mode:"patrol", dir:"right", speed:15,
-          path:[[6, 8], [28, 8]], who:"joel",
+          path:[[6, 8], [28, 8]], who:"joel", firm:true,
           lines:["…"] },
         { id:"donkeyj", name:"나귀", sprite:"x15_donkey", at:[5, 9], mode:"patrol", dir:"right", speed:15,
-          path:[[5, 9], [27, 9]], who:"joel",
+          path:[[5, 9], [27, 9]], who:"joel", firm:true,
           lines:["히힝—"] },
 
         /* ── 대로에 모인 사람들 — 앞줄에 늘어서서 박자에 맞춰 «호산나» 를 외칩니다.

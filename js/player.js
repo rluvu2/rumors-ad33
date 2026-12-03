@@ -43,6 +43,10 @@
       needs: d.needs || null,                  // needs:"branch" — 손에 가지가 있어야 말이 걸린다
       reveals: d.reveals || null,              // 이 사람을 만나면 저 사람의 이름이 드러난다 (병사 → 빌라도)
       crowd: !!d.crowd,                        // 박자에 맞춰 «호산나» 를 외치는 무리
+      firm: !!d.firm,                          // firm:true — 비켜 주지 않고 벽처럼 막는 사람 (창 든 열)
+      days: d.days || null,                    // days:[5,6] — 그 일차에만 나오는 사람 (아삽의 여러 날)
+      dir0: d.dir || 'down',                   // 비켜 섰다 돌아온 뒤 다시 볼 쪽
+      pushT: 0,
       mode: d.mode || 'wander', char: d.char || null, sprite: d.sprite || null,
       x, y, w, h, drawH: sp ? sp.h : 48,
       homeX: x, homeY: y, radius: (d.radius || 3) * TILE, speed: d.speed || 24,
@@ -98,12 +102,58 @@
   }
 
   /* ══════════════════════════════════════════
+     2-b. 사람 틈 비집기 — 주인공은 사람에게 막히지 않습니다
+
+     예전에는 사람 몸통이 벽처럼 주인공을 막아서, 군중 속이나 좁은 골목에서
+     어깨 하나에 걸려 제자리걸음을 했습니다. 이제는
+       ① 주인공은 사람을 뚫고 지나가되, 겹쳐 있는 동안은 걸음이 조금 느려지고(SQUEEZE)
+       ② 겹친 사람은 주인공이 가는 방향의 «옆으로» 비켜 줍니다(PUSH) —
+          제자리에 서 있던 사람은 주인공이 지나간 뒤 천천히 제자리로 돌아갑니다(updateNpc)
+     firm:true 를 단 사람만 예전처럼 벽입니다 — 행렬을 막아선 «창 든 열» 처럼
+     막는 것 자체가 장면인 사람들입니다 (js/map.js)
+     ══════════════════════════════════════════ */
+  const SQUEEZE = 0.66;          // 사람 틈을 지날 때의 걸음 (배)
+  const PUSH = 64;               // 비켜 주는 빠르기 (px/초)
+
+  const touching = (a, b, m) => a.x < b.x + b.w + m && a.x + a.w + m > b.x &&
+                                a.y < b.y + b.h + m && a.y + a.h + m > b.y;
+
+  /* 벽에 부딪히지 않는 만큼만 민다. 다른 사람과는 잠깐 겹쳐도 된다 — 곧 풀린다 */
+  function nudge(world, n, dx, dy) {
+    const solidRect = NS.World.solidRect;
+    let ok = false;
+    if (dx && !solidRect(world, n.x + dx, n.y, n.w, n.h)) { n.x += dx; ok = true; }
+    if (dy && !solidRect(world, n.x, n.y + dy, n.w, n.h)) { n.y += dy; ok = true; }
+    return ok;
+  }
+
+  function makeWay(world, p, vx, vy, soft, dt) {
+    const pcx = p.x + p.w / 2, pcy = p.y + p.h / 2;
+    const step = PUSH * dt;
+    const across = Math.abs(vx) >= Math.abs(vy);         // 주로 가로로 걷는 중이면 세로로 비켜 준다
+    for (const o of soft) {
+      if (o.busy || !touching(p, o, 0)) continue;
+      const ocx = o.x + o.w / 2, ocy = o.y + o.h / 2;
+      o.pushT = 0.9;                                     // 비켜 선 뒤 잠깐은 그 자리에 머문다
+      if (across) {
+        const s = Math.sign(ocy - pcy) || (o.homeY >= o.y ? 1 : -1);
+        if (!nudge(world, o, 0, s * step) && !nudge(world, o, 0, -s * step)) nudge(world, o, Math.sign(vx) * step, 0);
+      } else {
+        const s = Math.sign(ocx - pcx) || (o.homeX >= o.x ? 1 : -1);
+        if (!nudge(world, o, s * step, 0) && !nudge(world, o, -s * step, 0)) nudge(world, o, 0, Math.sign(vy) * step);
+      }
+    }
+  }
+
+  /* ══════════════════════════════════════════
      3. 주인공
      ══════════════════════════════════════════ */
   /* input 은 두 가지로 들어옵니다.
        열쇠판 — left·right·up·down 참거짓
        조이스틱 — ax·ay 에 길이 1로 맞춘 방향 (main.js 가 기울인 만큼 재서 넘깁니다)
-     둘 다 run 으로 달립니다 (조이스틱은 끝까지 밀면 run 이 켜집니다) */
+     둘 다 run 으로 달립니다 (조이스틱은 끝까지 밀면 run 이 켜집니다)
+
+     blockers 는 이 장소에 나와 있는 사람들입니다. firm 인 사람만 막고, 나머지는 비켜 줍니다 */
   function updatePlayer(world, p, dt, input, blockers) {
     let vx = 0, vy = 0;
     const stick = (input.ax || input.ay);
@@ -121,13 +171,17 @@
 
     // 열쇠판의 대각선만 보정합니다 (조이스틱은 이미 길이가 1입니다)
     if (!stick && vx && vy) { const k = Math.SQRT1_2; vx *= k; vy *= k; }
-    const spd = p.speed * (input.run ? p.run : 1) * dt;
+    const firm = [], soft = [];
+    for (const o of blockers || []) (o.firm ? firm : soft).push(o);
+    const squeeze = soft.some(o => touching(p, o, 1)) ? SQUEEZE : 1;   // 사람 틈에서는 걸음이 조금 느려진다
+    const spd = p.speed * (input.run ? p.run : 1) * squeeze * dt;
     // 더 많이 기운 축으로 몸을 돌린다 (같으면 좌우가 이깁니다 — 열쇠판 때와 같게)
     if (Math.abs(vx) >= Math.abs(vy)) p.dir = vx < 0 ? 'left' : 'right';
     else p.dir = vy < 0 ? 'up' : 'down';
 
-    const a = moveEntity(world, p, vx * spd, 0, blockers, true);
-    const b = moveEntity(world, p, 0, vy * spd, blockers, true);
+    const a = moveEntity(world, p, vx * spd, 0, firm, true);
+    const b = moveEntity(world, p, 0, vy * spd, firm, true);
+    makeWay(world, p, vx, vy, soft, dt);
     p.animT += dt * (input.run ? 11 : 7);
     p.frame = Math.floor(p.animT) % 4;
     return a || b;
@@ -151,9 +205,29 @@
     n.vx = o[0]; n.vy = o[1];
   }
 
+  /* 제자리에 서 있던 사람이 주인공에게 비켜 섰다가 — 잠깐 뒤 제자리로 천천히 돌아간다.
+     돌아가는 길에 주인공이 서 있으면 기다린다(blockers 에 주인공이 들어 있다) */
+  function homeward(world, n, dt, blockers) {
+    if (n.pushT > 0) { n.pushT -= dt; n.moving = false; return; }
+    const dx = n.homeX - n.x, dy = n.homeY - n.y;
+    if (Math.abs(dx) < 0.6 && Math.abs(dy) < 0.6) {
+      if (dx || dy) { n.x = n.homeX; n.y = n.homeY; }
+      if (n.dir0 && n.dir !== n.dir0) n.dir = n.dir0;    // 원래 보던 쪽으로 다시 선다
+      n.moving = false; n.animT = 0; n.frame = 0;
+      return;
+    }
+    const s = 26 * dt;
+    const mx = Math.abs(dx) > 0.6 ? Math.sign(dx) * Math.min(s, Math.abs(dx)) : 0;
+    const my = Math.abs(dy) > 0.6 ? Math.sign(dy) * Math.min(s, Math.abs(dy)) : 0;
+    const ok = moveEntity(world, n, mx, my, blockers, false);
+    n.moving = ok;
+    if (ok) { n.animT += dt * 6; n.frame = Math.floor(n.animT) % 4; }
+  }
+
   function updateNpc(world, n, dt, blockers) {
     if (n.busy) { n.moving = false; n.animT = 0; n.frame = 0; return; }   // 말 거는 동안은 멈춘다
-    if (n.mode === 'idle') { n.moving = false; return; }
+    if (n.mode === 'idle') { homeward(world, n, dt, blockers); return; }
+    if (n.pushT > 0) { n.pushT -= dt; n.moving = false; n.animT = 0; n.frame = 0; return; }   // 비켜 선 참이다
     n.timer -= dt;
 
     if (n.mode === 'patrol' && n.path.length) {
@@ -257,5 +331,5 @@
     else if (e.dir === 'right') ctx.fillRect(x + 11, y + 7, 2, 2);
   }
 
-  NS.Actors = { createPlayer, createNpc, moveEntity, updatePlayer, updateNpc, draw, DIR_ROW };
+  NS.Actors = { createPlayer, createNpc, moveEntity, updatePlayer, updateNpc, draw, DIR_ROW, touching };
 })();
