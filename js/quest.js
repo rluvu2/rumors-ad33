@@ -157,8 +157,9 @@
        ══════════════════════════════════════════ */
     joel: {
       n: 4,                                  // 4일차 = 니산월 9일 · D-5 · 일요일(종려주일)
-      /* 이 하루에는 밤이 없습니다. 낮 열 분 하나로 끝납니다 (js/clock.js 의 begin) */
-      len: { day: 600, night: 0, dusk: 0 },
+      /* 이 하루에는 밤이 없습니다. 낮 열 분 하나로 끝납니다 (js/clock.js 의 begin).
+         hold — 시계가 다 돌아도 하루를 닫지 않고, 마지막 «호산나» 까지 기다립니다 */
+      len: { day: 600, night: 0, dusk: 0, hold: true },
       who: '요엘 · 9 · 하부 도시에 사는 아이',
       aim: '어머니 심부름 — 종려 가지를 다섯 개 꺾어 오고, 오는 길에 만나는 사람한테 나눠 준다.',
 
@@ -307,7 +308,10 @@
     if (el.bRole) el.bRole.textContent = plan.role || '';
     if (el.bLoop) el.bLoop.textContent = plan.loop || '';
     el.bFirst.textContent = plan.day.length ? plan.day[0].title : '—';
-    if (el.bClock) el.bClock.textContent = (plan.len && plan.len.night === 0)
+    if (el.bClock) el.bClock.textContent = (plan.len && plan.len.hold)
+      ? '오른쪽 위 도넛은 하루가 얼마나 흘렀는지입니다. 오늘은 해가 지지 않고, '
+        + '할 일을 다 마칠 때까지 하루가 기다려 줍니다 — 서두를 것도, 틀릴 것도 없습니다.'
+      : (plan.len && plan.len.night === 0)
       ? '오른쪽 위 도넛이 한 바퀴 차면 하루가 끝납니다. 오늘은 해가 지지 않습니다 — '
         + '틀릴 수 있는 것도, 놓쳐서 닫히는 일도 없습니다.'
       : '하루는 해가 있는 동안과 해가 진 뒤로 나뉩니다. 오른쪽 위 도넛이 한 바퀴 차면 하루가 끝납니다. '

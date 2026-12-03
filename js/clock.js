@@ -64,10 +64,15 @@
 
      요엘의 하루(0번 튜토리얼)는 종려주일 «낮 하루» 라 밤이 없습니다.
      night: 0 을 주면 해가 지지 않고, dusk: 0 이면 노을도 뜨지 않습니다 —
-     열 시간을 통째로 낮으로 씁니다 */
+     열 시간을 통째로 낮으로 씁니다.
+     hold: true 를 주면 시곗바늘이 끝 바로 앞(HOLD_AT)에서 멈춰 기다립니다 — 하루를 닫는 것은
+     시계가 아니라 할 일입니다(요엘의 하루는 마지막 «호산나» 가 끝나야 닫힙니다).
+     처음 하는 사람이 골목에서 헤매다 행렬을 놓치는 일이 없게 */
   const DEF = { day: 360, night: 240, dusk: 45 };
   const LEN = { day: DEF.day, night: DEF.night };   // 밖으로 내보내는 칸이라 통째로 갈지 않고 안을 고칩니다
   let DUSK = DEF.dusk;                    // 해 지기 몇 초 전부터 노을이 지나
+  let HOLD = false;                       // 할 일이 끝날 때까지 시곗바늘이 끝 앞에서 기다리나
+  const HOLD_AT = 0.97;                   // 기다리는 자리 — 도넛이 거의 다 찬 곳
   const FADE = 12;                        // 밤이 다 내려앉기까지
 
   const HOURS = ['제3시', '제4시', '제5시', '제6시', '제7시',
@@ -86,6 +91,7 @@
     LEN.day   = (len && len.day)   || DEF.day;
     LEN.night = (len && len.night  != null) ? len.night : DEF.night;
     DUSK      = (len && len.dusk   != null) ? len.dusk  : DEF.dusk;
+    HOLD      = !!(len && len.hold);
     t = 0; ph = 'day'; run = true; toldDusk = false;
   }
   const stop = () => { run = false; };
@@ -94,6 +100,7 @@
   function tick(dt, frozen) {
     if (!run || frozen || ph === 'over') return null;
     t += dt;
+    if (HOLD) t = Math.min(t, (LEN.day + LEN.night) * HOLD_AT);
     if (t >= LEN.day + LEN.night) { ph = 'over'; run = false; return 'end'; }
     if (ph === 'day' && t >= LEN.day) { ph = 'night'; return 'night'; }
     if (ph === 'day' && !toldDusk && t >= LEN.day - DUSK) { toldDusk = true; return 'dusk'; }
