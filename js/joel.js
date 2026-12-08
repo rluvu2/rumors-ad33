@@ -24,6 +24,9 @@
   const ID = 'joel';                       // js/cast.js 의 인물 id
   const BRANCH = 5;                        // 어머니가 시킨 가지 수
   const SHOUT = 6;                         // 박에 맞춰 몇 번을 외쳐야 목이 트이나
+  /* 골목에서 수군거림 셋을 다 엿들었을 때 아이의 혼잣말 — main.js 가 화면 아래 쪽지로 띄웁니다.
+     수군거림은 할 일이 아니라 성문 가는 길목에 서 있는 사람들입니다 (js/quest.js 의 joel 머리말) */
+  const HEARD = { n: 3, say: '무리가 온대. 갈릴리 사람이래. 무슨 소린지 모르겠다.' };
 
   /* ── 만난 사람 수첩 ──
      요엘이 붙인 이름과, 요엘이 적은 한 줄입니다.
@@ -414,7 +417,7 @@
   }
 
   NS.Joel = {
-    ID, BRANCH, SHOUT, SHEET, WORD, CORE,
+    ID, BRANCH, SHOUT, HEARD, SHEET, WORD, CORE,
     init, begin, isRun,
     canPick, pick, pickTargets, branches: () => branch, inHand: () => inHand(), hasStone: () => stone > 0,
     heard: id => murmured.has(id),

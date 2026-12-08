@@ -4,7 +4,8 @@
    플레이어가 «무엇을 해야 하는지» 늘 보이게 하는 곳입니다.
    ① 시작할 때 브리핑 카드 한 장 (며칠인지 · 누구인지 · 오늘 무엇을 하는지 · 조작)
    ② 게임 중에는 화면 왼쪽 위에 «지금 할 일» 이 늘 떠 있고
-   ③ 하나 끝낼 때마다 완료 쪽지가 뜨고 다음 할 일로 넘어갑니다
+   ③ 하나 끝낼 때마다 그 띠가 잠깐 «✓ 끝냈다» 로 바뀌고(혼잣말은 화면 아래 쪽지로) 다음 할 일로 넘어갑니다.
+      성 안은 멈추지 않습니다 — 화면을 덮는 카드는 무거운 대목에만 씁니다 (heavy)
    ④ 해가 지면(6분) 낮 할 일은 그대로 닫히고 밤 할 일로 넘어갑니다
    ⑤ 하루가 끝나면(10분) 오늘의 장부 — 세겔 · 소문 · 끝낸 일 · 놓친 일 — 를 셈합니다
 
@@ -24,6 +25,8 @@
      at     목표 장소(js/map.js 의 MAPS 열쇠). 지금 장소와 다르면 «→ 어디로» 가 뜹니다
      npc    목표 인물(js/map.js 의 npcs id). 머리 위에 금색 표지가 붙습니다
      title  할 일 한 줄 · how 조작 안내 · way 길 안내 · say 끝냈을 때 주인공의 혼잣말
+     card   true 면 끝냈을 때 화면을 덮는 카드 한 장으로 매듭짓습니다 (sets 를 단 일도 그렇습니다).
+            적지 않으면 «할 일» 띠의 ✓ 와 쪽지로만 지나갑니다
 
    새 인물의 하루를 넣으려면 PLANS 에 인물 id(js/cast.js)로 한 덩이 더하면 됩니다.
 
@@ -139,7 +142,7 @@
 
         { goal:'visit', at:'grove',
           title:'성 밖 올리브 뜰까지 나가 본다',
-          how:'성문 위쪽 문루 앞에서 SPACE — 문 밖이 올리브 뜰입니다',
+          how:'성문 문루 아래 돌계단으로 걸어 들어가면 문 밖 — 올리브 뜰입니다',
           way:'골목 위쪽 끝 → 성문 → 문루',
           say:'밤마다 사람이 모인다는 곳. 장부에 적어 둘 만하다.' },
 
@@ -295,7 +298,7 @@
 
         { goal:'visit', at:'grove',
           title:'성 밖으로 나가는 무리를 따라가 본다',
-          how:'성문 위쪽 문루 앞에서 SPACE — 문 밖이 올리브 뜰입니다',
+          how:'성문 문루 아래 돌계단으로 걸어 들어가면 문 밖 — 올리브 뜰입니다',
           way:'시장 서쪽 → 하부 도시 골목 → 성문 → 문루',
           say:'올리브 뜰 너머로 불빛이 몇 개. 저 중 하나가 그 사람일 것이다. 오늘은 여기까지만.' }
       ],
@@ -387,6 +390,9 @@
       /* 처음 하는 사람이 여는 하루인데 «4일차» 로 적으면 1~3일차를 건너뛴 줄 안다 —
          요엘의 하루는 일차 대신 그날의 이름으로 적습니다 (브리핑 · 오른쪽 위 시계) */
       dayName: '종려주일',
+      /* 처음 하는 사람이 가장 먼저 보는 카드라 짧게 — 누구 · 무엇을 · 첫 할 일 · 두 열쇠만.
+         «내 몫 · 하루의 흐름» 은 수첩(T)의 «오늘 할 일» 맨 위로 옮겨 둡니다 (openBrief · paintAbout) */
+      brief: 'short',
       /* 이 하루에는 밤이 없습니다. 낮 열 분 하나로 끝납니다 (js/clock.js 의 begin).
          hold — 시계가 다 돌아도 하루를 닫지 않고, 마지막 «호산나» 까지 기다립니다 */
       len: { day: 600, night: 0, dusk: 0, hold: true },
@@ -411,7 +417,15 @@
 
       /* ── 낮 · 열 분. 기획안 4절의 비트 시트 그대로입니다 ──
          (돌아오는 길의 만남은 장소마다 한 묶음입니다. 누구부터 만나든 괜찮고,
-          수첩에는 언제나 1 → 6 차례로 적힙니다 — 사다리는 수첩과 엔딩에서 읽힙니다) */
+          수첩에는 언제나 1 → 6 차례로 적힙니다 — 사다리는 수첩과 엔딩에서 읽힙니다)
+
+         골목의 수군거림은 할 일 한 줄이 아닙니다. 세 사람이 옥상 계단 → 성문 길목에 서 있어서
+         성문으로 가는 길에 저절로 들립니다 (js/map.js 의 gossip · main.js 의 hearAround).
+         «시스템이 있다는 사실조차 알려 주지 않는 첫 노출» 이라는 이 장면의 몫이 그래야 지켜집니다 —
+         ▼ 를 달아 찾아다니게 하면 그 순간 할 일이 되어 버립니다. 셋을 다 들으면 혼잣말이 쪽지로 뜹니다.
+
+         card:true — 무거운 대목이라 화면을 덮는 카드 한 장으로 매듭짓습니다 (성 밖에 처음 선 순간 ·
+         그 사람이 지나가며 본 순간). 나머지 할 일은 «할 일» 띠와 쪽지로만 지나갑니다 (cheer) */
       day: [
         { goal:'talkTo', at:'roof', npc:'mother',
           title:'어머니께 심부름 이야기를 듣는다',
@@ -419,15 +433,9 @@
           way:'옥상. 바로 곁에 서 계신다',
           say:'가지 다섯 개. 오는 길에 나눠 주기.' },
 
-        { goal:'hear', n:3, at:'lower', npcs:['gossip1', 'gossip2', 'gossip3'],
-          title:'골목을 지나며 어른들 말을 엿듣는다',
-          how:'멈출 것 없이 금색 ▼ 사람 곁을 지나가기만 하면 머리 위로 말이 들립니다',
-          way:'옥상 아래 계단으로 내려가면 하부 도시 골목',
-          say:'무리가 온대. 갈릴리 사람이래. 무슨 소린지 모르겠다.' },
-
-        { goal:'visit', at:'grove',
+        { goal:'visit', at:'grove', card:true,
           title:'성문을 지나 성 밖으로 나간다',
-          how:'골목 위쪽 끝이 성문 — 성문 위쪽 문루 앞에 서서 SPACE 를 누르면 문 밖입니다',
+          how:'골목 위쪽 끝이 성문 — 문루 아래 돌계단으로 걸어 들어가면 문 밖입니다',
           way:'금색 «→ 성문» 표지를 따라가세요',
           say:'성 밖은 처음이다.' },
 
@@ -464,7 +472,7 @@
           way:'앞줄에 같이 서 있는 노인',
           say:'호산나. 구원해 달라는 말이래.' },
 
-        { goal:'shout', n:6, at:'market',
+        { goal:'shout', n:6, at:'market', card:true,
           title:'박자에 맞춰 «호산나!» 를 외친다',
           how:'화면 아래 두 고리가 겹치는 순간에 SPACE (H 도 됩니다)',
           way:'빗나가도 잃는 것은 없습니다 — 세 번 빗나가면 사람들이 한 번 메워 줍니다',
@@ -544,21 +552,23 @@
     el = {
       goal: rd('goal'), no: rd('goalNo'), title: rd('goalTitle'),
       how: rd('goalHow'), way: rd('goalWay'),
+      bag: rd('goalBag'), pips: rd('goalPips'), bagN: rd('goalBagN'),
       brief: rd('brief'), bDay: rd('briefDay'), bWho: rd('briefWho'),
       bAim: rd('briefAim'), bRole: rd('briefRole'), bLoop: rd('briefLoop'),
       bFirst: rd('briefFirst'), bClock: rd('briefClock'),
       bFlow: rd('briefFlow'), bRoute: rd('briefRoute'), bCols: rd('briefCols'),
       card: rd('questCard'), qLab: rd('qcDoneLab'), qT: rd('qcDoneT'), qS: rd('qcDoneS'),
-      next: rd('nextCard'), qnLab: rd('qnLab'), qnT: rd('qnT'), qnH: rd('qnH'), qnW: rd('qnW'),
       night: rd('nightCard'), ncS: rd('ncSay'), ncMiss: rd('ncMiss'),
       dayC: rd('dayCard'), dcLab: rd('dcLab'), dcT: rd('dcT'), dcS: rd('dcS'), dcL: rd('dcLedger'),
       list: rd('questList'), count: rd('questCount'),
+      about: rd('questAbout'), aRole: rd('aboutRole'), aRoute: rd('aboutRoute'), aClock: rd('aboutClock'),
       bw: rd('betweenCard'), bwLab: rd('bwLab'), bwT: rd('bwT'), bwS: rd('bwS'), bwGo: rd('bwGo')
     };
     if (el.brief) el.brief.addEventListener('click', closeBrief);
-    for (const k of ['card', 'next', 'night', 'dayC', 'bw'])
+    for (const k of CARDS)
       if (el[k]) el[k].addEventListener('click', closeCard);
   }
+  const CARDS = ['card', 'night', 'dayC', 'bw'];     // 화면을 덮는 카드들 (index.html 의 .qcard)
 
   /* 인물을 고르고 게임이 열릴 때 — js/cast.js 의 id 로 하루를 집는다.
      여러 날짜리 회차는 남겨 둔 자리(이어서 할 날)부터 엽니다 */
@@ -584,24 +594,31 @@
     ph = 'day'; idx = 0; prog = 0; here = mapId || null; sig = '';
     pend = []; now = null; cardT = 0; over = false;
     stat.clear(); talked.clear(); purse.coin = 0; purse.games = 0;
-    joelDone = false;
+    joelDone = false; cheer = null; cheerT = 0;
     rumorBase = NS.Dialogue ? NS.Dialogue.count() : 0;
     if (!plan) { hideAll(); return; }
     if (Clock()) Clock().begin(plan.n, plan.len);   // len 을 적어 둔 하루는 마디 길이가 다릅니다
     if (NS.Dialogue && NS.Dialogue.renderNotes) NS.Dialogue.renderNotes();   // 수첩의 분모가 날마다 늘어난다
     buildList();
+    paintAbout();
     openBrief();
     paint();
   }
   let joelDone = false;                             // 요엘의 엔딩을 이미 띄웠나
 
-  /* ── 브리핑 카드 ── */
+  /* ── 브리핑 카드 ──
+     brief:'short' 인 하루(요엘 — 처음 하는 사람이 여는 하루)는 짧게 엽니다.
+     누구 · 무엇을 · 첫 할 일 · 걷기와 SPACE 두 열쇠만 남기고(한글 80자 안팎),
+     «내 몫 · 하루의 흐름 · 시계» 는 수첩의 «오늘 할 일» 맨 위로 옮겨 둡니다 (paintAbout).
+     첫 걸음까지 읽을 것이 적어야 첫 걸음이 빨라집니다 */
+  const dayLine = d => (d ? (plan.dayName ? `니산월 ${d.nisan}일 · ${plan.dayName} · 유월절 ${d.dtag}` : d.label)
+                          : `${plan.n}일차`);
   function openBrief() {
     if (!el.brief || !plan) return;
     brief = true;
     const d = Clock() ? Clock().day() : null;
-    el.bDay.textContent = d ? (plan.dayName ? `니산월 ${d.nisan}일 · ${plan.dayName} · 유월절 ${d.dtag}` : d.label)
-                            : `${plan.n}일차`;
+    el.brief.classList.toggle('is-short', plan.brief === 'short');
+    el.bDay.textContent = dayLine(d);
     el.bWho.textContent = plan.who;
     el.bAim.textContent = plan.aim;
     if (el.bRole) el.bRole.textContent = plan.role || '';
@@ -621,7 +638,12 @@
     }
     if (el.bCols) el.bCols.classList.toggle('is-one', !route.length);
     el.bFirst.textContent = plan.day.length ? plan.day[0].title : '—';
-    if (el.bClock) el.bClock.textContent = (plan.len && plan.len.hold)
+    if (el.bClock) el.bClock.textContent = clockNote();
+    el.brief.classList.add('is-on');
+  }
+  /* 시계 한 줄 — 브리핑과 수첩의 «내 몫» 이 같이 씁니다 */
+  function clockNote() {
+    return (plan.len && plan.len.hold)
       ? '오늘은 해가 지지 않습니다. 할 일을 다 마칠 때까지 하루가 기다려 줍니다 — '
         + '서두를 것도, 틀릴 것도 없습니다.'
       : (plan.len && plan.len.night === 0)
@@ -629,7 +651,27 @@
         + '틀릴 수 있는 것도, 놓쳐서 닫히는 일도 없습니다.'
       : '하루는 해가 있는 동안과 해가 진 뒤로 나뉩니다. 오른쪽 위 도넛이 한 바퀴 차면 하루가 끝납니다. '
         + '해가 지면 낮에 못 한 일은 그대로 닫힙니다.';
-    el.brief.classList.add('is-on');
+  }
+
+  /* 수첩 «오늘 할 일» 맨 위의 접이식 칸 — 내 몫 · 하루의 흐름 · 시계.
+     짧은 브리핑에서 뺀 것이 여기 남습니다. 긴 브리핑을 본 사람에게도 «다시 보기» 로 쓰입니다 */
+  function paintAbout() {
+    if (!el.about) return;
+    const route = (plan && plan.route) || [];
+    el.about.hidden = !plan || !(plan.role || route.length);
+    if (el.about.hidden) return;
+    el.about.open = false;
+    el.aRole.textContent = [plan.role, route.length ? '' : plan.loop].filter(Boolean).join('\n');
+    el.aRoute.innerHTML = '';
+    for (const [where, what] of route) {
+      const li = document.createElement('li');
+      const b = document.createElement('b'); b.textContent = where;
+      const p = document.createElement('span'); p.textContent = what;
+      li.append(b, p);
+      el.aRoute.appendChild(li);
+    }
+    el.aRoute.hidden = !route.length;
+    el.aClock.textContent = clockNote();
   }
   function closeBrief() {
     if (!brief) return;
@@ -680,8 +722,10 @@
       return;
     }
     if (brief) return;
+    /* «✓ 끝냈다» 띠 — 성 안은 그대로 돌고, 띠만 잠깐 머뭅니다. 대화·수첩을 보는 동안은 시계를 세지 않습니다 */
+    if (cheer) { if (!busy) cheerT -= dt; if (cheerT <= 0) endCheer(); }
     if (!over) check();                        // 소문은 대사를 넘기는 사이에 늘어난다
-    if (pend.length && !busy) openCard(pend.shift());
+    if (pend.length && !busy && !cheer) openCard(pend.shift());
   }
 
   /* 이 할 일이 얼마나 찼나. 대개는 prog 가 세지만,
@@ -747,8 +791,8 @@
     /* 외치는 사이에 그 사람이 지나가며 본다 — 1.5초. 수첩 여섯째 칸이 여기서 찹니다.
        줌인도 음악 정지도 없습니다. 무게는 나중에 플레이어가 알아서 얹습니다 */
     if (s.goal === 'shout' && NS.Joel) NS.Joel.look();
-    pend.push({ kind: 'done', step: s });      // 카드는 대화가 끝난 뒤 tick 이 띄웁니다
-    buildList();                               // «그다음 할 일» 카드는 이걸 닫을 때 이어 붙습니다
+    pend.push({ kind: 'done', step: s });      // 띠의 ✓ (또는 카드)는 대화가 끝난 뒤 tick 이 띄웁니다
+    buildList();
   }
 
   /* ══════════════════════════════════════════
@@ -759,7 +803,8 @@
     const missed = list().slice(idx);
     for (const s of missed) stat.set(s, 'miss');
     ph = 'night'; idx = 0; prog = 0;
-    pend = pend.filter(c => c.kind !== 'done' && c.kind !== 'next');   // 낮의 쪽지는 여기서 접는다
+    pend = pend.filter(c => c.kind !== 'done');   // 낮의 쪽지는 여기서 접는다
+    cheer = null; cheerT = 0;
     buildList();
     pend.push({ kind: 'night', missed });
     paint();
@@ -786,17 +831,26 @@
   }
 
   /* ══════════════════════════════════════════
-     카드 — ① 끝냈다 → ② 그다음 · 해 질 녘 · 하루 결산
+     끝냈다 — 띠의 ✓ (여느 할 일) · 카드 한 장 (무거운 대목) · 해 질 녘 · 하루 결산
 
-     끝낸 일과 다음 할 일을 한 장에 붙여 두면 읽을 것이 많아 «다음»이 묻힙니다.
-     그래서 두 장으로 나눕니다 — 먼저 끝낸 일을 한 장으로 매듭짓고,
-     닫으면 «그다음 할 일» 한 장이 이어서 어디로 가서 무엇을 하는지만 짚어 줍니다.
-     (이어 붙이는 곳은 closeCard 입니다)
+     예전에는 할 일 하나를 끝낼 때마다 «끝냈다» 카드와 «그다음 할 일» 카드 두 장이
+     차례로 화면을 덮고, 그동안 성 안이 멈췄습니다. 요엘의 하루면 카드가 열일곱 장(끝냈다 아홉 · 다음 여덟)이었습니다.
+     이제 여느 할 일은 띠 하나로 지나갑니다 —
+       «할 일» 띠가 CHEER_T 초 동안 «✓ 끝냈다» 로 바뀌고(혼잣말은 화면 아래 쪽지로, hooks.onSay),
+       그다음 띠가 한 번 번쩍이며 새 할 일로 넘어갑니다. 그동안에도 걷고 말을 걸 수 있습니다.
+     화면을 덮는 카드는 무거운 대목에만 씁니다 (heavy) —
+       card:true 를 단 일 · 벌어진 일을 남기는 일(sets) · 바로 뒤에 해 질 녘이나 하루 결산이 오는 일
+       (덮이는 카드 뒤에서 띠가 바뀌면 혼잣말이 묻히므로 그때는 카드로 한 번에 매듭짓습니다)
      ══════════════════════════════════════════ */
+  const CHEER_T = 1.7;
+  let cheer = null, cheerT = 0;               // 지금 띠에 «✓ 끝냈다» 로 떠 있는 할 일
+
+  const heavy = s => !!(s && (s.card || s.sets)) || over ||
+    pend.some(c => c.kind === 'night' || c.kind === 'ledger' || c.kind === 'joelEnd');
+
   function openCard(c) {
     if (!plan) return;
-    if (c.kind === 'done') return openDoneCard(c.step);
-    if (c.kind === 'next') return openNextCard();
+    if (c.kind === 'done') return heavy(c.step) ? openDoneCard(c.step) : startCheer(c.step);
     if (c.kind === 'night') return openNightCard(c.missed);
     if (c.kind === 'ledger') return openLedger();
     if (c.kind === 'between' || c.kind === 'final') return openBetween(c);
@@ -810,40 +864,42 @@
     }
   }
 
-  /* ① 끝냈다 — 끝낸 일과 주인공의 혼잣말만 */
+  /* 몇 번째 할 일을 끝냈나 — «낮 할 일 2/8 완료» */
+  function doneLab(s) {
+    const L = ph === 'night' ? plan.night : plan.day;
+    return `${ph === 'night' ? '밤' : '낮'} 할 일 ${L.indexOf(s) + 1}/${L.length} 완료`;
+  }
+
+  /* 여느 할 일 — 띠가 잠깐 «✓ 끝냈다» 가 된다. 화면은 덮지 않습니다 */
+  function startCheer(s) {
+    cheer = s; cheerT = CHEER_T;
+    sig = '';
+    paint();
+    if (el.goal) { el.goal.classList.remove('is-done'); void el.goal.offsetWidth; el.goal.classList.add('is-done'); }
+    if (s.say && hooks.onSay) hooks.onSay(s.say, s);
+    if (NS.Audio) NS.Audio.play('quest', 0.7);
+  }
+  function endCheer() {
+    cheer = null; cheerT = 0;
+    if (el.goal) el.goal.classList.remove('is-done');
+    sig = '';
+    paint();
+    // 줄줄이 끝난 것이 더 남았으면 그것부터 — 새 할 일의 번쩍임은 마지막에 한 번만
+    if (!pend.some(c => c.kind === 'done')) flashGoal();
+  }
+
+  /* 무거운 대목 — 끝낸 일과 주인공의 혼잣말을 카드 한 장으로 */
   function openDoneCard(s) {
     if (!el.card) return;
     now = { kind: 'done' }; cardT = 6;
-    const L = ph === 'night' ? plan.night : plan.day;
-    const nth = L.indexOf(s) + 1;
-    el.qLab.textContent = `${ph === 'night' ? '밤' : '낮'} 할 일 ${nth}/${L.length} 완료`;
+    el.qLab.textContent = doneLab(s);
     el.qT.textContent = s.title;
     el.qS.textContent = s.say || '';
     el.card.classList.add('is-on');
     if (NS.Audio) NS.Audio.play('quest', 0.9);
   }
 
-  /* ② 그다음 — 어디로 가서 무엇을 하는지만 */
-  function openNextCard() {
-    if (!el.next) return;
-    now = { kind: 'next' }; cardT = 9;
-    const s = step(), L = list();
-    if (s) {
-      el.qnLab.textContent = `다음 할 일  ${idx + 1}/${L.length}`;
-      el.qnT.textContent = s.title;
-      el.qnH.textContent = s.how || '';
-      el.qnW.textContent = wayText(s);
-    } else {                                   // 이 마디 몫을 다 했다 — 남은 시간은 소문 몫
-      const w = waitText();
-      el.qnLab.textContent = w.no;
-      el.qnT.textContent = w.title;
-      el.qnH.textContent = w.how;
-      el.qnW.textContent = w.way;
-    }
-    el.next.classList.add('is-on');
-  }
-
-  /* 해 질 녘 — 낮에 놓친 일을 보여 준다 (밤의 첫 할 일은 뒤이어 오는 «그다음» 카드가 짚습니다) */
+  /* 해 질 녘 — 낮에 놓친 일을 보여 준다 (밤의 첫 할 일은 카드를 닫으면 «할 일» 띠가 번쩍이며 짚습니다) */
   function openNightCard(missed) {
     if (!el.night) return;
     now = { kind: 'night' }; cardT = 11;
@@ -898,15 +954,13 @@
     if (!now) return;
     const kind = now.kind;
     now = null; cardT = 0;
-    for (const k of ['card', 'next', 'night', 'dayC', 'bw']) if (el[k]) el[k].classList.remove('is-on');
+    for (const k of CARDS) if (el[k]) el[k].classList.remove('is-on');
 
-    /* 끝냈다 · 해가 졌다 뒤에는 «그다음 할 일» 한 장을 이어 붙입니다.
-       한꺼번에 여러 가지가 끝났으면(소문 따위) 마지막 완료 쪽지 뒤에 한 번만 붙입니다 */
+    /* 끝냈다 · 해가 졌다 카드를 덮으면 «할 일» 띠가 번쩍이며 새 할 일을 짚습니다.
+       한꺼번에 여러 가지가 끝났으면 마지막 것을 덮은 뒤에 한 번만 */
     if ((kind === 'done' || kind === 'night') && !over &&
         !pend.some(c => c.kind === 'done' || c.kind === 'night' || c.kind === 'ledger' || c.kind === 'joelEnd'))
-      pend.push({ kind: 'next' });
-
-    if (kind === 'next') flashGoal();           // 새 할 일이 들어왔다고 «할 일» 띠를 번쩍인다
+      flashGoal();
     if (kind === 'ledger') afterLedger();       // 여러 날짜리 회차 — 다음 날로, 또는 맺음으로
     if (kind === 'between') toNextDay();
     if (kind === 'final' && hooks.onFinish) hooks.onFinish();
@@ -972,8 +1026,17 @@
     const s = step();
     const L = list();
     let no, title, how, way;
+    /* 방금 끝낸 일 — 띠가 «✓ 끝냈다» 로 머무는 동안(cheer), 그리고 대화가 끝나기를 기다리는 동안에도
+       띠는 끝낸 일을 붙들고 있습니다. 말을 거는 사이에 띠가 먼저 다음 일로 넘어가 버리면
+       무엇을 끝냈는지 못 보고 지나칩니다 */
+    const shown = cheer || (!over && (pend.find(c => c.kind === 'done') || {}).step) || null;
 
-    if (over) {
+    if (shown && !over) {
+      no = `✓ ${doneLab(shown)}`;
+      title = shown.title;
+      how = '';
+      way = '';
+    } else if (over) {
       no = '오늘 몫 · 하루가 끝났습니다';
       title = plan.end ? plan.end.title : '오늘의 장부';
       how = '';
@@ -988,24 +1051,53 @@
       const n = s.n || (s.npcs && s.goal === 'meetSet' ? s.npcs.length : 1);
       const cur = Math.min(progOf(s), n);
       no = `${ph === 'night' ? '밤' : '낮'} 할 일 ${idx + 1}/${L.length}`;
-      // 요엘은 손에 든 종려 가지를 늘 함께 봅니다 — 건넬 것이 있어야 건네는 하루라서
-      const J = NS.Joel;
-      if (J && J.isRun() && J.branches() > 0) no += `  ·  종려 가지 ${J.inHand()}`;
       title = n > 1 ? `${s.title}  (${cur}/${n})` : s.title;
       how = s.how || '';
       way = wayText(s);
     }
 
-    const line = [no, title, how, way].join('|');
+    const bag = bagOf();
+    const line = [no, title, how, way, bag ? bag.join(',') : ''].join('|');
     if (line === sig) return;
     sig = line;
     el.goal.classList.add('is-on');
     el.goal.classList.toggle('is-night', ph === 'night');
+    el.goal.classList.toggle('is-cheer', !!(shown && !over));
     el.no.textContent = no;
     el.title.textContent = title;
     el.how.textContent = how;
     el.way.textContent = way;
+    paintBag(bag);
     paintList();
+  }
+
+  /* ══════════════════════════════════════════
+     요엘의 손 — «할 일» 띠 아래 종려 가지 다섯 칸
+
+     어머니께 심부름을 들은 뒤부터 늘 보입니다. 건넬 것이 있어야 건네는 하루라서,
+     손에 무엇이 남았는지를 글이 아니라 칸으로 봅니다.
+       채운 칸 — 손에 든 가지     빈 테두리 — 건네준 가지     흐린 칸 — 아직 못 꺾은 가지
+     ══════════════════════════════════════════ */
+  function bagOf() {
+    const J = NS.Joel;
+    if (!J || !J.isRun() || !plan || over) return null;
+    if (ph === 'day' && idx < 1 && !cheer) return null;      // 심부름을 듣기 전에는 손이 비어 있다
+    const got = J.branches(), hand = J.inHand();
+    return [J.BRANCH, got, hand];
+  }
+  function paintBag(bag) {
+    if (!el.bag) return;
+    el.bag.hidden = !bag;
+    if (!bag) return;
+    const [n, got, hand] = bag;
+    el.pips.innerHTML = '';
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement('i');
+      p.className = i < hand ? 'is-hand' : i < got ? 'is-given' : '';
+      el.pips.appendChild(p);
+    }
+    const given = got - hand;
+    el.bagN.textContent = given > 0 ? `손에 ${hand} · 건넴 ${given}` : `${got}/${n}`;
   }
 
   /* 이 마디 할 일을 다 했을 때 — 남은 시간은 소문을 마저 줍는 시간입니다.
@@ -1080,9 +1172,9 @@
   }
 
   function hideAll() {
-    brief = false; now = null; pend = [];
+    brief = false; now = null; pend = []; cheer = null; cheerT = 0;
     if (el.goal) el.goal.classList.remove('is-on');
-    for (const k of ['card', 'next', 'night', 'dayC', 'brief', 'bw'])
+    for (const k of [...CARDS, 'brief'])
       if (el[k]) el[k].classList.remove('is-on');
   }
 
@@ -1146,7 +1238,8 @@
       if (!plan || over) return false;
       for (const s of list().slice(idx)) stat.set(s, 'done');
       idx = list().length; prog = 0;
-      pend = pend.filter(c => c.kind !== 'done' && c.kind !== 'next');
+      pend = pend.filter(c => c.kind !== 'done');
+      cheer = null; cheerT = 0;
       buildList(); paint();
       return true;
     }

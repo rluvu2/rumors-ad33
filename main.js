@@ -36,6 +36,7 @@
   const player = Actors.createPlayer(PLAYER_CHAR);
   let mapId = 'lower', heroImg = null, sheetMode = false, started = false;
   let castId = null;                    // 지금 누구의 회차인가 (js/cast.js 의 id) — applyPhase 가 봅니다
+  let meShort = '';                     // 주인공의 짧은 이름 — 혼잣말 쪽지의 머리에 씁니다
   const cam = { x: 0, y: 0 };
   let elapsed = 0, portalLock = false, cardT = 0;
   const trans = { phase: 'none', a: 0, dest: null };
@@ -598,11 +599,6 @@
   function restTick(dt) {
     if (restWish <= 0) return;
     restWish -= dt;
-    if (Quest.isCard()) {
-      // «이 마디 몫을 다 했다» 는 그다음 쪽지는 눈 붙이기와 같은 말이라 건너뛴다
-      if (Quest.cardKind() === 'next' && !Quest.step()) Quest.closeCard();
-      return;
-    }
     if (Quest.busy()) return;
     restWish = 0;
     tryRest();
@@ -642,23 +638,47 @@
               처음 몇 분만 말이 많고, 손에 익으면 조용해집니다.
               브리핑 카드에 조작을 다 적어 두는 대신 «필요할 때 하나씩» 가르칩니다
      ══════════════════════════════════════════ */
+  /* 쪽지는 줄을 섭니다 — 할 일을 끝낸 혼잣말과 수첩에 적힌 한 줄이 한꺼번에 오면
+     앞의 것을 덮어쓰지 않고 차례로 띄웁니다. 같은 쪽지가 이미 떠 있거나 줄에 있으면 또 세우지 않습니다 */
   const toastEl = rd('toast'), coachEl = rd('coach');
-  let toastT = 0;
+  const toastQ = [];
+  let toastT = 0, toastGap = 0, toastNow = '';
   function toast(head, text, foot) {
     if (!toastEl) return;
+    const key = head + '|' + text;
+    if ((toastT > 0 && toastNow === key) || toastQ.some(q => q.key === key)) return;
+    toastQ.push({ key, head, text, foot });
+    if (toastQ.length > 4) toastQ.shift();            // 너무 밀리면 오래된 것부터 버린다
+    if (toastT <= 0 && toastGap <= 0) nextToast();
+  }
+  function nextToast() {
+    const q = toastQ.shift();
+    if (!q) return;
     toastEl.innerHTML = '';
-    const b = document.createElement('b'); b.textContent = head;
-    const p = document.createElement('span'); p.textContent = text;
+    const b = document.createElement('b'); b.textContent = q.head;
+    const p = document.createElement('span'); p.textContent = q.text;
     toastEl.append(b, p);
-    if (foot) { const s = document.createElement('small'); s.textContent = foot; toastEl.appendChild(s); }
+    if (q.foot) { const s = document.createElement('small'); s.textContent = q.foot; toastEl.appendChild(s); }
     toastEl.classList.remove('is-on'); void toastEl.offsetWidth; toastEl.classList.add('is-on');
-    toastT = foot ? 6 : 4.5;
+    toastNow = q.key;
+    // 읽을 만큼 — 글자 수를 따라 3.5 ~ 7초
+    toastT = Math.min(7, 3.5 + (q.text.length + (q.foot ? q.foot.length : 0)) * 0.06);
+  }
+  function toastTick(dt, free) {
+    if (!free) return;                                 // 대사·카드·수첩을 보는 동안은 쪽지도 기다린다
+    if (toastT > 0) {
+      toastT -= dt;
+      if (toastT <= 0) { toastEl.classList.remove('is-on'); toastNow = ''; toastGap = toastQ.length ? 0.3 : 0; }
+      return;
+    }
+    if (toastGap > 0) { toastGap -= dt; if (toastGap <= 0) nextToast(); return; }
+    if (toastQ.length) nextToast();
   }
 
   const coach = { walk: false, talk: false, look: false, shout: false, book: false };
   let idleT = 0, freeT = 0, coachSig = '';
   function coachTick(dt, free) {
-    if (toastT > 0 && free) { toastT -= dt; if (toastT <= 0 && toastEl) toastEl.classList.remove('is-on'); }
+    if (toastEl) toastTick(dt, free);
     if (!coachEl) return;
     if (free) { freeT += dt; idleT = player.moving ? 0 : idleT + dt; if (player.moving) coach.walk = true; }
     else idleT = 0;
@@ -692,7 +712,9 @@
      곁을 지나가면 그 사람 머리 위로 한 마디가 잠깐 떴다 사라집니다.
      소문 수첩도 열리지 않습니다 — 시스템이 있다는 사실조차 알려 주지 않는 첫 노출입니다
      ══════════════════════════════════════════ */
-  const MURMUR_NEAR = 62, MURMUR_HOLD = 3.4;
+  /* 들리는 거리 — 두 칸 남짓. 수군거리는 셋은 성문 가는 길목(두 칸 너비) 곁에 서 있어서
+     어느 쪽 줄로 걸어도 이 안에 들어옵니다 (js/map.js 의 gossip) */
+  const MURMUR_NEAR = 72, MURMUR_HOLD = 3.4;
   const murmurs = new Map();                   // 사람 → 남은 시간(초)
   const BARK_HOLD = 1.6;
   const barks = new Map();                     // 짐승 → { 울음 한 마디, 남은 시간 } (SPACE 로 건드렸을 때)
@@ -707,7 +729,11 @@
     for (const n of npcs) {
       if (!n.murmur || murmurs.has(n)) continue;
       if (distTo(n) > MURMUR_NEAR) continue;
-      if (Joel.overhear(n)) { murmurs.set(n, MURMUR_HOLD); Snd.play('talk', 0.35); }
+      if (Joel.overhear(n)) {
+        murmurs.set(n, MURMUR_HOLD); Snd.play('talk', 0.35);
+        // 셋을 다 들었다 — 아이의 혼잣말 한 줄 (할 일은 아니라서 띠는 건드리지 않습니다)
+        if (Joel.heardCount() === Joel.HEARD.n) toast(meShort, Joel.HEARD.say);
+      }
     }
   }
 
@@ -810,11 +836,24 @@
     trans.dest = { to: d.to, at: d.at, dir: d.dir };
     Snd.play('door', 0.9);
   }
+  /* 길목 — 밟으면 넘어간다.
+     portalArm: 막 넘어온 참에는 길목이 잠겨 있다가, 발을 한 번 떼거나(이동 입력이 없다)
+     내린 자리에서 한 칸 반 넘게 걸어 나가면 열립니다. 성문 돌계단처럼 내리는 자리 바로 앞이
+     되돌아가는 길목이면, 위로 걷던 키를 누른 채로 넘어와 그 길로 되튕기기 때문입니다 */
+  let portalArm = true;
+  const arrive = { x: 0, y: 0 };
+  function armPortals() {
+    if (portalArm) return;
+    const moving = held.has('KeyW') || held.has('KeyA') || held.has('KeyS') || held.has('KeyD') ||
+                   stick.mag > STICK.dead;
+    if (!moving || Math.hypot(player.x - arrive.x, player.y - arrive.y) > TILE * 1.5) portalArm = true;
+  }
   function checkPortal() {
     const c = Math.floor((player.x + player.w / 2) / TILE);
     const r = Math.floor((player.y + player.h / 2) / TILE);
     const p = W.portalAt(world(), c, r);
     if (!p) { portalLock = false; return; }        // 칸에서 내려와야 다시 발동
+    if (!portalArm) { portalLock = true; return; } // 막 넘어온 참 — 이 칸에서 한 번 내려와야 한다
     if (portalLock || trans.phase !== 'none') return;
     trans.phase = 'out'; trans.a = 0; trans.dest = p;
   }
@@ -824,6 +863,7 @@
     player.y = at[1] * TILE + TILE - player.h - 6;
     player.dir = dir || 'down'; player.animT = 0; player.frame = 0;
     portalLock = true; cardT = 1.8;
+    portalArm = false; arrive.x = player.x; arrive.y = player.y;
     Dlg.close();
     for (const n of world().npcs) n.busy = false;
     Snd.playBgm(mapId);
@@ -856,6 +896,7 @@
     castId = who ? who.id : null;
     if (who && who.sprite && A.CHARS[who.sprite]) { player.char = who.sprite; applied.hero = who.sprite; }
     if (who && who.name) player.name = who.name;   // 이름표는 빌려 쓴 그림이 아니라 고른 사람 이름으로
+    meShort = (who && (who.short || who.name)) || player.name;   // 혼잣말 쪽지의 머리 («요엘» · «아삽»)
     Dlg.setMe(player.name, who && who.short);      // 주고받는 대사에서 «내가 말하는 줄» 을 가려냅니다
     Dlg.setCast(castId);                           // 사람의 대사가 회차·일차마다 갈 수 있어서
     Joel.begin(castId);                            // 요엘의 회차면 가지·수첩을 새로 깝니다
@@ -994,7 +1035,7 @@
         crowd.forEach((c, i) => { if ((i + beatNo) % 3 === 0) murmurs.set(c, 0.62); });
       }
     }
-    if (trans.phase === 'none') checkPortal();
+    if (trans.phase === 'none') { armPortals(); checkPortal(); }
     snapCam();
     hudDodge(dt);
   }
@@ -1002,7 +1043,7 @@
   /* 위쪽 띠 비켜 주기 — «할 일» 띠나 작은 지도 밑으로 내가 들어가거나
      찾아갈 사람·길목(▼)이 깔리면, 그동안 띠를 옅게 해 밑이 보이게 합니다.
      (처음 하는 사람이 작은 지도에 덮인 성문 길목과 노인의 ▼ 를 못 보고 한참 헤맸습니다) */
-  const dodgeEls = ['goal', 'mmap'].map(rd).filter(Boolean);
+  const dodgeEls = ['goal', 'mmap', 'toast'].map(rd).filter(Boolean);
   let dodgeT = 0;
   function hudDodge(dt) {
     if ((dodgeT -= dt) > 0 || !dodgeEls.length) return;
@@ -1095,6 +1136,40 @@
     ctx.fillRect(x + 3, y + 4, 2, 2); ctx.fillRect(x + 6, y + 4, 2, 2); ctx.fillRect(x + 9, y + 4, 2, 2);
   }
 
+  /* 물건 위의 말풍선 — 지금 SPACE 가 닿는 물건(종려나무 · 문 · 좌판 · 살펴볼 것) 위에.
+     사람 위의 말풍선(drawBubble)과 같은 틀에 안의 그림만 다릅니다 — 글을 다 가려도
+     «여기서 누르면 무언가 된다» 와 «무엇이 되는지» 가 보이게 (notext).
+       ?  살펴보기     문  들어가기     ✦  꺾기 · 줍기 · 판 열기 */
+  const GLYPH = {
+    look: ['.###.', '#...#', '...#.', '..#..', '.....', '..#..'],
+    door: ['.###.', '#...#', '#...#', '#..##', '#...#', '#...#'],
+    take: ['..#..', '..#..', '##.##', '..#..', '..#..', '.....']
+  };
+  function objKind(o) {
+    if (o.game || Joel.canPick(o)) return 'take';
+    return o.to ? 'door' : 'look';
+  }
+  /* 말풍선을 얹을 자리 — 문·건물은 발판 바로 위(문 앞에 선 사람 눈높이), 키 큰 소품은 밑동 위,
+     작은 소품은 그림 꼭대기. 금색 ▼ 의 자리(goalSpots)와 같은 셈입니다 */
+  function objAnchor(o) {
+    const a = A.ATLAS[o.a];
+    if (o.to || a.kind === 'building') {
+      const f = W.footOf(o);
+      if (f) return { x: (f.c + f.w / 2) * TILE, y: f.r * TILE };
+    }
+    if (a.rows >= 3 && a.fh) return { x: o.c * TILE + a.w / 2, y: (o.r + a.rows - a.fh) * TILE };
+    return { x: o.c * TILE + a.w / 2, y: o.r * TILE };
+  }
+  function drawObjBubble(o, ox, oy, t) {
+    const p = objAnchor(o), g = GLYPH[objKind(o)];
+    const x = Math.round(p.x - ox - 7), y = Math.round(p.y - oy - 13 + Math.sin(t * 4) * 1.5);
+    ctx.fillStyle = 'rgba(18,22,19,.86)';
+    ctx.fillRect(x, y, 14, 10); ctx.fillRect(x + 5, y + 10, 4, 2);
+    ctx.fillStyle = '#F2C86B';
+    for (let j = 0; j < g.length; j++)
+      for (let i = 0; i < 5; i++) if (g[j][i] === '#') ctx.fillRect(x + 4 + i, y + 2 + j, 1, 1);
+  }
+
   /* 지금 찾아가야 할 사람·물건 위에 붙는 금색 표지.
      top 은 표지가 놓일 위쪽 자리 — 이름표·«!» 보다 한 줄 더 위에 얹습니다 */
   function drawMark(cx, top, t) {
@@ -1151,8 +1226,8 @@
       /* 키 큰 소품(종려나무)은 ▼ 를 우듬지 위가 아니라 밑동 바로 위에 —
          잎 위에 붙여 두면 잎 쪽으로 걸어 올라가 헤맵니다. 손이 닿는 곳은 밑동입니다 */
       if (a.kind !== 'building' && a.rows >= 3 && a.fh)
-        out.push({ x: o.c * TILE + a.w / 2, y: (o.r + a.rows - a.fh) * TILE, top: 14 });
-      else out.push({ x: o.c * TILE + a.w / 2, y: o.r * TILE, top: 12 });
+        out.push({ x: o.c * TILE + a.w / 2, y: (o.r + a.rows - a.fh) * TILE, top: 14, o });
+      else out.push({ x: o.c * TILE + a.w / 2, y: o.r * TILE, top: 12, o });
     }
     if (!out.length) {
       const s = Quest.step();
@@ -1166,15 +1241,17 @@
     return out;
   }
 
-  function drawGoalMarks(w, ox, oy, t, talkTo) {
+  function drawGoalMarks(w, ox, oy, t, talkTo, touchObj) {
     const spots = goalSpots(w);
     if (!spots.length) return;
     const px = player.x + player.w / 2, py = player.y + player.h / 2;
     let near = null, nd = Infinity;
     for (const s of spots) {
       const sx = s.x - ox, sy = s.y - oy;
-      // 사람 위 ▼ 는 이름표 바로 위에 붙인다. 말풍선·«!» 가 떠 있으면 그 한 줄 위로 비킨다
-      const top = s.n && (s.n === talkTo || Dlg.hasNews(s.n)) ? 41 : s.top;
+      // 사람 위 ▼ 는 이름표 바로 위에 붙인다. 말풍선·«!» 가 떠 있으면 그 한 줄 위로 비킨다.
+      // 물건도 마찬가지 — 손이 닿아 말풍선이 떴으면 ▼ 는 그 위로
+      const top = s.n && (s.n === talkTo || Dlg.hasNews(s.n)) ? 41
+                : s.o && s.o === touchObj ? s.top + 15 : s.top;
       drawMark(sx, sy - top, t);
       if (s.label) exitLabel(s.label, sx, sy - s.top - 8);
       const d = Math.hypot(s.x - px, s.y - py);
@@ -1361,7 +1438,12 @@
     for (const e of [player, ...live(w)]) draws.push({ base: e.y + e.h, ent: e });
     draws.sort((p, q) => (p.base - q.base) || ((p.obj ? 0 : 1) - (q.obj ? 0 : 1)));
 
-    const near = Dlg.isOpen() ? null : nearbyNpc();
+    /* SPACE 가 지금 닿는 것 — 사람이면 이름표 테두리와 말풍선, 물건이면 물건 위 말풍선 */
+    const handsFree = !Dlg.isOpen() && !Quest.busy() && !Mini.isOpen() && !bookOn && trans.phase === 'none';
+    const rc = Dlg.isOpen() ? null : reach();
+    const near = rc ? rc.npc : null;
+    const nearObj = rc && handsFree ? rc.obj : null;
+    paintPad(handsFree && !!(near || nearObj));
     const opt = { heroImg, sheetMode };
     for (const d of draws) {
       if (d.obj) A.draw(ctx, d.obj.a, d.dx, d.dy);
@@ -1380,6 +1462,7 @@
 
     // 머리 위 표시는 사람들을 다 그린 뒤, 어둠보다도 위에 얹는다
     for (const d of draws) if (d.ent) drawTags(d.ent, ox, oy, d.ent === near, t);
+    if (nearObj) drawObjBubble(nearObj, ox, oy, t);
 
     // 지나가며 들린 말 · 무리의 «호산나!» — 대사창을 열지 않고 머리 위에 잠깐 떴다 사라집니다
     for (const [n, left] of murmurs)
@@ -1394,7 +1477,7 @@
     }
     drawBeat();                                        // 대로의 박자 판
 
-    drawGoalMarks(w, ox, oy, t, near);
+    drawGoalMarks(w, ox, oy, t, near, nearObj);
 
     drawSpecOverlay(w, ox, oy);
 
@@ -1425,6 +1508,16 @@
       ctx.fillText(nap.say, VW / 2, VH / 2);
       ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     }
+  }
+
+  /* 손가락 기기의 «살펴보기» 단추 — 무언가 손에 닿는 동안 숨 쉬듯 밝아집니다.
+     화면 속 말풍선과 같은 때에 켜지므로, 누를 때를 단추 쪽에서도 알 수 있습니다 */
+  const padA = document.querySelector('.pad__a');
+  let padNear = false;
+  function paintPad(on) {
+    if (!padA || on === padNear) return;
+    padNear = on;
+    padA.classList.toggle('is-near', on);
   }
 
   /* 규격서 범례와 같은 색으로 겹쳐 그리는 확인용 표시 */
@@ -1642,7 +1735,9 @@
       },
       /* 벌어진 일 — 들고 나는 사람이 있다. 말을 건 그 자리에서 벌어지므로(성전 뜰이 뒤집힌다)
          대사창이 닫힌 뒤에 사람을 갈아 끼웁니다 — 바로 갈면 장면이 도중에 끊깁니다 */
-      onFlag: () => { flagWait = true; }
+      onFlag: () => { flagWait = true; },
+      /* 여느 할 일을 끝냈을 때 주인공의 혼잣말 — 화면을 덮는 카드 대신 화면 아래 쪽지로 (js/quest.js 의 cheer) */
+      onSay: text => toast(meShort || player.name, text)
     });
     Title.init({ onStart: start, onResume: resume, apply: applyOptions });
     W.buildAll();

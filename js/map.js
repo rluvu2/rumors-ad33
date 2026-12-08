@@ -134,14 +134,16 @@
       npcs: [
         /* ══ 요엘의 골목 — 기획안 5절 «골목» ══
            멈춰 서서 말을 걸 것 없이 «지나가면 들립니다». 소문 수첩도 열리지 않습니다 —
-           시스템이 있다는 사실조차 알려 주지 않는 첫 노출입니다 (murmur, js/main.js 가 띄웁니다) */
-        { id:"gossip1", name:"물동이 인 여인", char:"g30_pilgrim_mother", at:[11, 12], mode:"wander", dir:"down", radius:2, speed:18, who:"joel",
+           시스템이 있다는 사실조차 알려 주지 않는 첫 노출입니다 (murmur, js/main.js 가 띄웁니다).
+           셋은 옥상 계단에서 내려와 성문으로 올라가는 길목(7행 → 14·15열 골목)에 서 있습니다.
+           찾아다닐 것 없이 성문으로 가는 길에 저절로 들리게 — 어느 쪽 줄로 걸어도 닿는 자리입니다 */
+        { id:"gossip1", name:"물동이 인 여인", char:"g30_pilgrim_mother", at:[13, 8], mode:"idle", dir:"up", speed:18, who:"joel",
           murmur:"감람산 쪽에서 무리가 온대.",
           lines:["감람산 쪽에서 무리가 온다지 뭐예요."] },
-        { id:"gossip2", name:"빵 굽는 아낙", char:"g10_bread_seller", at:[19, 8], mode:"wander", dir:"down", radius:2, speed:16, who:"joel",
+        { id:"gossip2", name:"빵 굽는 아낙", char:"g10_bread_seller", at:[16, 7], mode:"idle", dir:"left", speed:16, who:"joel",
           murmur:"갈릴리 그 사람이래.",
           lines:["갈릴리에서 왔다는 그 사람이라던데."] },
-        { id:"gossip3", name:"골목 노파", char:"g06_old_woman", at:[23, 13], mode:"idle", dir:"left", speed:14, who:"joel",
+        { id:"gossip3", name:"골목 노파", char:"g06_old_woman", at:[16, 3], mode:"idle", dir:"left", speed:14, who:"joel",
           murmur:"나사로 살렸다는?",
           lines:["나사로를 살렸다는 그 사람 말이지."] },
 
@@ -782,6 +784,14 @@
       portals: [
         { c:13, r:21, to:"lower", at:[14, 3], dir:"down" },
         { c:14, r:21, to:"lower", at:[15, 3], dir:"down" },
+        /* 문루 아래 돌계단 — 걸어 들어가면 문 밖(올리브 뜰)입니다.
+           다른 길목은 다 걸어서 넘어가는데 여기만 SPACE 를 눌러야 해서, 처음 하는 사람이
+           문루 앞에서 위로만 밀다 멈춰 서곤 했습니다. 문루 앞 SPACE 도 그대로 됩니다.
+           올리브 뜰에서 돌아오면 바로 아래 칸(6행)에 서므로, 키를 누른 채 되튕기지 않게
+           main.js 의 portalArm 이 한 번 발을 떼거나 조금 걸어 나간 뒤에야 길목을 엽니다 */
+        { c:13, r:5, to:"grove", at:[16, 3], dir:"down" },
+        { c:14, r:5, to:"grove", at:[16, 3], dir:"down" },
+        { c:15, r:5, to:"grove", at:[16, 3], dir:"down" },
       ]
     },
 

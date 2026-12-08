@@ -50,18 +50,17 @@
       root: rd('title'), vid: rd('titleVid'), tag: rd('titleTag'), hint: rd('titleHint'),
       start: rd('btnStart'), load: rd('titleLoad'), bar: rd('titleBar'),
       sound: rd('btnVidSound'),
-      pages: { main: rd('pageMain'), prolog: rd('pageProlog'), char: rd('pageChar'), option: rd('pageOption'),
+      pages: { main: rd('pageMain'), char: rd('pageChar'), option: rd('pageOption'),
                help: rd('pageHelp'), credit: rd('pageCredit') },
-      proKick: rd('proKick'), proText: rd('proText'), proDots: rd('proDots'),
-      proNext: rd('btnProNext'), proSkip: rd('btnProSkip'),
+      pro: rd('proBox'), proKick: rd('proKick'), proText: rd('proText'), proDots: rd('proDots'),
+      pick: rd('btnPick'),
       cast: rd('castList'), castName: rd('castName'), castRole: rd('castRole'),
       castLine: rd('castLine'), castBrief: rd('castBrief'), castSpan: rd('castSpan'),
       castGo: rd('btnCastGo')
     };
     buildCast();
     el.castGo.addEventListener('click', castGo);
-    if (el.proNext) el.proNext.addEventListener('click', () => turnProlog(1));
-    if (el.proSkip) el.proSkip.addEventListener('click', endProlog);
+    if (el.pro) el.pro.addEventListener('click', () => turnProlog(1, true));
 
     /* 차림표 — 누르거나, 방향키로 고르고 Enter */
     items.push(...document.querySelectorAll('#titleMenu .menu__item'));
@@ -74,11 +73,6 @@
     addEventListener('keydown', e => {
       if (!open) return;
       const k = e.code;
-      if (cur === 'prolog') {                     // 프롤로그 — Enter · SPACE · → 로 넘기고 ← 로 되짚는다
-        if (k === 'Enter' || k === 'Space' || k === 'ArrowRight' || k === 'KeyD') { e.preventDefault(); turnProlog(1); }
-        else if (k === 'ArrowLeft' || k === 'KeyA') { e.preventDefault(); turnProlog(-1); }
-        return;                                   // Esc 는 main.js 가 첫 화면으로 되돌린다
-      }
       if (cur === 'char') {                       // 인물 고르기 — 좌우로 옮기고 Enter 로 시작
         if (k === 'ArrowRight' || k === 'KeyD' || k === 'ArrowDown' || k === 'KeyS') { e.preventDefault(); moveCast(1); }
         else if (k === 'ArrowLeft' || k === 'KeyA' || k === 'ArrowUp' || k === 'KeyW') { e.preventDefault(); moveCast(-1); }
@@ -91,6 +85,9 @@
       }
       if (k === 'ArrowDown' || k === 'KeyS') { e.preventDefault(); move(1); }
       else if (k === 'ArrowUp' || k === 'KeyW') { e.preventDefault(); move(-1); }
+      // 첫 화면의 프롤로그 — 좌우로 넘겨 본다 (저절로도 넘어갑니다)
+      else if ((k === 'ArrowRight' || k === 'KeyD') && proOn()) { e.preventDefault(); turnProlog(1, true); }
+      else if ((k === 'ArrowLeft' || k === 'KeyA') && proOn()) { e.preventDefault(); turnProlog(-1, true); }
       else if (k === 'Enter' || k === 'Space') { e.preventDefault(); activate(items[sel] && items[sel].dataset.act); }
     });
 
@@ -161,13 +158,17 @@
   }
 
   /* ══════════════════════════════════════════
-     프롤로그 — 처음 여는 사람에게만, START 와 인물 고르기 사이에 네 장
+     프롤로그 — 처음 여는 사람에게만, 첫 화면의 차림표 위에서 네 장
 
      이 게임이 무엇인지(소문이 도는 성 안, 그 열흘을 사는 사람 하나)와
      처음이면 어디서 시작하면 되는지까지만 말합니다.
      ★ 결말은 적지 않습니다 — 누가 무엇을 보게 되는지는 이야기 끝에서 드러날 몫입니다
        (js/cast.js 머리말과 같은 원칙)
-     한 번 다 넘기거나 건너뛰면 다시 뜨지 않습니다 (localStorage 'jr.prolog').
+
+     예전에는 START 와 인물 고르기 사이에 따로 한 쪽을 차지해서, 첫 걸음까지 SPACE 를
+     네 번 더 눌러야 했습니다. 이제는 그림을 불러오는 동안 제목 아래에서 저절로 넘어가고
+     (PRO_T 초마다, 마지막 장에서 멈춤), START 를 누르는 데에는 한 번도 더 누를 것이 없습니다.
+     START 를 한 번 누르면 다시 뜨지 않습니다 (localStorage 'jr.prolog').
      ══════════════════════════════════════════ */
   const PROLOGUE = [
     { kick: '니산월 · 예루살렘',
@@ -185,14 +186,34 @@
           + '건너뛰어도 괜찮다. 다른 이야기도 그 자체로 읽힌다.' }
   ];
   const PRO_KEY = 'jr.prolog';
-  let proAt = 0;
+  const PRO_T = 6.5;                 // 한 장이 머무는 초 — 두세 줄을 천천히 읽을 만큼
+  let proAt = 0, proTimer = 0;
   function prologSeen() {
     try { return localStorage.getItem(PRO_KEY) === '1'; } catch (e) { return true; }
   }
-  function openProlog() {
+  /* 지금 첫 화면에 프롤로그가 떠 있나 — 처음 온 사람의 시작 화면에서만 */
+  const proOn = () => !!(el.pro && !el.pro.hidden && cur === 'main');
+
+  /* 시작 화면이 열릴 때마다 — 처음 온 사람이면 첫 장부터, 아니면 늘 하던 한 줄 */
+  function showProlog(on) {
+    if (!el.pro) return;
+    el.pro.hidden = !on;
+    el.tag.hidden = on;
+    el.root.classList.toggle('has-pro', on);
+    clearInterval(proTimer);
+    if (!on) return;
     proAt = 0;
-    page('prolog');
     paintProlog();
+    proTick();
+  }
+  /* 저절로 넘기는 시계 — 다른 쪽을 보는 동안은 넘기지 않고, 마지막 장(«처음이라면»)에서 멈춘다 */
+  function proTick() {
+    clearInterval(proTimer);
+    proTimer = setInterval(() => {
+      if (!open || cur !== 'main') return;
+      if (proAt < PROLOGUE.length - 1) turnProlog(1);
+      else clearInterval(proTimer);
+    }, PRO_T * 1000);
   }
   function paintProlog() {
     const p = PROLOGUE[proAt];
@@ -205,24 +226,46 @@
       if (i === proAt) d.className = 'is-on';
       el.proDots.appendChild(d);
     });
-    const last = proAt >= PROLOGUE.length - 1;
-    el.proNext.textContent = last ? '인물 고르기' : '다음';
-    el.proNext.classList.add('is-sel');
     // 글이 바뀔 때마다 살짝 떠오르게 — 같은 칸을 다시 그려 애니메이션을 처음부터
-    const box = rd('proBox');
-    if (box) { box.classList.remove('is-in'); void box.offsetWidth; box.classList.add('is-in'); }
+    el.pro.classList.remove('is-in'); void el.pro.offsetWidth; el.pro.classList.add('is-in');
   }
-  function turnProlog(d) {
-    const n = proAt + d;
-    if (n < 0) return;
-    if (n >= PROLOGUE.length) { endProlog(); return; }
+  /* byHand — 사람이 넘겼으면 저절로 넘어가는 시계를 처음부터 다시 잰다 (읽던 장이 바로 넘어가지 않게) */
+  function turnProlog(d, byHand) {
+    const n = Math.max(0, Math.min(PROLOGUE.length - 1, proAt + d));
+    if (n === proAt) return;
     proAt = n;
     paintProlog();
+    if (byHand) proTick();
   }
   function endProlog() {
     try { localStorage.setItem(PRO_KEY, '1'); } catch (e) { /* 못 적으면 다음에 한 번 더 볼 뿐 */ }
-    page('char');
+    showProlog(false);
   }
+
+  /* ══════════════════════════════════════════
+     처음 하는 사람 — START 가 곧장 요엘의 하루로
+
+     인물 고르기는 «일곱 가운데 누구» 를 묻는 화면인데, 처음 온 사람은 아직 고를 근거가 없습니다
+     (다섯 칸은 잠겨 있고, 남은 둘 가운데 하나가 «처음이라면» 입니다). 그래서 처음에는 묻지 않고
+     요엘의 하루를 바로 엽니다. 다른 이야기부터 보고 싶은 사람은 «다른 이야기 고르기» 로 갑니다.
+
+     처음인가 = 요엘을 아직 안 마쳤고, 요엘 말고 다른 사람으로 시작해 본 적이 없다.
+       'jr.last' — 마지막으로 시작한 사람 (castGo 가 적습니다)
+       예전 판에서 프롤로그를 넘기고 인물을 골라 본 사람('jr.prolog' 만 있고 'jr.last' 는 없음)은
+       늘 하던 대로 인물 고르기로 보냅니다
+     ══════════════════════════════════════════ */
+  const LAST_KEY = 'jr.last';
+  function lastCast() {
+    try { return localStorage.getItem(LAST_KEY); } catch (e) { return null; }
+  }
+  function firstRun() {
+    if (joelDone() || !tutorialAt()) return false;
+    const last = lastCast();
+    if (!last) return !prologSeen();
+    return last === cast()[tutorialAt() - 1].id;
+  }
+  /* 요엘 칸의 자리 + 1 (없으면 0) — 0 을 «없음» 으로 쓰려고 하나 밀어 둡니다 */
+  const tutorialAt = () => cast().findIndex(c => c.ready && c.tutorial) + 1;
 
   /* ══════════════════════════════════════════
      인물 고르기 — START 를 누르면 나온다. 표는 js/cast.js
@@ -359,6 +402,8 @@
     const c = cast()[castSel];
     if (!ready || !c || !c.ready) return;
     if (c.sprite) { opt.hero = c.sprite; save(); apply(); }
+    try { localStorage.setItem(LAST_KEY, c.id); } catch (e) { /* 못 적으면 다음에도 처음처럼 */ }
+    endProlog();                                   // 한 번 시작했으면 프롤로그는 다시 뜨지 않는다
     hide();
     hooks.onStart && hooks.onStart(c);
   }
@@ -410,19 +455,45 @@
   }
 
   const paintSel = () => items.forEach((b, i) => b.classList.toggle('is-sel', i === sel));
+  /* 숨겨 둔 항목(«다른 이야기 고르기» — 처음 하는 사람에게만)은 건너뛰고 옮긴다 */
   function move(d) {
-    if (!items.length) return;
-    sel = (sel + d + items.length) % items.length;
+    const n = items.length;
+    if (!n) return;
+    for (let k = 0; k < n; k++) {
+      sel = (sel + d + n) % n;
+      if (!items[sel].hidden) break;
+    }
     paintSel();
   }
   function activate(act) {
+    /* «다른 이야기 고르기» — 요엘이 아닌 첫 이야기에 불을 켜 두고 인물 고르기를 연다 */
+    if (act === 'char') {
+      page('char');
+      const i = cast().findIndex(c => c.ready && !c.tutorial);
+      if (i >= 0 && !castTouched) pickCast(i, false);
+      return;
+    }
     if (act !== 'start') { if (act) page(act); return; }
     if (!ready) return;
     if (mode === 'pause') { hide(); hooks.onResume && hooks.onResume(); return; }
-    /* 처음 여는 사람에게는 인물 고르기 앞에 네 장짜리 프롤로그를 한 번 보여 줍니다 */
-    if (!prologSeen()) { openProlog(); return; }
-    page('char');            // 시작 = 곧바로 게임이 아니라 «누구의 눈으로 볼 것인가»
+    /* 처음 하는 사람 — 묻지 않고 요엘의 하루를 곧장 엽니다 (firstRun 머리말) */
+    if (firstRun()) { castSel = tutorialAt() - 1; castGo(); return; }
+    page('char');            // 그 뒤로는 START = «누구의 눈으로 볼 것인가»
     refreshSubs(); paintCast();
+  }
+
+  /* 차림표 한 칸의 글 — 영문(도트 글꼴)과 그 아래 한글 한 줄 */
+  function label(b, en, ko) {
+    if (!b) return;
+    const e = b.querySelector('.menu__en'), k = b.querySelector('.menu__ko');
+    if (e) e.textContent = en; else b.textContent = en;
+    if (k) k.textContent = ko || '';
+  }
+  /* START 칸 — 무엇이 시작되는지 한글로 미리 말해 둡니다 (처음이면 «요엘의 하루부터 · 약 10분») */
+  function paintStart() {
+    if (mode === 'pause') { label(el.start, 'RESUME', '이어 하기'); return; }
+    if (!ready) return;
+    label(el.start, 'START GAME', firstRun() ? '시작하기 — 요엘의 하루부터 · 약 10분' : '시작하기 — 누구의 눈으로 볼지 고릅니다');
   }
 
   /* ══════════════════════════════════════════
@@ -441,11 +512,12 @@
       ? '⏸ 잠시 멈춤 — 성 안은 그대로 있습니다. RESUME 이나 Esc 로 하던 데서 이어집니다.'
       : '유월절 D-8, 성 안에는 소문이 돈다.';
     el.hint.textContent = mode === 'pause' ? 'PRESS ESC TO RESUME' : 'PRESS START';
-    if (mode === 'pause') { el.start.disabled = false; el.start.textContent = 'RESUME'; }
-    else {
-      if (ready) el.start.textContent = 'START GAME';
-      NS.Audio.playBgm('title');            // 멈춤 화면에서는 흐르던 곡을 건드리지 않는다
-    }
+    /* 처음 온 사람의 시작 화면에서만 — 프롤로그 네 장과 «다른 이야기 고르기» */
+    showProlog(mode === 'title' && !prologSeen());
+    if (el.pick) el.pick.hidden = !(mode === 'title' && firstRun());
+    if (mode === 'pause') el.start.disabled = false;
+    else NS.Audio.playBgm('title');         // 멈춤 화면에서는 흐르던 곡을 건드리지 않는다
+    paintStart();
     video(opt.video);
   }
 
@@ -460,12 +532,12 @@
     if (ready) return;
     const pct = total ? Math.round(done / total * 100) : 100;
     el.bar.style.width = pct + '%';
-    el.start.textContent = `NOW LOADING ${pct}%`;
+    label(el.start, `NOW LOADING ${pct}%`, '그림을 불러오는 중');
   }
   function markReady() {
     ready = true;
     el.start.disabled = false;
-    el.start.textContent = mode === 'pause' ? 'RESUME' : 'START GAME';
+    paintStart();
     el.load.classList.add('is-done');
     el.root.classList.add('is-ready');       // 이때부터 PRESS START 가 깜빡인다
   }

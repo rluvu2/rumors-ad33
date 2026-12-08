@@ -38,6 +38,10 @@
         <div class="goal__t" id="goalTitle">—</div>
         <div class="goal__how" id="goalHow"></div>
         <div class="goal__way" id="goalWay"></div>
+        <!-- 요엘의 손 — 종려 가지 다섯 칸 (js/quest.js 의 paintBag) -->
+        <div class="goal__bag" id="goalBag" hidden>
+          <b>종려 가지</b><span class="goal__pips" id="goalPips"></span><em id="goalBagN"></em>
+        </div>
       </div>
       <!-- 쪽지 · 길잡이 (main.js 의 3-d) -->
       <div class="toast" id="toast" aria-live="polite"></div>
@@ -57,25 +61,14 @@
         </div>
       </div>
 
-      <!-- ── ① 할 일 하나를 끝냈을 때 — 끝낸 일과 혼잣말만.
-           대사창이 열려 있는 동안에는 기다렸다가 대화가 끝난 뒤에 뜹니다 ── -->
+      <!-- ── 무거운 대목을 끝냈을 때만 — 끝낸 일과 혼잣말 한 장 (js/quest.js 의 heavy).
+           여느 할 일은 «할 일» 띠의 ✓ 와 쪽지로만 지나갑니다 ── -->
       <div class="qcard qcard--done" id="questCard">
         <div class="qcard__box">
           <div class="qcard__lab"><i>✓</i><span id="qcDoneLab">할 일 완료</span></div>
           <div class="qcard__t" id="qcDoneT">—</div>
           <p class="qcard__say" id="qcDoneS"></p>
           <button class="qcard__go" id="qcGo" type="button">SPACE — 계속</button>
-        </div>
-      </div>
-
-      <!-- ── ② 그다음 할 일을 한 장으로 짚어 줍니다 ── -->
-      <div class="qcard qcard--next" id="nextCard">
-        <div class="qcard__box">
-          <div class="qcard__lab"><i>→</i><span id="qnLab">다음 할 일</span></div>
-          <div class="qcard__t" id="qnT">—</div>
-          <div class="qcard__how" id="qnH"></div>
-          <div class="qcard__way" id="qnW"></div>
-          <button class="qcard__go" type="button">SPACE — 간다</button>
         </div>
       </div>
 
@@ -166,13 +159,13 @@
           <p class="brief__clock" id="briefClock"></p>
           <p class="brief__keys">
             <span><kbd>W A S D</kbd> 걷기</span>
-            <span><kbd>SPACE</kbd> 말 걸기 · 살펴보기</span>
-            <span><kbd>T</kbd> 할 일</span>
-            <span class="brief__k--rumor"><kbd>N</kbd> 소문 수첩</span>
-            <span><kbd>M</kbd> 작은 지도</span>
-            <span><kbd>Esc</kbd> 멈춤</span>
+            <span><kbd>SPACE</kbd> 말 걸기<span class="brief__k--more"> · 살펴보기</span></span>
+            <span class="brief__k--more"><kbd>T</kbd> 할 일</span>
+            <span class="brief__k--more brief__k--rumor"><kbd>N</kbd> 소문 수첩</span>
+            <span class="brief__k--more"><kbd>M</kbd> 작은 지도</span>
+            <span class="brief__k--more"><kbd>Esc</kbd> 멈춤</span>
           </p>
-          <p class="brief__touch">왼쪽 아래 <b>조이스틱</b>으로 걷고, 오른쪽 <b>«살펴보기»</b>로 말을 겁니다.</p>
+          <p class="brief__touch"><b>조이스틱</b>으로 걷고 <b>«살펴보기»</b>로 말을 겁니다.</p>
           <button class="brief__go" id="briefGo" type="button">SPACE — 시작</button>
         </div>
       </div>
@@ -206,28 +199,23 @@
           </div>
 
           <p class="title__tag" id="titleTag">유월절 D-8, 성 안에는 소문이 돈다.</p>
-          <nav class="menu" id="titleMenu">
-            <button class="menu__item menu__item--big is-sel" id="btnStart" data-act="start" disabled>NOW LOADING</button>
-            <button class="menu__item" id="btnOption" data-act="option">OPTIONS</button>
-            <button class="menu__item" id="btnHelp" data-act="help">CONTROLS</button>
-            <button class="menu__item" id="btnCredit" data-act="credit">CREDITS</button>
-          </nav>
-          <div class="title__hint" id="titleHint">PRESS START</div>
-          <div class="title__load" id="titleLoad"><i id="titleBar"></i></div>
-        </div>
-
-        <!-- 처음 여는 사람에게만 — START 와 인물 고르기 사이의 네 장 (js/title.js 의 PROLOGUE).
-             결말은 적지 않습니다. 이 성 안에 무엇이 돌고, 플레이어가 무엇을 하게 되는지까지만 -->
-        <div class="title__page" id="pageProlog">
-          <div class="pro" id="proBox">
+          <!-- 처음 여는 사람에게만 — 그림을 불러오는 동안 네 장이 저절로 넘어갑니다 (js/title.js 의 PROLOGUE) -->
+          <div class="pro" id="proBox" hidden>
             <div class="pro__kick" id="proKick">—</div>
             <p class="pro__text" id="proText"></p>
             <div class="pro__dots" id="proDots" aria-hidden="true"></div>
           </div>
-          <nav class="menu menu--row">
-            <button class="menu__item menu__item--big" id="btnProNext" type="button">다음</button>
-            <button class="menu__item" id="btnProSkip" type="button">SKIP</button>
+          <nav class="menu" id="titleMenu">
+            <button class="menu__item menu__item--big is-sel" id="btnStart" data-act="start" disabled><span class="menu__en">NOW LOADING</span><small class="menu__ko">불러오는 중</small></button>
+            <button class="menu__item menu__item--sub" id="btnPick" data-act="char" hidden><span class="menu__en">OTHER STORIES</span><small class="menu__ko">다른 이야기 고르기</small></button>
+            <div class="menu__row">
+              <button class="menu__item" id="btnOption" data-act="option"><span class="menu__en">OPTIONS</span><small class="menu__ko">옵션</small></button>
+              <button class="menu__item" id="btnHelp" data-act="help"><span class="menu__en">CONTROLS</span><small class="menu__ko">조작법</small></button>
+              <button class="menu__item" id="btnCredit" data-act="credit"><span class="menu__en">CREDITS</span><small class="menu__ko">제작</small></button>
+            </div>
           </nav>
+          <div class="title__hint" id="titleHint">PRESS START</div>
+          <div class="title__load" id="titleLoad"><i id="titleBar"></i></div>
         </div>
 
         <!-- 인물 고르기 — START 를 누르면 여기부터. 칸은 js/title.js 가 js/cast.js 의 표로 채웁니다 -->
@@ -400,6 +388,8 @@
 <script src="js/clock.js"></script>
 <script src="js/mini.js"></script>
 <script src="js/quest.js"></script>
+<script src="js/minimap.js"></script>
+<script src="js/joel.js"></script>
 <script src="js/title.js"></script>
 <script src="main.js"></script>
 

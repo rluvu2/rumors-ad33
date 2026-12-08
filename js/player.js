@@ -158,6 +158,27 @@
      둘 다 run 으로 달립니다 (조이스틱은 끝까지 밀면 run 이 켜집니다)
 
      blockers 는 이 장소에 나와 있는 사람들입니다. firm 인 사람만 막고, 나머지는 비켜 줍니다 */
+  /* 모서리 미끄러짐 — 두 칸 너비 골목(골목 → 성문 길목처럼)으로 꺾어 들 때
+     몸이 건물 모서리에 3~4픽셀만 걸려도 제자리걸음을 했습니다. 가려는 쪽이 막혔는데
+     옆으로 CORNER 픽셀 안에 트인 자리가 있으면, 그쪽으로 한 걸음만큼 비켜 줍니다.
+     (sx, sy) — 가려던 방향(한 축). 비켜 줬으면 true */
+  const CORNER = 10;
+  function cornerSlide(world, p, sx, sy, spd, firm) {
+    const solidRect = NS.World.solidRect;
+    for (let k = 1; k <= CORNER; k++) {
+      for (const s of [-1, 1]) {
+        const ox = sy ? s * k : 0, oy = sx ? s * k : 0;
+        if (solidRect(world, p.x + ox + sx, p.y + oy + sy, p.w, p.h)) continue;   // 비켜서도 막힌다
+        const step = Math.min(spd, k);
+        const nx = p.x + (sy ? s * step : 0), ny = p.y + (sx ? s * step : 0);
+        if (solidRect(world, nx, ny, p.w, p.h) || hitsEntity(nx, ny, p.w, p.h, p, firm)) return false;
+        p.x = nx; p.y = ny;
+        return true;
+      }
+    }
+    return false;
+  }
+
   function updatePlayer(world, p, dt, input, blockers) {
     let vx = 0, vy = 0;
     const stick = (input.ax || input.ay);
@@ -183,8 +204,14 @@
     if (Math.abs(vx) >= Math.abs(vy)) p.dir = vx < 0 ? 'left' : 'right';
     else p.dir = vy < 0 ? 'up' : 'down';
 
-    const a = moveEntity(world, p, vx * spd, 0, firm, true);
-    const b = moveEntity(world, p, 0, vy * spd, firm, true);
+    const x0 = p.x, y0 = p.y;
+    let a = moveEntity(world, p, vx * spd, 0, firm, true);
+    let b = moveEntity(world, p, 0, vy * spd, firm, true);
+    // 거의 한 방향으로만 걷다 벽 모서리에 몇 픽셀 걸렸으면 옆으로 살짝 비켜 준다 (cornerSlide)
+    if (Math.abs(vy) > Math.abs(vx) * 2.5 && Math.abs(p.y - y0) < 0.01)
+      b = cornerSlide(world, p, 0, Math.sign(vy), spd, firm) || b;
+    else if (Math.abs(vx) > Math.abs(vy) * 2.5 && Math.abs(p.x - x0) < 0.01)
+      a = cornerSlide(world, p, Math.sign(vx), 0, spd, firm) || a;
     makeWay(world, p, vx, vy, soft, dt);
     p.animT += dt * (input.run ? 11 : 7);
     p.frame = Math.floor(p.animT) % 4;
