@@ -65,3 +65,11 @@ build/
 # ── Claude Code — 내 컴퓨터에만 두는 설정 ──
 # (함께 쓰는 .claude/settings.json 은 올립니다)
 .claude/settings.local.json
+.claude/skills/
+
+# ── Game-Anything(ga) 스킬을 설치하며 생긴 것 ──
+# 게임은 빌드 도구 없이 index.html 로 바로 돕니다. 아래 package.json 은
+# ga 가 «ga-workspace» 라는 이름만 적어 둔 빈 껍데기라 올리지 않습니다.
+# 나중에 진짜 빌드 도구를 붙이면 이 줄을 지우세요.
+/package.json
+.ga-tmp/
