@@ -33,6 +33,7 @@
     const y = d.at[1] * TILE + TILE - h - 6;
     return {
       key: mapKey + ':' + d.id, id: d.id, map: mapKey, name: d.name, lines: d.lines,
+      name0: d.name,                           // 처음 이름 — 새 회차를 열 때 이 이름으로 되돌립니다 (main.js 의 resetStory)
       rumors: d.rumors || [],
       only: d.only || null, off: false,        // only:"day"|"night" — 낮에만·밤에만 나오는 사람
       who: d.who || null,                      // who:"joel" — 그 사람의 회차에만 나오는 사람
@@ -45,6 +46,7 @@
       reveals: d.reveals || null,              // 이 사람을 만나면 저 사람의 이름이 드러난다 (병사 → 빌라도)
       crowd: !!d.crowd,                        // 박자에 맞춰 «호산나» 를 외치는 무리
       firm: !!d.firm,                          // firm:true — 비켜 주지 않고 벽처럼 막는 사람 (창 든 열)
+      with: d.with || null,                    // with:"donkeyj" — 함께 서는 짐승 (행렬의 나귀 — main.js 의 glance)
       days: d.days || null,                    // days:[5,6] — 그 일차에만 나오는 사람 (아삽의 여러 날)
       story: d.story || null,                  // story:{ asaph:{ 5:{ say, lines } } } — 회차·일차마다 다른 대사
       after: d.after || null,                  // after:'cleansed' — 그 일이 벌어진 뒤에야 나오는 사람

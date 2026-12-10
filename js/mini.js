@@ -274,11 +274,19 @@
     el.res.classList.toggle('is-on', res || end);
     el.ask.classList.toggle('is-off', res || end);
     el.go.classList.toggle('is-off', !res && !end);
-    el.go.textContent = end ? 'SPACE — 좌판으로 돌아간다'
-                            : (round >= ROUNDS ? 'SPACE — 오늘 몫을 셈한다' : 'SPACE — 다음 마리');
+    // 앞의 «SPACE — » 는 손가락 기기에서 숨깁니다 (style.css 의 .k)
+    el.go.textContent = '';
+    const k = document.createElement('span');
+    k.className = 'k'; k.textContent = 'SPACE — ';
+    el.go.append(k, end ? '좌판으로 돌아간다' : (round >= ROUNDS ? '오늘 몫을 셈한다' : '다음 마리'));
+    /* 셈은 고르기 전에 보여 줍니다 — 흠 있는 것을 사들이면 크게 잃고, 물리면 덜 잃습니다.
+       예전에는 첫 손해를 보고 나서야 값이 고르지 않다는 것을 알았습니다 */
+    const pay = `사들인다 +${PAY.cleanBuy} (흠이면 ${PAY.flawBuy}) · 물린다 +${PAY.flawPass} (흠 없으면 ${PAY.cleanPass})`;
+    const coarse = matchMedia('(pointer:coarse)').matches;
     el.hint.textContent = res || end ? ''
-      : (looks > 0 ? 'WASD·방향키로 부위를 옮기고 SPACE 로 살펴봅니다 (두 번뿐) · 1 사들인다 · 2 물린다'
-                   : '더 볼 수 없습니다 · 1 사들인다 · 2 물린다');
+      : (looks > 0 ? (coarse ? `부위를 눌러 살펴봅니다 (두 번뿐) · ${pay}`
+                             : `WASD·방향키로 부위를 옮기고 SPACE 로 살펴봅니다 (두 번뿐) · 1 ${pay.replace(' · 물린다', ' · 2 물린다')}`)
+                   : `더 볼 수 없습니다 · ${coarse ? '' : '1 '}${coarse ? pay : pay.replace(' · 물린다', ' · 2 물린다')} — 확신이 서지 않으면 물리는 편이 덜 잃는다`);
   }
 
   /* ══════════════════════════════════════════

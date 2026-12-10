@@ -29,6 +29,7 @@
   let el = {};
   const items = [];               // 차림표 항목들
   let sel = 0;
+  let charAt = 0;                 // 인물 고르기 쪽을 연 때 (performance.now) — 막 열린 쪽은 잠깐 버팁니다
 
   /* 음악은 «켜짐» 이 기본입니다. 여기서 보는 것은 설정이지 실제로 소리가 나고 있는지가 아닙니다 —
      브라우저가 첫 자동 재생을 막을 수 있어서, 그때는 화면을 한 번 건드리면 되살아납니다 */
@@ -67,12 +68,20 @@
     items.forEach((b, i) => {
       b.addEventListener('click', () => { sel = i; paintSel(); activate(b.dataset.act); });
       b.addEventListener('pointerenter', () => { sel = i; paintSel(); });
+      b.addEventListener('focus', () => { sel = i; paintSel(); });   // Tab 으로 옮겨 간 자리가 곧 고른 자리
     });
     for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => page('main'));
 
     addEventListener('keydown', e => {
       if (!open) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;   // Ctrl+S 따위를 차림표 열쇠로 읽지 않도록
       const k = e.code;
+      const ok = k === 'Enter' || k === 'Space';
+      // 누르고 있던 SPACE · Enter 가 되풀이되어 인물 고르기를 건너뛰고 이야기를 열어 버리지 않게
+      if (ok && e.repeat) { e.preventDefault(); return; }
+      // 손으로 옮겨 간 단추 · 칸(🔊 · 옵션의 칸 · 되돌아가기)은 제 할 일을 그대로 하게 둡니다
+      if (ok && e.target && e.target.closest &&
+          e.target.closest('input, select, textarea, a, summary, button:not(.menu__item)')) return;
       if (cur === 'char') {                       // 인물 고르기 — 좌우로 옮기고 Enter 로 시작
         if (k === 'ArrowRight' || k === 'KeyD' || k === 'ArrowDown' || k === 'KeyS') { e.preventDefault(); moveCast(1); }
         else if (k === 'ArrowLeft' || k === 'KeyA' || k === 'ArrowUp' || k === 'KeyW') { e.preventDefault(); moveCast(-1); }
@@ -118,15 +127,19 @@
 
     /* 브라우저는 사용자가 한 번 건드려야 소리를 내준다.
        아래 arm() 으로 미리 한 번 걸어 두지만 막힐 수 있으므로, 첫 손길에 다시 살린다 */
+    /* 휴대폰 브라우저는 pointerdown 을 «사용자가 허락한 손짓» 으로 쳐 주지 않습니다 —
+       손을 뗄 때(pointerup · touchend · click)에야 소리를 내주므로 그 자리들에서도 되살리고,
+       곡이 실제로 흐르기 시작할 때까지(또는 소리를 꺼 둘 때까지) 귀를 열어 둡니다.
+       resume() 은 곡이 이미 흐르거나 우는 중이면 아무것도 하지 않으므로 여러 번 불러도 됩니다 */
+    const TOUCH = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
     const firstTouch = () => {
       arm();
       NS.Audio.resume();
       paintSound();
-      removeEventListener('pointerdown', firstTouch);
-      removeEventListener('keydown', firstTouch);
+      if (NS.Audio.isOn() || !soundOn())
+        for (const ev of TOUCH) removeEventListener(ev, firstTouch);
     };
-    addEventListener('pointerdown', firstTouch);
-    addEventListener('keydown', firstTouch);
+    for (const ev of TOUCH) addEventListener(ev, firstTouch);
 
     /* 옵션 조작 */
     bindRange('optBgm', 'optBgmV', 'bgm');
@@ -135,7 +148,9 @@
     bindCheck('optSpec', 'spec');
     bindCheck('optVideo', 'video');
     rd('btnReset').addEventListener('click', () => {
-      Object.assign(opt, DEFAULTS);
+      // 소리 · 표시만 처음으로 — 고른 주인공의 그림은 그대로 둡니다
+      // (게임 도중 멈춤 화면에서 RESET 을 누르면 상인이 아이 그림으로 바뀌어 버렸습니다)
+      Object.assign(opt, DEFAULTS, { hero: opt.hero });
       save(); paintOptions(); apply();
     });
 
@@ -186,7 +201,10 @@
           + '건너뛰어도 괜찮다. 다른 이야기도 그 자체로 읽힌다.' }
   ];
   const PRO_KEY = 'jr.prolog';
-  const PRO_T = 6.5;                 // 한 장이 머무는 초 — 두세 줄을 천천히 읽을 만큼
+  const PRO_T = 6.5;                 // 한 장이 머무는 가장 짧은 초 — 두세 줄을 천천히 읽을 만큼
+  const PRO_PER = 0.16;              // 글자(한글 음절)마다 더 머무는 초 — 석 줄짜리 장은 10초 남짓
+  /* 움직임을 줄여 달라고 해 둔 사람(OS 의 «동작 줄이기»)에게는 저절로 넘기지 않습니다 — 손으로만 */
+  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
   let proAt = 0, proTimer = 0;
   function prologSeen() {
     try { return localStorage.getItem(PRO_KEY) === '1'; } catch (e) { return true; }
@@ -200,20 +218,28 @@
     el.pro.hidden = !on;
     el.tag.hidden = on;
     el.root.classList.toggle('has-pro', on);
-    clearInterval(proTimer);
+    clearTimeout(proTimer);
     if (!on) return;
     proAt = 0;
     paintProlog();
     proTick();
   }
-  /* 저절로 넘기는 시계 — 다른 쪽을 보는 동안은 넘기지 않고, 마지막 장(«처음이라면»)에서 멈춘다 */
+  /* 저절로 넘기는 시계 — 다른 쪽을 보는 동안은 넘기지 않고, 마지막 장(«처음이라면»)에서 멈춘다.
+     글이 긴 장일수록 오래 머뭅니다 (PRO_T 이상, 음절마다 PRO_PER) */
+  const proDwell = () => {
+    const p = PROLOGUE[proAt];
+    const n = p ? (p.text.match(/[가-힣]/g) || []).length : 0;
+    return Math.max(PRO_T, n * PRO_PER) * 1000;
+  };
   function proTick() {
-    clearInterval(proTimer);
-    proTimer = setInterval(() => {
-      if (!open || cur !== 'main') return;
-      if (proAt < PROLOGUE.length - 1) turnProlog(1);
-      else clearInterval(proTimer);
-    }, PRO_T * 1000);
+    clearTimeout(proTimer);
+    if (REDUCED.matches || proAt >= PROLOGUE.length - 1) return;
+    const next = () => {
+      if (!open || cur !== 'main') { proTimer = setTimeout(next, 1000); return; }   // 다른 쪽을 보는 동안은 기다린다
+      turnProlog(1);
+      proTick();
+    };
+    proTimer = setTimeout(next, proDwell());
   }
   function paintProlog() {
     const p = PROLOGUE[proAt];
@@ -229,13 +255,14 @@
     // 글이 바뀔 때마다 살짝 떠오르게 — 같은 칸을 다시 그려 애니메이션을 처음부터
     el.pro.classList.remove('is-in'); void el.pro.offsetWidth; el.pro.classList.add('is-in');
   }
-  /* byHand — 사람이 넘겼으면 저절로 넘어가는 시계를 처음부터 다시 잰다 (읽던 장이 바로 넘어가지 않게) */
+  /* byHand — 사람이 넘겼으면 그때부터는 그 사람의 손에 맡깁니다 (저절로 넘기는 시계를 멈춘다).
+     되짚어 읽던 장이 시계에 밀려 넘어가 버리지 않게 */
   function turnProlog(d, byHand) {
+    if (byHand) clearTimeout(proTimer);
     const n = Math.max(0, Math.min(PROLOGUE.length - 1, proAt + d));
     if (n === proAt) return;
     proAt = n;
     paintProlog();
-    if (byHand) proTick();
   }
   function endProlog() {
     try { localStorage.setItem(PRO_KEY, '1'); } catch (e) { /* 못 적으면 다음에 한 번 더 볼 뿐 */ }
@@ -336,7 +363,8 @@
     if (c.tutorial) return joelDone() ? { t: '✓ 마침', done: true } : { t: '처음이라면' };
     const Q = NS.Quest, at = (Q && Q.savedDay) ? Q.savedDay(c.id) : null;
     if (at && at.done) return { t: '✓ 마침', done: true };
-    if (at) return { t: `이어서 · ${at.day}일차` };
+    // 끝까지 갔다가 처음부터 다시 하는 중이면 두 가지를 다 — 다시 한다고 «마침» 이 지워지지 않게
+    if (at) return { t: at.cleared ? `✓ 마침 · 이어서 ${at.day}일차` : `이어서 · ${at.day}일차` };
     return joelDone() ? { t: '다음 이야기' } : null;
   }
   function paintBadges() {
@@ -401,6 +429,9 @@
   function castGo() {
     const c = cast()[castSel];
     if (!ready || !c || !c.ready) return;
+    // 막 열린 인물 고르기는 잠깐 버팁니다 — 이야기의 끝 카드를 닫던 손가락이 한 번 더 누르면
+    // 고르지도 않은 다음 이야기가 곧장 시작돼 버립니다
+    if (cur === 'char' && performance.now() - charAt < 600) return;
     if (c.sprite) { opt.hero = c.sprite; save(); apply(); }
     try { localStorage.setItem(LAST_KEY, c.id); } catch (e) { /* 못 적으면 다음에도 처음처럼 */ }
     endProlog();                                   // 한 번 시작했으면 프롤로그는 다시 뜨지 않는다
@@ -451,7 +482,7 @@
   function page(name) {
     cur = name;
     for (const k in el.pages) el.pages[k].classList.toggle('is-on', k === name);
-    if (name === 'char') { refreshSubs(); paintCast(); }
+    if (name === 'char') { charAt = performance.now(); refreshSubs(); paintCast(); }
   }
 
   const paintSel = () => items.forEach((b, i) => b.classList.toggle('is-sel', i === sel));
@@ -499,10 +530,17 @@
   /* ══════════════════════════════════════════
      열고 닫기
      ══════════════════════════════════════════ */
+  /* 시작 화면 · 멈춤이 떠 있는 동안은 그 밑의 게임 칸(캔버스 · 단추 줄)을 손이 닿지 않게 둡니다 —
+     Tab 이 보이지 않는 단추 사이를 헤매지 않게. 시작 화면 자체는 .well 안에 있으므로 .well 은 건드리지 않습니다 */
+  function inertGame(on) {
+    for (const n of document.querySelectorAll('#screen, .hud')) n.inert = on;
+  }
+
   function show(m) {
     mode = m || 'title';
     castTouched = false;
     open = true;
+    inertGame(true);
     el.root.classList.remove('is-off');
     /* 멈춤은 시작 화면과 같은 차림이라 «처음으로 돌아갔나» 하고 놀란다 — 영상을 어둡게 누르고 금빛 한 줄로 */
     el.root.classList.toggle('is-pause', mode === 'pause');
@@ -523,6 +561,7 @@
 
   function hide() {
     open = false;
+    inertGame(false);
     el.root.classList.add('is-off');
     video(false);
   }

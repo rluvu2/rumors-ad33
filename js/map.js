@@ -212,7 +212,7 @@
             "동쪽으로 가면 빵 굽는 냄새가 나!",
           ] },
         /* 밤에만 — 아이가 들어간 자리에 순찰이 선다 (소문 r04 «밤 순찰이 두 배») */
-        { id:"patrol", name:"야경 순찰", char:"g22_legionary", at:[20, 12], mode:"patrol", dir:"down", speed:30, path:[[20, 12], [20, 19], [12, 19], [12, 12]], rumors:["r04", "r11"], only:"night",
+        { id:"patrol", name:"야경 순찰", char:"g22_legionary", at:[18, 12], mode:"patrol", dir:"down", speed:30, path:[[18, 12], [18, 19], [14, 19], [14, 12]], rumors:["r04", "r11"], only:"night",
           lines:[
             "등 없이 다니지 마라. 밤에는 다 수상하다.",
             "명절엔 늘 이렇다. 우리도 자고 싶다.",
@@ -222,7 +222,7 @@
             "유월절이 코앞이라 사람이 몰리는군.",
             "옥상까지 손님을 받는 집이 있다네.",
           ] },
-        { id:"carrier", name:"짐꾼", char:"g01_laborer", at:[15, 8], mode:"patrol", dir:"down", speed:30, path:[[15, 8], [15, 20], [23, 20], [23, 13]], rumors:["r01"],
+        { id:"carrier", name:"짐꾼", char:"g01_laborer", at:[15, 8], mode:"patrol", dir:"down", speed:30, path:[[15, 8], [15, 20], [23, 20], [23, 18]], rumors:["r01"],
           lines:[
             "비켜 주시오, 무거워서.",
           ] },
@@ -338,12 +338,15 @@
 
         /* ⑥ 그 사람 — 대사 없음. 지나가며 본다, 1.5초.
            줌인도 음악 정지도 없습니다 (기획안 «입성 컷 과장 연출 금지»).
-           이름표는 끝까지 «나귀 탄 사람» 입니다 — 요엘은 이름을 모릅니다 */
-        { id:"jesus", name:"나귀 탄 사람", char:"b01_jesus", at:[6, 8], mode:"patrol", dir:"right", speed:15,
-          path:[[6, 8], [28, 8]], who:["joel", "asaph"], days:[4], only:"day", firm:true,
+           이름표는 끝까지 «나귀 탄 사람» 입니다 — 요엘은 이름을 모릅니다.
+           행렬은 7 · 8줄로 지나갑니다 — 9줄에는 좌판 소품(바구니 · 밀 자루 · 등잔대 · 환전 탁자 · 짐수레)이
+           늘어서 있어서, 예전처럼 나귀를 9줄에 세우면 첫 바구니에 막혀 제자리에 선 채
+           나귀 탄 사람 혼자 대로를 걸어갔습니다 */
+        { id:"jesus", name:"나귀 탄 사람", char:"b01_jesus", at:[6, 7], mode:"patrol", dir:"right", speed:15,
+          path:[[6, 7], [28, 7]], who:["joel", "asaph"], days:[4], only:"day", firm:true, with:"donkeyj",
           lines:["…"] },
-        { id:"donkeyj", name:"나귀", sprite:"x15_donkey", at:[5, 9], mode:"patrol", dir:"right", speed:15,
-          path:[[5, 9], [27, 9]], who:["joel", "asaph"], days:[4], only:"day", firm:true,
+        { id:"donkeyj", name:"나귀", sprite:"x15_donkey", at:[5, 8], mode:"patrol", dir:"right", speed:15,
+          path:[[5, 8], [27, 8]], who:["joel", "asaph"], days:[4], only:"day", firm:true,
           lines:["히힝—"] },
 
         /* ── 대로에 모인 사람들 — 앞줄에 늘어서서 박자에 맞춰 «호산나» 를 외칩니다.
@@ -527,7 +530,7 @@
         /* ══ 아삽의 5일차 — 성전 뜰이 뒤집힌 날 (막 11:15–17) ══
              예수의 말은 개역개정 그대로만 씁니다. 장면이 끝나면(sets:'cleansed') 자리를 뜹니다 */
         { id:"jesus5", name:"나사렛 예수", char:"b01_jesus", at:[15, 15], mode:"idle", dir:"down", speed:0,
-          who:"asaph", days:[5], goneAfter:"cleansed", firm:true,
+          who:"asaph", days:[5], after:"stall", goneAfter:"cleansed", firm:true,   // 좌판을 연 뒤에 들어옵니다 (js/quest.js 의 mark)
           story:{ asaph:{ 5:{ say:[
             { w:"—",           t:"갈릴리 말씨의 사람이 환전 탁자 앞에 선다." },
             { w:"—",           t:"탁자가 뒤집힌다. 은전이 돌바닥에 쏟아져 구른다." },
@@ -588,20 +591,23 @@
             { w:"—",           t:"은전이 손바닥으로 돌아온다. 어제 일은 한마디도 없다. 나를 알아보기는 했을까." },
           ], lines:["…대답을 들었으니 됐소."] } } },
           lines:["…"] },
-        { id:"listen1", name:"듣는 사람", char:"g29_pilgrim_father", at:[20, 9], mode:"idle", dir:"right", speed:0,
+        { id:"listen1", name:"듣는 사람", char:"g29_pilgrim_father", at:[21, 10], mode:"idle", dir:"right", speed:0,
           who:"asaph", days:[6], lines:["쉿, 들어 봅시다."] },
         { id:"listen2", name:"듣는 사람", char:"g30_pilgrim_mother", at:[23, 11], mode:"idle", dir:"up", speed:0,
           who:"asaph", days:[6], lines:["저분 말씀은 끝이 없어요."] },
 
-        { id:"guard2", name:"성전 경비", char:"g20_levite", at:[8, 9], mode:"patrol", dir:"down", speed:24, path:[[8, 9], [19, 9], [19, 15], [8, 15]], rumors:["r17", "r15", "r06"],
+        { id:"guard2", name:"성전 경비", char:"g20_levite", at:[8, 9], mode:"patrol", dir:"down", speed:24, path:[[8, 9], [19, 9], [19, 14], [8, 14]], rumors:["r17", "r15", "r06"],
           lines:[
             "안뜰은 이쪽이 아닙니다.",
           ] },
       ],
 
+      /* 계단 네 줄(13~16) 어느 줄로 올라가도 시장으로 — 가장자리 줄만 막혀 있었습니다 */
       portals: [
+        { c:13, r:0, to:"market", at:[17, 20], dir:"up" },
         { c:14, r:0, to:"market", at:[17, 20], dir:"up" },
         { c:15, r:0, to:"market", at:[18, 20], dir:"up" },
+        { c:16, r:0, to:"market", at:[18, 20], dir:"up" },
       ]
     },
 
@@ -712,12 +718,12 @@
           ],
           lines:["뛰지 말라니까."] },
 
-        /* ① 아사프 — 돌아오는 길 첫 사람. 귀찮아한다 (본편 1번 이야기의 주인공) */
-        { id:"asaph", name:"짐승 파는 사람", real:"아사프", char:"p1_asaph", at:[22, 13], mode:"idle", dir:"left", speed:20,
+        /* ① 아삽 — 돌아오는 길 첫 사람. 귀찮아한다 (본편 1번 이야기의 주인공 · 그의 회차에서도 같은 이름) */
+        { id:"asaph", name:"짐승 파는 사람", real:"아삽", char:"p1_asaph", at:[22, 13], mode:"idle", dir:"left", speed:20,
           who:"joel", meet:1, needs:"branch",
           say:[
             { w:"요엘",   t:"아저씨, 이거 하나 드려요?" },
-            { w:"아사프", t:"얘, 비켜라. 짐승이 놀란다." },
+            { w:"아삽",   t:"얘, 비켜라. 짐승이 놀란다." },
             { w:"요엘",   t:"…네." },
           ],
           lines:["비켜라. 짐승이 놀란다."] },
@@ -744,12 +750,12 @@
             { w:"몰이꾼", t:"그게… 오늘은 어려울 겁니다. 성 밖에서 무리가 몰려와요. 다들 가지를 꺾어 들고." },
           ], lines:["성 밖에서 무리가 몰려와요. 다들 가지를 꺾어 들고."] } } },
           lines:["양은 제가 몰지요."] },
-        { id:"dsheep1", name:"어린양", sprite:"x16_sheep", at:[23, 14], mode:"wander", dir:"down", radius:1, speed:14,
+        { id:"dsheep1", name:"어린양", sprite:"x16_sheep", at:[24, 14], mode:"wander", dir:"down", radius:1, speed:14,
           who:"asaph", days:[4], lines:["매에—"] },
         { id:"dsheep2", name:"어린양", sprite:"x16_sheep", at:[24, 13], mode:"wander", dir:"down", radius:1, speed:12,
           who:"asaph", days:[4], lines:["매에—"] },
         { id:"joelkid", name:"가지 든 아이", char:"p0_joel", at:[18, 13], mode:"idle", dir:"right", speed:30,
-          who:"asaph", days:[4], goneAfter:"kidran",
+          who:"asaph", days:[4], after:"drove", goneAfter:"kidran",   // 짐승을 넘겨받은 뒤에 길을 막습니다
           story:{ asaph:{ 4:{ say:[
             { w:"아이", t:"아저씨, 가지 하나 드릴까요?" },
             { w:"아삽", t:"얘, 비켜라. 짐승이 놀란다." },
@@ -763,7 +769,7 @@
             "해 지기 전에 돌아오시오.",
             "밤에는 문을 닫습니다.",
           ] },
-        { id:"legion", name:"로마 군단병", char:"g22_legionary", at:[10, 11], mode:"patrol", dir:"down", speed:28, path:[[10, 11], [20, 11], [20, 16], [10, 16]], rumors:["r11"],
+        { id:"legion", name:"로마 군단병", char:"g22_legionary", at:[11, 11], mode:"patrol", dir:"down", speed:28, path:[[11, 11], [20, 11], [20, 16], [11, 16]], rumors:["r11"],
           lines:[
             "통행증은 있소?",
           ] },
@@ -784,6 +790,7 @@
       portals: [
         { c:13, r:21, to:"lower", at:[14, 3], dir:"down" },
         { c:14, r:21, to:"lower", at:[15, 3], dir:"down" },
+        { c:15, r:21, to:"lower", at:[15, 3], dir:"down" },   // 성벽 틈(13~15) 오른쪽 줄도
         /* 문루 아래 돌계단 — 걸어 들어가면 문 밖(올리브 뜰)입니다.
            다른 길목은 다 걸어서 넘어가는데 여기만 SPACE 를 눌러야 해서, 처음 하는 사람이
            문루 앞에서 위로만 밀다 멈춰 서곤 했습니다. 문루 앞 SPACE 도 그대로 됩니다.

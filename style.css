@@ -5,7 +5,7 @@
 :root{
   --desk:#22282A; --case:#4A5750; --case-hi:#5D6B63; --case-lo:#37413B;
   --edge:#2C352F; --plate:#DCD6C6; --plate-ink:#28302B; --screen:#12100E;
-  --data:#8ECDAE; --data-dim:#5A7768; --led:#E7573F;
+  --data:#8ECDAE; --data-dim:#86A494; --led:#E7573F;
   --sans:'IBM Plex Sans KR', system-ui, sans-serif;
   --mono:'IBM Plex Mono', ui-monospace, monospace;
   /* 시작 화면 차림표용 도트 글꼴. 한글은 없으므로 영문 항목에만 씁니다 */
@@ -66,6 +66,9 @@ body.play{padding:0;display:grid;place-items:center;background:#0B0F0C;
    비율이 고정이 아니고, CSS 로는 셈할 수 없습니다. 여기서는 감싸는 칸이 그 크기에 딱 붙게만 둡니다 */
 .play .stage{width:max-content;}
 .play canvas{width:auto;height:auto;aspect-ratio:auto;}
+/* 흠 검사의 짐승 그림도 캔버스라 위 규칙에 크기를 빼앗깁니다 — 이름으로 다시 돌려줍니다
+   (휴대폰에서 그림이 커져 «사들인다 · 물린다» 단추가 판 밖으로 밀려났습니다) */
+.play .mini__pic{width:192px;height:192px;}
 
 /* ── 큰 화면에서는 UI 도 함께 커집니다 ──
    글씨 하나하나에 배율을 바르는 대신, 화면 칸(.well)을 통째로 zoom 합니다.
@@ -221,7 +224,7 @@ body.play{padding:0;display:grid;place-items:center;background:#0B0F0C;
                   font-family:var(--mono);font-size:9.5px;color:#5F6B62;}
 .quest li.is-now{color:#E9E2CE;background:#1B2419;box-shadow:inset 2px 0 0 var(--gold);}
 .quest li.is-now::before{content:"▸";color:var(--gold);}
-.quest li.is-done{color:#6E7A70;text-decoration:line-through;text-decoration-color:#4A554C;}
+.quest li.is-done{color:#8C978E;text-decoration:line-through;text-decoration-color:#4A554C;}
 .quest li.is-done::before{content:"✓";color:#8ECDAE;}
 .quest__none{color:#7F8B82 !important;padding-left:7px !important;}
 .quest__none::before{content:"" !important;}
@@ -269,11 +272,13 @@ body.play{padding:0;display:grid;place-items:center;background:#0B0F0C;
 }
 
 /* «✓ 끝냈다» — 할 일 하나를 끝내면 띠가 잠깐 이렇게 바뀝니다 (js/quest.js 의 cheer).
-   화면을 덮지 않으므로 성 안은 그대로 돌고, 혼잣말은 화면 아래 쪽지로 뜹니다 */
+   화면을 덮지 않으므로 성 안은 그대로 돌고, 주인공의 혼잣말은 그 밑 줄(.goal__how)에 읽을 만큼 머뭅니다 */
 .goal.is-cheer{border-left-color:var(--data);background:rgba(16,30,22,.9);}
 .goal.is-cheer .goal__no{color:var(--data);}
 .goal.is-cheer .goal__t{color:#CFE9DA;text-decoration:line-through;text-decoration-color:rgba(142,205,174,.7);
                         text-decoration-thickness:1px;}
+.goal.is-cheer .goal__how{margin-top:5px;padding-top:4px;border-top:1px dashed rgba(142,205,174,.25);
+                          font-size:11px;color:#DCE6DE;white-space:pre-line;}
 .goal.is-done{animation:goalDone .55s cubic-bezier(.2,.9,.3,1.3);}
 @keyframes goalDone{
   0%   {transform:scale(.97);box-shadow:0 0 0 2px rgba(142,205,174,.7), 0 0 22px rgba(142,205,174,.38);}
@@ -317,13 +322,26 @@ body.is-talk .toast{display:none;}
 body.is-talk .coach{display:none;}
 
 /* 한글은 낱말 가운데서 줄을 바꾸지 않는다 («이어집니/다» 처럼 끊기면 읽다가 걸린다) */
-.goal,.qcard,.mmap,.toast,.coach,.brief,.cast__now,.book{word-break:keep-all;overflow-wrap:break-word;}
+/* 한글은 낱말 가운데서 끊지 않습니다 — 대사창 · 작은 판 · 시작 화면의 각 쪽 · 인물 칸 이름까지
+   (과부의 두 렙돈 대목처럼 한 줄 한 줄이 무거운 대사가 «생활비 전 / 부» 로 끊기지 않게) */
+.goal,.qcard,.mmap,.toast,.coach,.brief,.cast__now,.cast__nm,.book,.talk,.mini,.title__page{word-break:keep-all;overflow-wrap:break-word;}
 
 /* 밑에 내가 서 있거나 찾아갈 ▼ 가 깔리면 «할 일» 띠·작은 지도·쪽지가 옅어진다 (main.js 의 hudDodge).
    쪽지는 화면 아래 가운데라 옥상 계단 같은 «아래쪽 길목» 의 ▼ 를 덮기 쉽습니다 */
 .goal,.mmap,.toast{transition:opacity .2s ease;}
-.goal.is-under,.mmap.is-under{opacity:.26;}
+.mmap.is-under{opacity:.26;}
+/* «할 일» 띠는 반쯤만 — 밑이 비쳐 보이되 글은 읽혀야 합니다(엿새째 아침 첫 띠가 통째로 지워졌습니다) */
+.goal.is-under{opacity:.55;}
+.goal.is-under .goal__t,.goal.is-under .goal__how,.goal.is-under .goal__way{text-shadow:0 1px 2px #000,0 0 3px #000;}
 .toast.is-under{opacity:.3;}
+
+/* 요엘의 박자 판(캔버스 아래 가운데, 캔버스 80px 높이)이 떠 있는 동안은 길잡이와 쪽지가 그 위로 비켜 앉습니다.
+   --px 는 캔버스 1px 이 화면 칸 안에서 몇 px 인가 (main.js 의 fitView) */
+body.is-beat .coach{bottom:calc(9px + 84px * var(--px, 1));}
+body.is-beat .toast{bottom:calc(9px + 84px * var(--px, 1) + 40px);}
+
+/* 단추 앞의 «SPACE — » — 손가락 기기에는 SPACE 가 없으므로 숨기고 할 일만 남깁니다 («잠든다» · «계속») */
+@media (pointer:coarse){ .k{display:none;} }
 
 /* 밤에는 «할 일» 띠도 푸른 등불 빛으로 */
 .goal.is-night{border-left-color:#8FB0EE;background:rgba(9,13,26,.86);}
@@ -377,6 +395,9 @@ body.is-talk .coach{display:none;}
       background:rgba(10,14,11,.84);border:1px solid #3E4A42;border-radius:3px;
       padding:6px 7px 7px;}
 .mmap.is-on{display:block;}
+/* 대사가 열려 있는 동안은 작은 지도를 접어 둡니다 — 휴대폰에서는 지도가 대사 줄 끝을 덮어
+   마가복음 그대로 옮긴 말씀까지 끝이 잘려 보였습니다 (body.is-talk 는 js/dialogue.js 가 겁니다) */
+body.is-talk .mmap{visibility:hidden;}
 .mmap__top{display:flex;align-items:baseline;gap:6px;margin-bottom:5px;}
 .mmap__where{font-size:10px;font-weight:600;line-height:1.2;color:var(--parch);}
 .mmap__key{margin-left:auto;flex:none;font-family:var(--mono);font-size:9.5px;color:var(--data-dim);
@@ -389,7 +410,7 @@ body.is-talk .coach{display:none;}
 .mmap__act{margin-top:3px;font-size:9.5px;line-height:1.4;color:#93A197;}
 .mmap__go:empty,.mmap__act:empty{display:none;}
 .mmap__leg{display:flex;flex-wrap:wrap;gap:3px 7px;margin-top:6px;
-           font-family:var(--mono);font-size:9.5px;color:#6E7A72;}
+           font-family:var(--mono);font-size:9.5px;color:#97A39A;}
 .mmap__l{display:flex;align-items:center;gap:3px;}
 .mmap__l::before{content:'';width:5px;height:5px;border-radius:1px;}
 .mmap__l--me::before{background:#F2F5EF;}
@@ -414,7 +435,7 @@ body.is-joel #btnNotes,
 .book.is-joel .book__tab[data-tab="notes"]{display:none;}
 .met{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;}
 .met li{padding:6px 8px 7px;border-radius:3px;background:#141A17;border-left:2px solid #333D36;}
-.met li b{display:block;font-size:11px;font-weight:600;color:#6B756D;}
+.met li b{display:block;font-size:11px;font-weight:600;color:#8C978E;}
 .met li span{display:block;margin-top:3px;font-size:10.5px;line-height:1.5;color:#5F6B62;white-space:pre-line;}
 .met li.is-met{background:#171F1A;border-left-color:var(--data);}
 .met li.is-met b{color:var(--parch);}
@@ -457,9 +478,14 @@ body.is-joel #btnNotes,
 .joel__say p b{display:inline-block;min-width:44px;margin-right:7px;
                font-family:var(--mono);font-size:9.5px;color:var(--data-dim);}
 .joel__note{margin:10px 0 0;font-size:10.5px;line-height:1.6;color:#8A948B;}
-/* 여섯 칸은 안에서 굴리고, 그 아래 «호산나» 한 장은 늘 보이게 둡니다 —
-   한 장 더 넘기는 그 대목이 이 하루의 마지막 몫이라 접히면 안 됩니다 */
-.met--end{margin-top:9px;max-height:44vh;overflow-y:auto;padding-right:2px;}
+/* 여섯 칸은 안에서 굴리고, 그 아래 «호산나» 한 장과 «잠든다» 단추는 늘 보이게 둡니다 —
+   한 장 더 넘기는 그 대목이 이 하루의 마지막 몫이라 접히면 안 됩니다.
+   카드는 세로로 쌓고(flex), 남는 높이를 목록 하나가 다 받아 그 안에서만 굴립니다.
+   (예전에는 목록 높이를 44vh 로 잡아서, 화면을 zoom 으로 키운 만큼 «호산나» 가 아래로 밀려나 숨었습니다) */
+.qcard--joel .qcard__box{display:flex;flex-direction:column;}
+.qcard--joel .qcard__box>*{flex:none;}
+.met--end{margin-top:9px;overflow-y:auto;padding-right:2px;}
+.qcard--joel .met--end{flex:1 1 auto;min-height:60px;}
 .joel__word{display:none;margin-top:9px;padding:7px 9px;border-radius:3px;
             background:rgba(183,154,87,.09);border-left:2px solid var(--gold);}
 .joel__word.is-on{display:block;}
@@ -572,10 +598,10 @@ body.is-joel #btnNotes,
 .mini__b i{display:grid;place-items:center;width:14px;height:14px;border-radius:2px;
            font-family:var(--mono);font-size:9.5px;font-style:normal;}
 .mini__b--buy{background:rgba(142,205,174,.14);border-color:#4C7A62;color:#BFE0CD;}
-.mini__b--buy i{background:#4C7A62;color:#0E1210;}
+.mini__b--buy i{background:#6FA388;color:#0E1210;}
 .mini__b--buy:hover{background:rgba(142,205,174,.24);}
 .mini__b--no{background:rgba(224,92,92,.12);border-color:#8A4A3E;color:#E7BCB2;}
-.mini__b--no i{background:#8A4A3E;color:#0E1210;}
+.mini__b--no i{background:#C8735F;color:#0E1210;}
 .mini__b--no:hover{background:rgba(224,92,92,.2);}
 
 .mini__go{display:block;width:100%;margin-top:10px;padding:8px 0;cursor:pointer;
@@ -636,9 +662,11 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
 .brief__touch b{color:#C1C9C0;}
 /* 손가락 기기 — 열쇠 대신 조이스틱 · «살펴보기» 안내를 */
 @media (pointer:coarse){ .brief__keys{display:none;} .brief__touch{display:block;} }
+/* 카드가 화면보다 길어도(휴대폰 · 아삽의 첫 브리핑) 시작 단추는 늘 보이게 — 카드 안에서 바닥에 붙습니다 */
 .brief__go{display:block;width:100%;margin-top:13px;padding:9px 0;cursor:pointer;
            font-family:var(--pixel);font-size:10.5px;letter-spacing:.04em;color:#12170F;
-           background:var(--gold);border:0;border-radius:3px;}
+           background:var(--gold);border:0;border-radius:3px;
+           position:sticky;bottom:0;box-shadow:0 -10px 12px rgba(14,19,15,.97);}
 .brief__go:hover{background:#F7D688;}
 /* 짧은 브리핑 — 처음 하는 하루(요엘). 누구 · 무엇을 · 첫 할 일 · 두 열쇠만 남깁니다.
    «내 몫 · 하루의 흐름 · 시계» 는 수첩의 «오늘 할 일» 맨 위(.about)에서 다시 봅니다 */
@@ -844,6 +872,11 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
   .title__tag{margin-bottom:10px;}
 }
 @media (prefers-reduced-motion:reduce){ .title,.title__load i{transition:none;} }
+/* 움직임을 줄여 달라고 해 둔 사람에게는 깜빡이는 «PRESS START» 와 튀어 오르는 쪽지 · 카드도 멈춰 둡니다 */
+@media (prefers-reduced-motion:reduce){
+  .title__hint{animation:none;}
+  .toast.is-on,.qcard.is-on,.qcard__box,.hud__b--shout.is-on{animation:none;}
+}
 
 /* ── 터치 조작 ── */
 
@@ -861,8 +894,9 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
    조이스틱 — 민 쪽으로 걷고, 바깥 테두리까지 밀면 달립니다.
    네모 칸(.stick) 전체가 손가락을 받으므로 가장자리를 짚어도 잡힙니다
    ══════════════════════════════════════════ */
-.stick{display:none;position:absolute;left:calc(14px + env(safe-area-inset-left));
-       bottom:calc(14px + env(safe-area-inset-bottom));
+/* 노치 여백은 따로 더하지 않습니다 — 화면 칸(.well) 자체가 main.js 의 fitView 에서 이미 그만큼 비켜 앉습니다.
+   여기서 env() 를 또 더하면 두 번 물리고, 세로 폰에서 눕혔을 때는 엉뚱한 축으로 물립니다 */
+.stick{display:none;position:absolute;left:14px;bottom:14px;
        width:132px;height:132px;touch-action:none;
        -webkit-user-select:none;user-select:none;}
 /* 세 겹 모두 칸 한복판에 못박아 둡니다 — 손잡이의 transform 은 JS 몫이라 겹치면 안 됩니다 */
@@ -1002,7 +1036,7 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
   .mini{padding:7px;}
   .mini__box{padding:9px 10px 10px;}
   .mini__stage{gap:9px;padding:7px 2px 8px;}
-  .mini__pic{width:132px;height:132px;}
+  .mini__pic,.play .mini__pic{width:132px;height:132px;}
   .mini__of b{font-size:11.5px;}
   .mini__tip{font-size:9.5px;margin-top:6px;}
   .mini__grid{gap:4px;}
@@ -1047,8 +1081,7 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
 @media (pointer:coarse){
   .stick{display:block;}
   .pad__a{display:grid;width:76px;height:76px;font-size:12.5px;
-          right:calc(14px + env(safe-area-inset-right));
-          bottom:calc(26px + env(safe-area-inset-bottom));}
+          right:14px;bottom:26px;}
   .screen__pause{display:grid;}
   .hud__b--full{display:flex;}       /* 전체 화면 단추는 손가락 기기에만 */
   .hud__b{height:34px;padding:0 11px;font-size:12px;}

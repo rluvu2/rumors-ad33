@@ -120,7 +120,9 @@
   }
 
   const phase = () => ph;
-  const isNight = () => ph !== 'day';
+  /* 하루가 끝난 뒤(over)도 밤이던 하루는 밤입니다. 해가 지지 않는 하루(요엘 · 아삽의 6일차)는
+     끝나도 낮입니다 — 예전에는 마지막 장면이 열리자마자 시계에 ☾ 가 떴습니다 */
+  const isNight = () => ph === 'night' || (ph === 'over' && LEN.night > 0);
   const isOver = () => ph === 'over';
   const day = () => dayOf(dn);
 

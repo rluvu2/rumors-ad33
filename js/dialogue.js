@@ -88,6 +88,7 @@
   const totalNow = () => Object.keys(RUMORS).filter(avail).length;
 
   const learned = [];                       // 들은 순서대로 소문 id
+  const heardAt = {};                       // 소문 id → 그 말을 들은 장소 (말해 준 사람이 서 있던 곳)
   const has = id => learned.includes(id);
 
   let el = null;                            // 화면 요소 묶음
@@ -150,8 +151,13 @@
     el.who.textContent = rid ? '새 소문 · ' + who : (isEcho ? '이미 들은 소문 · ' + who : who);
     const last = state.idx >= state.lines.length - 1;
     el.more.textContent = last ? (state.door ? 'SPACE 들어가기' : 'SPACE 닫기') : 'SPACE 계속';
-    if (rid) learn(rid);
+    if (rid) learn(rid, placeOf(state.target));
   }
+  /* 말해 준 사람이 서 있는 장소의 이름 — 수첩의 «어디서 들었나» */
+  const placeOf = npc => {
+    const M = NS.World && NS.World.MAPS;
+    return (npc && npc.map && M && M[npc.map]) ? M[npc.map].name : null;
+  };
 
   /* SPACE 한 번 = 다음 줄. 마지막 줄이면 닫고, 출입구였으면 그 문을 돌려준다 */
   function advance() {
@@ -223,9 +229,11 @@
   /* ══════════════════════════════════════════
      소문 수첩
      ══════════════════════════════════════════ */
-  function learn(id) {
+  /* at — 들은 장소. 이어서 연 회차는 저장해 둔 장소를, 모르면 그 소문이 도는 곳(from)을 적습니다 */
+  function learn(id, at) {
     if (has(id)) return;
     learned.push(id);
+    if (at) heardAt[id] = at;
     renderNotes();
   }
 
@@ -243,7 +251,7 @@
       if (i === learned.length - 1) li.className = 'is-new';
       li.textContent = r.short;
       const src = document.createElement('small');
-      src.textContent = r.from;                         // 어디서 들었나 (소문 번호는 개발용이라 적지 않는다)
+      src.textContent = heardAt[id] || r.from;          // 어디서 들었나 (소문 번호는 개발용이라 적지 않는다)
       li.appendChild(src);
       el.list.appendChild(li);
     });
@@ -262,7 +270,7 @@
   const learnAll = () => { for (const id in RUMORS) if (avail(id)) learn(id); };
 
   /* 새 회차를 열 때 — 수첩을 비웁니다 (같은 탭에서 요엘을 하고 아삽을 열 수 있으므로) */
-  function reset() { learned.length = 0; renderNotes(); }
+  function reset() { learned.length = 0; for (const k in heardAt) delete heardAt[k]; renderNotes(); }
 
   NS.Dialogue = {
     RUMORS, learned, init, open, advance, close, talkTo, lookAt, learn, learnAll, hasNews, hasStory, setMe, setCast,
@@ -270,6 +278,7 @@
     isOpen: () => state.open,
     target: () => state.target,          // 지금 말을 걸고 있는 사람 (요엘의 수첩이 봅니다)
     count: () => learned.length,
+    where: () => Object.assign({}, heardAt),   // 소문마다 들은 장소 — 여러 날짜리 회차가 함께 저장합니다
     total: () => totalNow()
   };
 })();

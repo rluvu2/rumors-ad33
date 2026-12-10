@@ -59,13 +59,16 @@
   const met = new Set();                   // 만난 사람 (SHEET 의 열쇠)
   const picked = new Map();                // 나무마다 몇 개나 꺾었나
   const murmured = new Set();              // 골목에서 이미 들은 말
-  let el = null, ending = false, endT = 0;
+  let el = null, ending = false, endT = 0;   // endT — 엔딩이 뜬 때 (performance.now)
 
   const isRun = () => on;
 
   function init(els) {
     el = els || {};
     if (el.endGo) el.endGo.addEventListener('click', closeEnd);
+    /* 다른 카드처럼 아무 데나 눌러도 닫힙니다 — 휴대폰에는 SPACE 가 없습니다.
+       목록을 손가락으로 끌어 올리는 동안은 click 이 나지 않으므로 읽다가 닫히지는 않습니다 */
+    if (el.end) el.end.addEventListener('click', closeEnd);
   }
 
   /* 게임이 열릴 때 — 요엘의 회차면 가지와 수첩을 새로 깝니다 */
@@ -372,8 +375,10 @@
   }
 
   function openEnd() {
-    if (!on || ending || !el.end) return;
-    ending = true; endT = 0;
+    if (!on || ending) return;
+    /* 개발용 창(debug.html)에는 엔딩 카드가 없습니다 — 수첩만 남기고 곧장 인물 고르기로 */
+    if (!el.end) { keep(); if (onClose) onClose(); return; }
+    ending = true; endT = performance.now();
     keep();
     paintShout();
     if (el.endSay) {
@@ -411,6 +416,9 @@
   let onClose = null;
   function closeEnd() {
     if (!ending) return;
+    /* 막 뜬 엔딩은 잠깐 버팁니다 — 여섯 번째 «호산나» 를 치던 SPACE 가 그대로 들어와
+       어머니의 말 · 수첩 여섯 칸을 읽기도 전에 닫아 버리지 않게 */
+    if (performance.now() - endT < 900) return;
     ending = false;
     if (el.end) el.end.classList.remove('is-on');
     if (onClose) onClose();

@@ -50,16 +50,19 @@
   /* 해가 뜨고 지는 순간에 한 번 — 모든 장소의 사람을 낮 몫 · 밤 몫으로 갈아 끼운다.
 
      회차도 함께 봅니다. js/map.js 에서 who:"joel" 을 단 사람은 요엘의 하루에만 섭니다 —
-     조우 사다리의 여섯(아사프·닛시·롱기누스·빌라도·베드로·그 사람)이 그렇습니다.
-     아사프의 회차에서는 아사프가 곧 주인공이므로 그 사람들이 성 안을 돌아다니면 안 됩니다.
+     조우 사다리의 여섯(아삽·닛시·롱기누스·빌라도·베드로·그 사람)이 그렇습니다.
+     아삽의 회차에서는 아삽이 곧 주인공이므로 그 사람들이 성 안을 돌아다니면 안 됩니다.
      who 는 여럿일 수 있습니다(who:["joel","asaph"] — 종려주일 행렬은 두 회차가 함께 봅니다).
 
      아삽의 여러 날 — days:[5] 는 그 일차에만, after:'cleansed' 는 그 일이 벌어진 뒤에만,
      goneAfter:'cleansed' 는 그 일이 벌어지면 자리를 뜹니다 (js/quest.js 의 sets) */
   function applyPhase() {
+    /* 말을 나누는 도중에는 사람을 갈아 끼우지 않습니다 — 해가 졌다고 하던 이야기가 끊기면
+       그 장면은 그날 다시 볼 수 없습니다(대사는 열리는 순간 «들은 것» 으로 적힙니다).
+       대사창이 닫히면 update() 가 다시 부릅니다 (flagWait) */
+    if (Dlg.isOpen()) { flagWait = true; return; }
     const night = Clock.isNight(), dn = Clock.dayNo();
     const flag = f => !!(Quest.flag && Quest.flag(f));
-    let gone = false;
     for (const id in W.worlds)
       for (const n of W.worlds[id].npcs) {
         const off = (n.who ? ![].concat(n.who).includes(castId) : false)
@@ -67,10 +70,9 @@
                  || (n.days ? !n.days.includes(dn) : false)
                  || (n.after ? !flag(n.after) : false)
                  || (n.goneAfter ? flag(n.goneAfter) : false);
-        if (off && !n.off) { n.busy = false; gone = true; }
+        if (off && !n.off) n.busy = false;
         n.off = off;
       }
-    if (gone && Dlg.isOpen()) Dlg.close();      // 말을 걸고 있던 사람이 자리를 떴을 수 있다
   }
 
   /* ══════════════════════════════════════════
@@ -95,7 +97,8 @@
     if (Quest.isCard()) {
       if (k === 'Space') Quest.closeCard();
       // R — 카드를 닫고 이어서 눈 붙이기. 마지막 일을 끝내자마자 누른 첫 R 이 카드에 먹히지 않게
-      else if (k === 'KeyR') { Quest.closeCard(); restWish = 2; }
+      // (카드가 막 떠서 아직 닫히지 않았으면 눈 붙일 참도 걸지 않습니다)
+      else if (k === 'KeyR') { if (Quest.closeCard()) restWish = 2; }
       return;
     }
     // 수첩이 펼쳐져 있으면 같은 열쇠로 덮는다
@@ -123,10 +126,15 @@
   // e.code 를 쓰므로 한글 입력 상태에서도 그대로 동작합니다
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;   // Ctrl+R(새로 고침) 따위를 게임 열쇠로 읽지 않도록
+    // 수첩의 갈피(단추)에 손이 가 있으면 Enter 는 그 갈피를 넘깁니다 — SPACE 는 여전히 «닫기»
+    if (e.code === 'Enter' && bookOn && e.target.closest && e.target.closest('.book button, .book summary')) return;
     const k = ALIAS[e.code] || e.code;
     if (!Title.isOpen() && ['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','KeyG'].includes(k)) e.preventDefault();
-    // 카드·작은 판은 «누르고 있기» 로 넘겨지면 안 된다 — 대사를 넘기던 손가락에 그대로 지워진다
-    if (e.repeat && (Mini.isOpen() || Quest.isBrief() || Quest.isCard())) return;
+    // 카드·작은 판·엔딩은 «누르고 있기» 로 넘겨지면 안 된다 — 대사를 넘기던 손가락에 그대로 지워진다
+    if (e.repeat && (Mini.isOpen() || Quest.isBrief() || Quest.isCard() || Joel.isEnd())) return;
+    // 누르고 있어서 되풀이되는 입력은 걷기·달리기만 받습니다.
+    // T 를 오래 누르면 수첩이 깜빡이고, SPACE 를 오래 누르면 방금 닫은 대화·작은 판이 다시 열립니다
+    if (e.repeat && !['KeyW','KeyA','KeyS','KeyD','ShiftLeft'].includes(k)) return;
     press(e.code);
   });
   addEventListener('keyup', e => release(e.code));
@@ -144,9 +152,11 @@
   const stick = { id: null, ax: 0, ay: 0, mag: 0 };
   const stickEl = rd('stick'), knobEl = rd('stickKnob');
 
-  /* style.css 의 «세로로 든 휴대폰» 규칙과 글자 하나까지 같아야 합니다 */
+  /* style.css 의 «세로로 든 휴대폰» 규칙과 글자 하나까지 같아야 합니다.
+     그 규칙은 .play(index.html)에만 걸리므로 여기서도 PLAY 일 때만 — 계기판 창(debug.html)은 눕히지 않습니다 */
+  const PLAY = document.body.classList.contains('play');
   const TURNED = matchMedia('(orientation:portrait) and (pointer:coarse)');
-  const turned = () => TURNED.matches;
+  const turned = () => PLAY && TURNED.matches;
 
   function stickAt(x, y) {
     const r = stickEl.getBoundingClientRect();
@@ -293,7 +303,6 @@
 
      계기판이 붙은 debug.html 은 오른쪽 칸 때문에 자리를 잴 수 없으므로 기준 크기 그대로 씁니다
      ══════════════════════════════════════════ */
-  const PLAY = document.body.classList.contains('play');
   const WELL_PAD = 18;                        // .well 의 테두리 (양쪽 9px) — style.css 와 같아야 합니다
 
   /* 노치·둥근 모서리에 가려지는 만큼. env() 는 실제로 발라 본 뒤에야 값으로 읽힙니다 */
@@ -324,9 +333,10 @@
 
   function fitView() {
     if (!PLAY) return;
-    const sa = safeInset();
+    let sa = safeInset();
     let winW = innerWidth, winH = innerHeight;
-    if (turned()) { const t = winW; winW = winH; winH = t; }   // 90도 눕힌 폰 — 가로세로가 뒤바뀝니다
+    // 90도 눕힌 폰 — 가로세로가 뒤바뀝니다. 노치가 물고 있는 여백도 같이 돌려 셈합니다
+    if (turned()) { const t = winW; winW = winH; winH = t; sa = { x: sa.y, y: sa.x }; }
 
     // 테두리(.well 의 여백)도 zoom 을 따라 굵어지므로 배율을 어림잡고 한 번 더 잽니다.
     // 두 번이면 충분합니다 — 테두리 몇 픽셀 차이라 그다음부터는 값이 움직이지 않습니다
@@ -357,6 +367,8 @@
     // zoom 이 다시 곱해 주므로 여기서는 배율만큼 미리 나눠 둡니다
     uiK = ui;
     document.documentElement.style.setProperty('--ui', ui);
+    // 캔버스 1px 이 화면 칸(.well) 안에서 몇 px 인가 — 캔버스에 그린 박자 판 위로 쪽지·길잡이를 띄울 때 씁니다
+    document.documentElement.style.setProperty('--px', (k / ui).toFixed(3));
     cv.style.width = Math.round(VW * k / ui) + 'px';
     cv.style.height = Math.round(VH * k / ui) + 'px';
 
@@ -541,7 +553,8 @@
     const o = facingObj();
     if (o) {
       coach.look = true;
-      if (o.game && Mini.has(o.game)) { openMini(o.game); return; }   // 좌판의 작은 판
+      // 좌판의 작은 판 — 오늘 할 일에 그 판이 있는 날만 (그 밖의 날엔 여느 물건처럼 살펴봅니다)
+      if (o.game && Mini.has(o.game) && Quest.gameOpen(o.game)) { openMini(o.game); return; }
       // 요엘의 종려 가지 · 돌 — 꺾거나 줍습니다 (js/joel.js)
       if (Joel.canPick(o)) {
         const r = Joel.pick(o);
@@ -593,8 +606,13 @@
     if (Dlg.isOpen() || Mini.isOpen() || bookOn || nap.on || trans.phase !== 'none') return;
     if (!Quest.active() || Quest.isOver() || Joel.isRun()) return;
     const s = Quest.step();
-    if (s) toast('아직 눈 붙일 때가 아니다', `남은 할 일 — ${s.title}`,
-                 '이 마디의 할 일을 다 하면 R 로 해 질 녘까지 건너뜁니다');
+    if (!s) return;
+    if (!Clock.hasNight())                // 해가 지지 않는 하루 — 건너뛸 «해 질 녘» 이 없습니다
+      toast('오늘은 눈 붙일 틈이 없다', `남은 할 일 — ${s.title}`,
+            '오늘은 해가 지지 않습니다 — 할 일을 다 마치면 하루가 닫힙니다');
+    else toast('아직 눈 붙일 때가 아니다', `남은 할 일 — ${s.title}`,
+               Clock.isNight() ? '밤 할 일을 다 하면 R 로 하루 끝(장부)까지 건너뜁니다'
+                               : '낮 할 일을 다 하면 R 로 해 질 녘까지 건너뜁니다');
   }
   function restTick(dt) {
     if (restWish <= 0) return;
@@ -673,6 +691,13 @@
     }
     if (toastGap > 0) { toastGap -= dt; if (toastGap <= 0) nextToast(); return; }
     if (toastQ.length) nextToast();
+  }
+  /* 쪽지 줄을 비운다 — 새 회차 · 다음 날 아침 · 이야기의 끝.
+     어제의 혼잣말이 오늘 아침 첫 화면에 뜨면 며칠째인지가 흐려집니다 */
+  function toastClear() {
+    toastQ.length = 0;
+    toastT = 0; toastGap = 0; toastNow = '';
+    if (toastEl) toastEl.classList.remove('is-on');
   }
 
   const coach = { walk: false, talk: false, look: false, shout: false, book: false };
@@ -821,6 +846,49 @@
   const btnShout = rd('btnShout');
   if (btnShout) btnShout.addEventListener('click', () => { doShout(); cv.focus(); });
 
+  /* ══════════════════════════════════════════
+     3-e. 지나가며 본다 — 요엘의 마지막 «호산나»
+
+     여섯 번을 채운 뒤, 나귀 탄 사람이 앞(가로 두 칸 안)을 지날 때 그 할 일이 끝납니다 (js/quest.js 의 by).
+     그 순간 그 사람이 1.5초 멈춰 서서 이쪽을 봅니다 — 나귀도 함께 섭니다(with).
+     줌인도 음악 정지도 없고 말도 없습니다. 카드는 그 1.5초가 지난 뒤에 뜹니다 (js/quest.js 의 wait)
+     ══════════════════════════════════════════ */
+  const GLANCE = 1.5, PASS_NEAR = 2 * TILE;
+  let glanceT = 0, glanceWho = [];
+  function passing(id) {
+    const n = live().find(x => x.id === id);
+    if (!n) return true;                       // 이 장소에 없으면 기다리지 않는다 — 멈춰 서는 하루가 되면 안 된다
+    return Math.abs((n.x + n.w / 2) - (player.x + player.w / 2)) <= PASS_NEAR;
+  }
+  /* 멈춰 서서 본다 — 그 길이(초)를 돌려줍니다. js/quest.js 가 그동안 카드를 미룹니다 */
+  function glance(id) {
+    const n = live().find(x => x.id === id);
+    if (!n) return 0;
+    glanceWho = live().filter(x => x === n || (n.with && x.id === n.with));
+    for (const x of glanceWho) x.busy = true;
+    n.dir = player.y > n.y ? 'down' : 'up';    // 이쪽을 본다
+    glanceT = GLANCE;
+    return GLANCE;
+  }
+  function glanceTick(dt) {
+    if (glanceT <= 0) return;
+    glanceT -= dt;
+    if (glanceT <= 0) { for (const x of glanceWho) x.busy = false; glanceWho = []; }
+  }
+
+  /* 요엘이 대로에서 외치는 동안은 카메라를 LIFT 만큼 들어 올립니다 — 행렬이 지나는 길(7·8줄)이
+     화면 위 띠·단추 밑에 깔리지 않게. 요엘은 그만큼 아래로 내려앉지만 박자 판과는 겹치지 않습니다.
+     박자 판이 떠 있는 동안은 쪽지·길잡이도 판 위로 비켜 앉습니다 (body.is-beat · style.css) */
+  const LIFT = 64;
+  let lift = 0, beatCls = false;
+  function beatFrame(dt) {
+    const on = Joel.isRun() && Joel.canShout() && Joel.beatOn();
+    lift += ((on ? LIFT : 0) - lift) * Math.min(1, dt * 2.5);
+    if (Math.abs(lift) < 0.5 && !on) lift = 0;
+    const cls = on && !Dlg.isOpen() && !Joel.isEnd();
+    if (cls !== beatCls) { beatCls = cls; document.body.classList.toggle('is-beat', cls); }
+  }
+
   /* 작은 판을 연다 — 판이 도는 동안 성 안은 멈추고 열쇠는 그쪽이 받는다 */
   function openMini(name) {
     held.clear(); padClear(); paintCaps();
@@ -879,6 +947,17 @@
         n.pathIdx = 0; n.dir = n.dir0 || n.dir; n.vx = 0; n.vy = 0;
       }
   }
+  /* 새 회차를 열 때만 — 지난 회차에서 주고받은 장면과 드러난 이름을 되돌립니다.
+     같은 탭에서 요엘을 다시 하거나 아삽을 처음부터 다시 하면, 그대로 두었을 때
+     한 번만 하는 장면(성전 뜰이 뒤집히는 대목 · 과부의 두 렙돈 …)이 한 줄짜리 대사로 바뀌어 버립니다.
+     날과 날 사이(onDay)에서는 부르지 않습니다 — 일차가 바뀌면 story 의 열쇠가 저절로 달라지니까요 */
+  function resetStory() {
+    for (const id in W.worlds)
+      for (const n of W.worlds[id].npcs) {
+        n.said = false; n.saidKey = null;
+        if (n.name0) n.name = n.name0;
+      }
+  }
   function jumpTo(id) {
     if (trans.phase !== 'none') return;
     trans.phase = 'out'; trans.a = 0;
@@ -899,8 +978,11 @@
     meShort = (who && (who.short || who.name)) || player.name;   // 혼잣말 쪽지의 머리 («요엘» · «아삽»)
     Dlg.setMe(player.name, who && who.short);      // 주고받는 대사에서 «내가 말하는 줄» 을 가려냅니다
     Dlg.setCast(castId);                           // 사람의 대사가 회차·일차마다 갈 수 있어서
+    resetStory();                                  // 지난 회차의 장면·드러난 이름을 되돌린다 (Joel.begin 보다 먼저)
     Joel.begin(castId);                            // 요엘의 회차면 가지·수첩을 새로 깝니다
     resetPeople();
+    toastClear();                                  // 지난 회차의 혼잣말이 새 회차 첫 화면에 뜨지 않게
+    glanceT = 0; glanceWho = []; lift = 0;         // 지난 회차의 «지나가며 본다» · 들어 올린 카메라
     /* 여러 날짜리 회차는 남겨 둔 날의 아침 장소에서 엽니다 (js/quest.js 의 dayStart) */
     const at = Quest.dayStart(castId);
     const first = (at && W.MAPS[at]) ? at : (who && who.start && W.MAPS[who.start]) ? who.start : 'lower';
@@ -970,7 +1052,7 @@
   function snapCam() {
     const w = world();
     cam.x = w.W <= VW ? (w.W - VW) / 2 : Math.max(0, Math.min(w.W - VW, player.x + player.w / 2 - VW / 2));
-    cam.y = w.H <= VH ? (w.H - VH) / 2 : Math.max(0, Math.min(w.H - VH, player.y + player.h / 2 - VH / 2));
+    cam.y = w.H <= VH ? (w.H - VH) / 2 : Math.max(0, Math.min(w.H - VH, player.y + player.h / 2 - VH / 2 - lift));
   }
 
   function update(dt) {
@@ -988,6 +1070,8 @@
     // 대사창·장소 이동·브리핑·완료 카드·작은 판·수첩이 떠 있는 동안은 발이 묶인다
     napTick(dt);
     restTick(dt);
+    glanceTick(dt);
+    beatFrame(dt);
     const free = !Dlg.isOpen() && trans.phase === 'none' && !Quest.busy() && !Mini.isOpen()
                  && !bookOn && !nap.on && !Joel.isEnd();
     const onStick = free && stick.mag > STICK.dead;      // 가운데 언저리는 멈춤으로 친다
@@ -1045,19 +1129,29 @@
      (처음 하는 사람이 작은 지도에 덮인 성문 길목과 노인의 ▼ 를 못 보고 한참 헤맸습니다) */
   const dodgeEls = ['goal', 'mmap', 'toast'].map(rd).filter(Boolean);
   let dodgeT = 0;
+  /* 화면 칸(.well) 안에서 잰 자리 — 캔버스와 띠가 같은 .well 에 얹혀 있으므로 offset 값끼리 견줍니다.
+     세로 폰에서는 .stage 를 90도 눕혀 두는데, offset 은 눕히기 전 자리라 축이 뒤바뀌지 않습니다
+     (getBoundingClientRect 는 눕힌 뒤의 화면 자리라, 엉뚱한 때에 띠가 흐려지고 정작 밑에 있을 땐 안 흐려졌습니다).
+     쪽지는 translateX(-50%) 로 가운데에 앉으므로 그만큼 되돌려 잽니다 */
+  function boxIn(el) {
+    const shift = el === toastEl ? el.offsetWidth / 2 : 0;
+    return { x: el.offsetLeft - shift, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+  }
   function hudDodge(dt) {
     if ((dodgeT -= dt) > 0 || !dodgeEls.length) return;
     dodgeT = 0.15;
-    const cr = cv.getBoundingClientRect();
-    if (!cr.width) return;
-    const kx = cr.width / VW, ky = cr.height / VH, ox = Math.round(cam.x), oy = Math.round(cam.y);
-    const pts = [[player.x + player.w / 2, player.y + player.h / 2], [player.x + player.w / 2, headTop(player)]];
-    if (!Dlg.isOpen()) for (const s of goalSpots(world())) pts.push([s.x, s.y], [s.x, s.y - s.top - 8]);
-    const scr = pts.map(([x, y]) => [cr.left + (x - ox) * kx, cr.top + (y - oy) * ky]);
+    if (!cv.offsetWidth) return;
+    const kx = cv.offsetWidth / VW, ky = cv.offsetHeight / VH, ox = Math.round(cam.x), oy = Math.round(cam.y);
+    const at = ([x, y]) => [cv.offsetLeft + (x - ox) * kx, cv.offsetTop + (y - oy) * ky];
+    const me = [[player.x + player.w / 2, player.y + player.h / 2], [player.x + player.w / 2, headTop(player)]].map(at);
+    const marks = [];
+    if (!Dlg.isOpen()) for (const s of goalSpots(world())) marks.push(at([s.x, s.y]), at([s.x, s.y - s.top - 8]));
     for (const el of dodgeEls) {
-      const r = el.getBoundingClientRect(), m = 8;
-      const under = r.width > 0 &&
-        scr.some(([x, y]) => x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m);
+      if (!el.offsetWidth) { el.classList.remove('is-under'); continue; }
+      const r = boxIn(el), m = 8;
+      /* 쪽지는 내 자리만 봅니다 — ▼ 까지 보면 첫 안내 쪽지가 옥상 계단 ▼ 위에서 내내 흐려져 읽히지 않았습니다 */
+      const pts = el === toastEl ? me : [...me, ...marks];
+      const under = pts.some(([x, y]) => x > r.x - m && x < r.x + r.w + m && y > r.y - m && y < r.y + r.h + m);
       el.classList.toggle('is-under', under);
     }
   }
@@ -1146,7 +1240,7 @@
     take: ['..#..', '..#..', '##.##', '..#..', '..#..', '.....']
   };
   function objKind(o) {
-    if (o.game || Joel.canPick(o)) return 'take';
+    if ((o.game && Quest.gameOpen(o.game)) || Joel.canPick(o)) return 'take';   // 오늘 닫힌 좌판은 여느 물건처럼 «?»
     return o.to ? 'door' : 'look';
   }
   /* 말풍선을 얹을 자리 — 문·건물은 발판 바로 위(문 앞에 선 사람 눈높이), 키 큰 소품은 밑동 위,
@@ -1717,12 +1811,14 @@
        그 길로 다음 회차가 곧장 시작돼 버립니다 (인물 고르기에서 SPACE 는 «이 사람으로 시작») */
     Joel.onEnd(() => {
       started = false;
+      toastClear();
       setTimeout(() => { Title.show('main'); Title.page('char'); }, 280);
     });
     /* 여러 날짜리 회차(아삽) — 장부를 덮으면 다음 날 아침으로, 마지막 날이면 인물 고르기로 */
     Quest.hook({
       onDay: p => {
         const to = (p.start && W.MAPS[p.start]) ? p.start : mapId;
+        toastClear();                            // 어제의 혼잣말은 어제에 둔다
         resetPeople();
         travel(to, W.MAPS[to].spawn, 'down');
         Quest.beginDay(p, to);                   // 시계가 그날로 넘어간 뒤에야 그날 사람을 세울 수 있다
@@ -1731,13 +1827,17 @@
       },
       onFinish: () => {
         started = false;
+        toastClear();
         setTimeout(() => { Title.show('main'); Title.page('char'); }, 280);
       },
       /* 벌어진 일 — 들고 나는 사람이 있다. 말을 건 그 자리에서 벌어지므로(성전 뜰이 뒤집힌다)
          대사창이 닫힌 뒤에 사람을 갈아 끼웁니다 — 바로 갈면 장면이 도중에 끊깁니다 */
       onFlag: () => { flagWait = true; },
-      /* 여느 할 일을 끝냈을 때 주인공의 혼잣말 — 화면을 덮는 카드 대신 화면 아래 쪽지로 (js/quest.js 의 cheer) */
-      onSay: text => toast(meShort || player.name, text)
+      /* 여느 할 일을 끝냈을 때 주인공의 혼잣말은 «할 일» 띠의 ✓ 밑에 뜹니다 (js/quest.js 의 cheer) —
+         화면 아래 쪽지로 보내면 줄을 서느라 늦게, 엉뚱한 자리에서 떴습니다 */
+      /* 요엘의 마지막 «호산나» — 그 사람이 앞을 지나는가 · 지나며 멈춰 서서 본다 (3-e) */
+      passing,
+      onGlance: id => glance(id)
     });
     Title.init({ onStart: start, onResume: resume, apply: applyOptions });
     W.buildAll();
