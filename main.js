@@ -1167,7 +1167,11 @@
     const at = ([x, y]) => [cv.offsetLeft + (x - ox) * kx, cv.offsetTop + (y - oy) * ky];
     const me = [[player.x + player.w / 2, player.y + player.h / 2], [player.x + player.w / 2, headTop(player)]].map(at);
     const marks = [];
-    if (!Dlg.isOpen()) for (const s of goalSpots(world())) marks.push(at([s.x, s.y]), at([s.x, s.y - s.top - 8]));
+    /* 찾아갈 사람은 머리 · ▼ · 발을 다 봅니다 — 지켜볼 사람이 작은 지도 밑을 걸어 지날 때 몸만 깔려도 비켜 주게 (7일차) */
+    if (!Dlg.isOpen()) for (const s of goalSpots(world())) {
+      marks.push(at([s.x, s.y]), at([s.x, s.y - s.top - 8]));
+      if (s.n) marks.push(at([s.x, s.n.y + s.n.h]));
+    }
     for (const el of dodgeEls) {
       if (!el.offsetWidth) { el.classList.remove('is-under'); continue; }
       const r = boxIn(el), m = 8;
@@ -1399,6 +1403,30 @@
     ctx.fillRect(x, y + 8, 4, 3);    // 점
   }
 
+  /* 이름표 자리 잡기 — 두 장이 포개지면 둘 다 못 읽습니다
+     (8일차 밤 성문: 행진하는 무리가 길가에 선 로마 군단병 곁을 지날 때 서너 장이 한데 엉겼습니다).
+     급한 쪽부터 자리를 잡고, 이미 잡힌 자리와 겹치는 이름표는 겹치는 동안만 접습니다(그 위의 «!» 도 함께).
+     차례: 지금 말 걸 사람 → 찾아갈 사람(▼) → 가까운 사람 → 내 이름표 */
+  function tagRoom(draws, w, ox, oy, near) {
+    const goal = new Set(goalSpots(w).map(s => s.n).filter(Boolean));
+    ctx.font = '600 9px "IBM Plex Sans KR", sans-serif';     // nameplate 와 같은 글꼴로 잽니다
+    const cand = [];
+    for (const d of draws) {
+      const e = d.ent;
+      if (!e || (e.crowd && e !== near) || tagAlpha(e) <= 0.02) continue;   // drawTags 가 어차피 그리지 않는 것
+      const tw = Math.ceil(ctx.measureText(e.name).width) + 9;
+      cand.push({ e, x: e.x - ox + e.w / 2 - tw / 2, y: headTop(e) - oy - 15, w: tw,
+                  rank: e === near ? 0 : goal.has(e) ? 1 : e.isPlayer ? 3 : 2, d: e.isPlayer ? 0 : distTo(e) });
+    }
+    cand.sort((p, q) => (p.rank - q.rank) || (p.d - q.d));
+    const kept = [], room = new Set();
+    for (const c of cand) {
+      if (kept.some(k => c.x < k.x + k.w + 2 && k.x < c.x + c.w + 2 && c.y < k.y + 13 && k.y < c.y + 13)) continue;
+      kept.push(c); room.add(c.e);
+    }
+    return room;
+  }
+
   /* 사람 하나의 머리 위를 통째로 그린다 */
   function drawTags(e, ox, oy, focused, t) {
     /* 대로에 늘어선 군중은 이름표를 달지 않습니다 — 열두 장이 한꺼번에 포개지면
@@ -1591,8 +1619,10 @@
     drawNight(w, ox, oy, t);                           // 밤 — 등불 둘레만 밝다
     drawEdges(w, ox, oy);                              // 판 바깥 — 좁은 장소의 양옆을 틀로 덮는다
 
-    // 머리 위 표시는 사람들을 다 그린 뒤, 어둠보다도 위에 얹는다
-    for (const d of draws) if (d.ent) drawTags(d.ent, ox, oy, d.ent === near, t);
+    // 머리 위 표시는 사람들을 다 그린 뒤, 어둠보다도 위에 얹는다.
+    // 이름표끼리 포개지면 그동안은 한 장만 — 어느 쪽을 남기나는 tagRoom 이 고릅니다
+    const room = tagRoom(draws, w, ox, oy, near);
+    for (const d of draws) if (d.ent && room.has(d.ent)) drawTags(d.ent, ox, oy, d.ent === near, t);
     if (nearObj) drawObjBubble(nearObj, ox, oy, t);
 
     // 지나가며 들린 말 · 무리의 «호산나!» — 대사창을 열지 않고 머리 위에 잠깐 떴다 사라집니다

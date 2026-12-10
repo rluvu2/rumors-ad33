@@ -969,6 +969,14 @@
     if (v && Array.isArray(v.chose)) for (const f of v.chose) { chose.add(f); flags.add(f); }
     if (v && Array.isArray(v.heard) && NS.Dialogue)
       v.heard.filter(id => NS.Dialogue.RUMORS[id]).forEach(id => NS.Dialogue.learn(id, v.where && v.where[id]));
+    /* 수첩을 적지 않던 옛 판(6일차까지)을 다 마친 저장에서 늘어난 날로 이어 열면 — 마친 날까지 돌기 시작한
+       소문은 들은 것으로 펴 둡니다. 그 날들을 끝까지 가려면 소문 대부분을 들어야 했고, 빈 수첩으로 열면
+       다시 들을 까닭이 없는 옛 소문마다 «!» 가 떠서 정작 새 소문이 묻힙니다 */
+    else if (v && v.done && NS.Dialogue && dayAt > 0) {
+      const upTo = L[dayAt - 1].n;
+      for (const [id, r] of Object.entries(NS.Dialogue.RUMORS))
+        if ((r.day || 1) <= upTo && (!r.flag || flags.has(r.flag))) NS.Dialogue.learn(id);
+    }
     beginDay(L[dayAt] || null, mapId);
   }
 

@@ -329,7 +329,7 @@ body.is-talk .coach{display:none;}
 /* 밑에 내가 서 있거나 찾아갈 ▼ 가 깔리면 «할 일» 띠·작은 지도·쪽지가 옅어진다 (main.js 의 hudDodge).
    쪽지는 화면 아래 가운데라 옥상 계단 같은 «아래쪽 길목» 의 ▼ 를 덮기 쉽습니다 */
 .goal,.mmap,.toast{transition:opacity .2s ease;}
-.mmap.is-under{opacity:.26;}
+.mmap.is-under{opacity:.1;}   /* 거의 다 걷습니다 — .26 에서는 밑을 지나는 사람과 ▼ 가 어두운 판에 묻혔습니다(7일차) */
 /* «할 일» 띠는 반쯤만 — 밑이 비쳐 보이되 글은 읽혀야 합니다(엿새째 아침 첫 띠가 통째로 지워졌습니다) */
 .goal.is-under{opacity:.55;}
 .goal.is-under .goal__t,.goal.is-under .goal__how,.goal.is-under .goal__way{text-shadow:0 1px 2px #000,0 0 3px #000;}
