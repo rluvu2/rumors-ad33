@@ -31,15 +31,16 @@
 
    새 인물의 하루를 넣으려면 PLANS 에 인물 id(js/cast.js)로 한 덩이 더하면 됩니다.
 
-   여러 날짜리 회차(아삽)는 하루 덩이를 배열로 늘어놓습니다 — PLANS.asaph = [1일차, 4일차, 5일차, 6일차].
+   여러 날짜리 회차(아삽)는 하루 덩이를 배열로 늘어놓습니다 — PLANS.asaph = [1 · 4 · 5 · 6 · 7 · 8 · 9 · 11일차].
      start  그날 아침에 서 있는 장소 (없으면 js/cast.js 의 start)
      gap    그날로 넘어가기 전에 뜨는 쪽지 { lab, title, say } — 건너뛴 날들에 무슨 일이 있었는지
      final  마지막 날 장부 뒤에 뜨는 맺음 쪽지 { lab, title, say } — 하루짜리 회차도 장부 뒤에 이 쪽지로 맺습니다
      dayNote 브리핑 날짜 줄 끝에 붙는 한 마디 (다른 회차와 어떻게 이어지는지)
    장부를 덮으면 gap 쪽지 → 다음 날 브리핑으로 이어지고, 어디까지 왔는지는 브라우저에 남습니다
-   (localStorage 'jr.story.<id>' = { at, heard, where, days } — 마지막 날을 마치면 { at:0, done:true, cleared:true, days }).
+   (localStorage 'jr.story.<id>' = { at, heard, where, days, chose } — 마지막 날을 마치면 { at:0, done:true, cleared:true, days }).
    cleared 는 한 번이라도 끝까지 갔다는 표시라 처음부터 다시 해도 남습니다 («✓ 마침 · 이어서 N일차»).
    days 는 적을 때의 날 수 — 나중에 날이 늘어나면 예전 저장을 어디에 이을지 이 값으로 셈합니다.
+   (6일차까지였던 때에 끝까지 간 저장은 7일차부터 이어집니다. days 가 없는 저장은 4일짜리 판에서 적힌 것으로 봅니다)
    인물 고르기의 «이어서 · N일차» 꼬리표가 이 값을 읽습니다.
 
    할 일 한 줄에 sets:'cleansed' 를 적으면 그 일을 끝낸 순간부터 «벌어진 일» 로 남습니다.
@@ -53,6 +54,17 @@
      'see'    npc 곁까지 가기만 하면 끝 — 말을 걸 수 없는 사람(행렬 속 나귀 탄 사람)
      'learn'  소문 한 자락(rumor)을 듣기 — npcs 에 그 소문을 쥔 사람들을 적어 두면 ▼ 가 붙습니다
      'shout'  «호산나!» 를 n번 (요엘) — by 를 적으면 그 사람이 앞을 지날 때 끝납니다(waitHow 가 그동안의 안내)
+     'wait'   flag 의 일이 벌어질 때까지 기다리기 — 이 할 일이 떠 있는 동안은 시계가 빨리 갑니다
+              (rush · 아삽의 9일차, 어둠 속 좌판에서 제9시를 기다린다)
+     before   어느 할 일에든 before: H 를 달면 — 그 일을 마칠 때까지 낮의 시계가 제H시 바로 앞에서 기다립니다
+              (아삽의 9일차: 행렬을 보기 전에 한낮의 어둠이, 좌판을 열기 전에 제9시가 오지 않게 · js/clock.js 의 tick)
+     watch    'see' 에 달면 — 곁에 다가가는 순간 그 사람이 걷기 시작하고(js/map.js 의 march),
+              길 끝에 닿을 때까지 지켜봐야 끝납니다 (대제사장 집에 드는 사내 · 성문을 나서는 무리)
+
+   갈림길 — 할 일에 choice:{ q, opts:[{ key, label, say }, …] } 를 달면, 그 일을 끝낸 뒤 카드 한 장에서 고릅니다.
+     고른 대답의 key 는 벌어진 일(flags)로 남고, 저장(chose)에도 적혀 다음 날로 이어집니다.
+   갈리는 글 — say · end · final · gap · dusk · aim · role · lost 를 { lied:'…', else:'…' } 로 적으면
+     그 일이 벌어졌을 때와 아닐 때 글이 갈립니다 (txt). 사람의 대사도 한 줄씩 그렇게 갈립니다 (js/dialogue.js)
    ══════════════════════════════════════════ */
 (() => {
   'use strict';
@@ -63,8 +75,13 @@
        1번 이야기 — 아삽 벤 요아스 · 성전 제물 상인 (여러 날)
 
        1일차(D-8 목) → [금 · 안식일] → 4일차(종려주일) → 5일차(성전 뜰이 뒤집힌 날) → 6일차(그 사람을 찾아간다)
-       결말은 적지 않습니다(js/cast.js 의 ★). 6일차 장부에서 이야기가 잠시 멈춥니다 — 그다음 날들은 준비 중.
-       예수의 말은 개역개정 마가복음 그대로만 씁니다 (막 11:17 · 12:15–17 · 12:43–44)
+       → 7일차(삼백 데나리온 · 사백 세겔) → 8일차(다락방 · 올리브 뜰 · 대제사장 집 뜰 — 갈림길)
+       → 9일차(유월절 · 한낮의 어둠) → [안식일] → 11일차(안식 후 첫날 · 장부 맨 끝 줄)
+       갈림길은 하나뿐입니다 — 8일차 밤, 증인으로 불려 들어가 무엇을 말하는가(choice · flag 'lied').
+       어느 쪽을 골라도 판결은 증언에서 나지 않습니다(막 14:59 · 14:62). 갈리는 것은 그 뒤의 아삽입니다.
+       결말은 브리핑과 인물 소개에 적지 않습니다(js/cast.js 의 ★).
+       예수의 말은 개역개정 마가복음 그대로만 씁니다
+       (막 11:17 · 12:15–17 · 12:43–44 · 14:6–9 · 14:14 · 14:48–49 · 14:62 · 15:2 · 15:34)
        ══════════════════════════════════════════ */
     asaph: [{
       n: 1, start: 'temple',                   // 1일차 = 유월절 D-8 · 목요일
@@ -79,7 +96,7 @@
           + '성전이 시끄럽다는 말이 돌면 내린다. 그러니 남보다 먼저 들어야 한다.',
 
       /* 플레이어에게 «앞으로 무엇을 반복하게 되는가» 를 미리 알려 준다 */
-      loop: '그래서 이 열이틀 동안 할 일은 대개 «사람에게 말을 거는 것» 입니다.\n'
+      loop: '그래서 이 열하루 동안 할 일은 대개 «사람에게 말을 거는 것» 입니다.\n'
           + '머리 위에 노란 « ! » 이 뜬 사람이 아직 못 들은 소문을 쥔 사람입니다 — 들은 것은 수첩(N)에 쌓입니다.',
 
       /* ── 낮 · 여섯 분 ── */
@@ -321,7 +338,7 @@
     },
 
     /* ── 6일차 · 니산월 11일 (D-3 화) — 그 사람을 찾아간다 (막 12:13–17, 41–44) ──
-       밤이 없는 하루입니다. 시계는 기다려 주고(hold), 마지막 할 일이 이야기를 잠시 멈춥니다 */
+       밤이 없는 하루입니다. 시계는 기다려 주고(hold), 마지막 할 일이 곧장 장부로 이어집니다 */
     {
       n: 6, start: 'market',
       len: { day: 600, night: 0, dusk: 0, hold: true },
@@ -373,12 +390,331 @@
       end: {
         title: '니산월 열하루의 장부',
         say: '장부를 편다. 오늘 날짜 밑에 적을 것이 없다.'
+      }
+    },
+
+    /* ── 7일차 · 니산월 12일 (D-2 수) — 이틀이 지나면 유월절 (막 14:1–11) ──
+       삼백 데나리온(향유) · 은전 서른 닢(소문) · 사백 세겔(빚). 값이 많은 날입니다.
+       밤에 조합 빚쟁이가 «말 한마디» 를 값으로 부릅니다 — 내일 밤의 갈림길이 여기서 놓입니다 */
+    {
+      n: 7, start: 'temple',
+      gap: { lab: '하룻밤', title: '니산월 열이틀 아침',
+             say: '두 렙돈 — 생활비 전부.\n그 값을 적을 칸은 끝내 찾지 못했다.\n\n'
+                + '오늘 적을 것은 따로 있다. 조합 빚 사백 세겔 — 명절이 끝나기 전에.' },
+      who: '아삽 벤 요아스 · 34 · 성전 제물 상인',
+      aim: '이틀 뒤면 유월절. 좌판을 열어 빚 사백 세겔을 메운다.',
+      role: '조합은 비둘기가 날아간 사정까지는 셈하지 않는다.\n'
+          + '오늘 팔고, 듣고, 값을 맞춰 본다 — 성 안의 값이 어느 쪽으로 기우는지.',
+      route: [
+        ['성전 뜰',      '좌판 · 대제사장 집 앞'],
+        ['시장',         '향품 값 — 삼백 데나리온'],
+        ['성전 뜰 · 밤', '빚을 지워 주겠다는 사람']
+      ],
+      day: [
+        { goal:'game', game:'blemish', obj:'x11_dove_cage', at:'temple',
+          title:'좌판을 연다 — 사백 세겔을 메워야 한다',
+          how:'비둘기장 앞에서 SPACE — 다섯 마리. 흠을 찾고, 살펴보기 두 번으로 확인합니다',
+          way:'환전 탁자 오른쪽 비둘기장',
+          say:'오늘 판 것으로는 사백의 반의반도 안 된다. 유월절은 이틀 뒤다.' },
+
+        { goal:'learn', rumor:'r26', at:'temple', npcs:['scribe', 'guard2'],
+          title:'대제사장 쪽 소식을 듣는다',
+          how:'금색 ▼ 가 붙은 서기관 · 성전 경비에게 말을 거세요',
+          way:'두루마리 선반 곁의 서기관 · 뜰을 도는 경비',
+          say:'명절에는 하지 말자. 그러니까 하기는 한다는 말이다.' },
+
+        { goal:'see', at:'temple', npc:'judas7', watch:true,     // 다가가면 걷기 시작 — 집에 들 때까지 (js/map.js 의 march)
+          title:'대제사장 집으로 들어가는 사내를 지켜본다',
+          how:'금색 ▼ 사내 곁으로 다가가면 걷기 시작합니다 — 집에 들어갈 때까지 지켜보세요',
+          way:'뜰 가운데 — 대리석 집 쪽',
+          say:'갈릴리 말씨였다. 그 선생 곁에서 본 얼굴이다. 들어갈 때 빈손이었다.' },
+
+        { goal:'visit', at:'market',
+          title:'시장으로 나간다',
+          how:'길 끝으로 걸어 들어가면 저절로 넘어갑니다',
+          way:'성전 뜰 위쪽 끝 길',
+          say:'시장은 벌써 명절 값이다.' },
+
+        { goal:'talkTo', at:'market', npc:'crier',
+          title:'향품 장수에게 나드 값을 묻는다',
+          how:'금색 ▼ 호객꾼 앞에서 SPACE',
+          way:'시장 왼쪽 위, 향신료 좌판 앞',
+          say:'삼백 데나리온. 품꾼 한 해 품삯이다. 그걸 한 번에 쏟았다니.' },
+
+        { goal:'talkTo', at:'market', npc:'bethany7',
+          title:'베다니에서 온 나그네에게 그 일을 듣는다',
+          how:'금색 ▼ 나그네 앞에서 SPACE',
+          way:'시장 한가운데 환전 탁자 곁',
+          say:'장례를 미리 준비했다고 했단다. 살아 있는 사람이.' }
+      ],
+      night: [
+        { goal:'talkTo', at:'temple', npc:'collector7', mark:'offer', card:true, lab:'니산월 12일 · 밤',
+          title:'대제사장 집 앞 — 조합 빚쟁이가 부른다',
+          how:'금색 ▼ 빚쟁이 앞에서 SPACE',
+          way:'성전 뜰 오른쪽 아래, 대리석 집 앞',
+          say:'말 한마디에 사백 세겔. 대답은 하지 않았다. 하지 않았다는 것까지 그는 셈했을 것이다.' },
+
+        /* 밤 몫의 소문 — «오늘 들은 소문» 수(rumor)로 두면 낮에 들은 것만으로 밤이 되자마자 차 버립니다.
+           그래서 아래 say 가 기대는 «은전» 한 자락을 집어 둡니다 (낮에 시장 환전상에게서 이미 들었으면 곧장 끝) */
+        { goal:'learn', rumor:'r10', at:'temple', npcs:['lamplit'],
+          title:'등불 곁에서 은전 이야기를 듣는다',
+          how:'금색 ▼ 가 붙은 밤 당번 레위인에게 말을 거세요 — 등불 곁에 있습니다',
+          way:'성전 뜰 등불 곁',
+          say:'은전 서른 닢. 삼백 데나리온. 사백 세겔. 오늘은 값이 많은 날이었다.' }
+      ],
+      dusk: '해가 진다. 대제사장 집에 늦도록 불이 켜져 있다.',
+      end: {
+        title: '니산월 열이틀의 장부',
+        say: '빚 사백 세겔. 그 옆에 처음으로 다른 셈을 적어 본다 — 말 한마디.'
+      }
+    },
+
+    /* ── 8일차 · 니산월 13일 (D-1 목) — 다락방 · 올리브 뜰 · 대제사장 집 뜰 (막 14:12–72) ──
+       밤이 있는데 기다려 주는 하루입니다(len.hold) — 해는 지지만, 밤 할 일을 다 마칠 때까지 장부를 덮지 않습니다.
+       갈림길(choice)이 시계에 걸려 닫히면 안 되니까요.
+       불 곁의 사람(베드로)이 «모른다» 고 하는 바로 그 뜰에서 아삽도 증인으로 불려 들어갑니다 */
+    {
+      n: 8, start: 'lower',
+      len: { day: 360, night: 360, hold: true },
+      gap: { lab: '하룻밤', title: '니산월 열사흘 아침',
+             say: '대답은 아직 하지 않았다.\n다만 오늘 밤 대제사장 집 뜰로 오라는 말을 들었다.' },
+      who: '아삽 벤 요아스 · 34 · 성전 제물 상인',
+      aim: '내일이 유월절. 낮에는 방을 구하고 상을 차리는 성 안을 돌고, 밤에는 대제사장 집 뜰로 간다.',
+      role: '오늘 밤 그 뜰에서 무엇을 말하느냐에 따라 빚 사백 세겔이 지워지거나 남는다.\n'
+          + '그 전에 — 성 안이 어디로 움직이는지 본다.',
+      route: [
+        ['골목',                  '물 한 동이를 진 사내'],
+        ['옥상',                  '다락방 주인'],
+        ['밤 · 성문 → 성 밖',     '검과 몽치를 든 무리'],
+        ['밤 · 대제사장 집 뜰',   '불 곁의 사람 · 증인을 부른다']
+      ],
+      day: [
+        { goal:'see', at:'lower', npc:'water8', watch:true,
+          title:'물 한 동이를 진 사내를 지켜본다',
+          how:'금색 ▼ 사내 곁으로 다가가면 걷기 시작합니다 — 어느 집에 드는지 지켜보세요',
+          way:'골목 오른쪽, 시장 쪽 길목',
+          say:'물동이는 여자들이 인다. 사내가 지고 가니 눈에 띈다. 일부러 눈에 띄라는 듯이.' },
+
+        { goal:'talkTo', at:'roof', npc:'host2',
+          title:'물동이 사내가 든 집 — 다락방 주인을 만난다',
+          how:'다세대 주택 앞에서 SPACE — 공용 계단이 옥상으로 이어집니다',
+          way:'골목 위쪽 다세대 주택',
+          say:'방값이 두 배라던 그 집이다. 오늘은 값을 묻지 않았단다.' },
+
+        { goal:'game', game:'blemish', obj:'x11_dove_cage', at:'temple',
+          title:'좌판을 연다 — 명절 전날 장사',
+          how:'비둘기장 앞에서 SPACE — 다섯 마리',
+          way:'골목 → 시장 → 성전 뜰 비둘기장',
+          say:'사백 세겔. 장사로는 안 된다. 그건 처음부터 알았다.' },
+
+        { goal:'rumor', n:2,
+          title:'해 지기 전에 소문 두 자락을 더 듣는다',
+          how:'« ! » 이 뜬 사람에게 말을 거세요',
+          say:'다락방 하나가 찼다. 그 사람들이 오늘 밤 성 안에서 먹는다.' }
+      ],
+      night: [
+        { goal:'see', at:'gate', npc:'torch8', watch:true,
+          title:'검과 몽치를 든 무리 — 성문을 나설 때까지 지켜본다',
+          how:'금색 ▼ 가 붙은 앞장선 사내 곁으로 다가가면 무리가 걷기 시작합니다 — 문을 나설 때까지 지켜보세요',
+          way:'시장 서쪽 → 하부 도시 골목 → 골목 위쪽 끝이 성문',
+          say:'대제사장 집 사람들이다. 앞장선 사내 — 어제 그 집에 들어가던 얼굴이다.' },
+
+        { goal:'talkTo', at:'grove', npc:'jesus8', sets:'arrested', lab:'니산월 13일 · 밤',
+          title:'성 밖 올리브 뜰 — 무리를 따라간다',
+          how:'성문 문루 아래 돌계단으로 나가 횃불 쪽으로 — 금색 ▼ 앞에서 SPACE',
+          way:'문 밖 올리브 뜰, 횃불이 모인 자리',
+          say:'날마다 성전에 있었다고 했다. 나도 날마다 거기 있었다. 그때는 아무도 그를 잡지 않았다.' },
+
+        { goal:'talkTo', at:'temple', npc:'peter8',
+          title:'대제사장 집 뜰 — 불 곁의 사람',
+          how:'금색 ▼ 앞에서 SPACE — 화톳불 곁입니다',
+          way:'성문 → 골목 → 시장 → 성전 뜰 오른쪽 아래, 대리석 집 앞',
+          say:'모른다고 했다. 그런데 그 말씨는 갈릴리 말씨였다.' },
+
+        /* 갈림길 — 한 번뿐입니다. 고른 대답(key)은 저장에 남아 9 · 10 · 11일차의 글을 가릅니다 */
+        { goal:'talkTo', at:'temple', npc:'servant8', mark:'testified', lab:'니산월 13일 · 밤',
+          title:'증인을 부른다 — 무엇을 말할 것인가',
+          how:'금색 ▼ 가 붙은 대제사장 집 사람 앞에서 SPACE',
+          way:'대리석 집 문 앞',
+          choice: {
+            q: '«그 사람이 성전을 두고 무슨 말을 했소?\n당신은 그 뜰에서 장사하는 사람이니 들었을 것 아니오.»\n\n'
+             + '앞서 들어간 증인들은 «손으로 지은 이 성전을 헐겠다» 했다고들 한다. 나는 그런 말을 들은 적이 없다.\n'
+             + '그 말을 보태면 빚 사백 세겔이 지워지고, 본 것만 말하면 빚은 남는다. 한 번 고르면 되돌릴 수 없다.',
+            opts: [
+              { key: 'lied', label: '«손으로 지은 이 성전을 헐겠다 했소.»',
+                say: '들은 적 없는 말이다. 앞서 들어간 사람들이 한 말을 그대로 했다.\n'
+                   + '문 곁의 빚쟁이가 고개를 끄덕인다. 사백 세겔이 지워진다.' },
+              { key: null, label: '«탁자를 엎는 것밖에 못 봤소.»',
+                say: '본 것만 말했다. 쓸데없는 말이라며 나를 문밖으로 내보냈다.\n'
+                   + '빚쟁이가 고개를 돌린다. 사백 세겔은 그대로다.' }
+            ]
+          } },
+
+        { goal:'talkTo', at:'temple', npc:'jesus8b', card:true, lab:'니산월 13일 · 밤',
+          title:'문틈으로 공회를 본다',
+          how:'금색 ▼ 앞에서 SPACE',
+          way:'대리석 집 문 앞',
+          say: { lied: '판결은 증언에서 나지 않았다. 내 말은 셈에도 들지 않았다. 그래도 사백 세겔은 지워졌다.',
+                 else: '판결은 증언에서 나지 않았다. 내가 본 것만 말한 것도 셈에 들지 않았다.' } }
+      ],
+      dusk: '해가 진다. 다락방 창에 불이 켜졌다.',
+      end: {
+        title: '닭이 두 번째 운다',
+        say: { lied: '닭이 운다. 불 곁의 그 사람이 운다.\n나는 울 일이 없다 — 빚이 지워졌으니까.',
+               else: '닭이 운다. 불 곁의 그 사람이 운다.\n나는 빈손으로 그 뜰을 나선다.' }
+      }
+    },
+
+    /* ── 9일차 · 니산월 14일 (D-DAY 금 · 유월절) — 병영 뜰 · 한낮의 어둠 · 휘장 (막 15:1–47) ──
+       아삽은 처형 장소에 가지 않습니다. 어둠과 휘장은 성전 뜰 좌판에서 겪습니다 — 십자가는 그림으로
+       그리지 않고 말로만 전해집니다(성 밖에서 돌아온 사람 · 소문).
+       제6시에 해가 빛을 잃고 제9시에 걷힙니다(len.eclipse — js/clock.js). 'wait' 할 일이 떠 있는 동안은
+       시계가 빨리 갑니다(rush) — 어둠 속 좌판에서 제9시를 기다린다.
+       before: H 를 단 할 일은 마칠 때까지 시계를 제H시 바로 앞에 붙듭니다 — 판결과 행렬을 보기 전에 어둠이 내리거나,
+       좌판을 열기 전에 제9시가 와서 총독(goneAfter:'ninth')이 자리를 뜨는 일이 없게 (자리를 뜨면 첫 할 일을 끝낼 수 없습니다) */
+    {
+      n: 9, start: 'gate',
+      len: { day: 600, night: 0, dusk: 0, hold: true, eclipse: [6, 9] },
+      gap: { lab: '하룻밤', title: '니산월 열나흘 — 새벽',
+             say: '새벽에 공회가 다시 모였다고 한다.\n밤에 끌려간 그 사람을 묶어 총독에게 넘겼다는 말이 골목까지 내려왔다.\n\n'
+                + '성문 안 병영 뜰에 무리가 모인다.' },
+      who: '아삽 벤 요아스 · 34 · 성전 제물 상인',
+      aim: '유월절. 오후에는 어린양을 잡는다 — 좌판은 열어야 한다. 그 전에, 성문 안 병영 뜰.',
+      role: { lied: '간밤에 한 말로 빚 사백 세겔이 지워졌다.\n'
+                  + '빚쟁이는 오늘도 곁에 있다 — 한 번 판 말은 두 번째가 쉽다는 듯이.',
+              else: '빚 사백 세겔은 그대로다.\n'
+                  + '간밤에 문밖으로 내보내진 증인을 오늘은 아무도 찾지 않는다.' },
+      route: [
+        ['성문 · 병영 뜰', '총독이 무리에게 묻는다'],
+        ['성문',           '끌려 나가는 사람'],
+        ['성전 뜰',        '좌판 · 한낮'],
+        ['시장',           '해 지기 전 — 세마포']
+      ],
+      day: [
+        { goal:'talkTo', at:'gate', npc:'pilate9', sets:'sentenced', lab:'니산월 14일 · 유월절',
+          title:'병영 뜰 — 총독이 무리에게 묻는다',
+          how:'무리 사이로 비집고 들어가 금색 ▼ 가 붙은 총독 앞에서 SPACE',
+          way:'성문 안 왼쪽, 로마 주둔군 병영 앞',
+          say: { lied: '내 목소리도 그 속에 있었다. 아무도 셈하지 않았다. 셈할 필요도 없을 만큼 컸으니까.',
+                 else: '나는 외치지 않았다. 아무도 셈하지 않았다. 셈할 필요도 없을 만큼 무리 소리가 컸다.' } },
+
+        { goal:'see', at:'gate', npc:'jesus9', watch:true, near: 220, before: 6,    // 이 행렬을 보기 전에는 제6시가 오지 않습니다
+          title:'끌려 나가는 사람을 지켜본다',
+          how:'금색 ▼ 곁으로 다가가세요 — 문루를 나설 때까지 지켜봅니다',
+          way:'병영 앞 → 문루',
+          say:'시골에서 들어오던 사람이 붙들려 그의 십자가를 졌다. 구레네 사람이라 했다. 품삯도 없이.' },
+
+        { goal:'visit', at:'temple',
+          title:'좌판으로 돌아간다',
+          how:'골목 → 대로(시장) → 성전 뜰. 길 끝으로 걸어 들어가면 넘어갑니다',
+          way:'성문 아래 골목 → 오른쪽 끝 대로 → 아래쪽 끝 길',
+          say:'유월절이다. 오후에는 어린양을 잡는다. 좌판은 열어야 한다.' },
+
+        { goal:'game', game:'blemish', obj:'x11_dove_cage', at:'temple', until:'torn', before: 9,   // 좌판을 열기 전에는 제9시가 오지 않습니다
+          title:'좌판을 연다 — 유월절 줄',
+          how:'비둘기장 앞에서 SPACE — 다섯 마리',
+          way:'환전 탁자 오른쪽 비둘기장',
+          say:'사는 사람도 파는 사람도 말이 없다.' },
+
+        { goal:'wait', flag:'ninth', at:'temple',
+          title:'좌판을 지킨다 — 제9시까지',
+          how:'기다리면 됩니다 — 이 할 일이 떠 있는 동안은 시간이 빨리 흐릅니다',
+          way:'성전 뜰',
+          say:'제9시. 어둠이 걷힌다. 성소 쪽에서 누가 뛰어나온다.' },
+
+        { goal:'talkTo', at:'temple', npc:'levite9', sets:'torn', lab:'니산월 14일 · 제9시',
+          title:'성소에서 뛰어나온 레위인',
+          how:'금색 ▼ 레위인 앞에서 SPACE',
+          way:'성전 뜰 가운데',
+          say:'위로부터 아래까지. 사람 손으로 찢었다면 아래에서부터였을 것이다.' },
+
+        { goal:'learn', rumor:'r31', at:'temple', npcs:['pilgrim9'],
+          title:'성 밖에서 돌아온 사람에게 듣는다',
+          how:'금색 ▼ 가 붙은 사람에게 말을 거세요',
+          way:'성전 뜰 위쪽 계단 곁',
+          say:'제9시. 성소 휘장이 찢어진 그 시각이다.' },
+
+        { goal:'talkTo', at:'market', npc:'merchant', card:true, lab:'니산월 14일 · 해 질 녘',
+          title:'해 지기 전 — 세마포를 사 간 사람',
+          how:'금색 ▼ 천 장수 앞에서 SPACE',
+          way:'성전 뜰 위쪽 끝 길 → 시장 왼쪽 천 좌판',
+          say:'존경 받는 공회원이 세마포를 값도 안 깎고 사 갔다. 안식일이 되기 전에.' }
+      ],
+      night: [],
+      end: {
+        title: '니산월 열나흘의 장부',
+        say: '오늘 날짜 밑에 적을 것이 너무 많다. 한 줄도 적지 못하고 장부를 덮는다.'
+      }
+    },
+
+    /* ── 11일차 · 니산월 16일 (D+2 일) — 안식 후 첫날 (막 16:1–8) · 마지막 날 ──
+       10일차(안식일)는 날과 날 사이 쪽지(gap) 한 장으로 지나갑니다.
+       빚쟁이와 셈을 맞추고, 성 밖에서 굴려진 돌과 떨고 있는 여인들을 봅니다 — 장부 맨 끝 줄 */
+    {
+      n: 11, start: 'market',
+      len: { day: 600, night: 0, dusk: 0, hold: true },
+      gap: { lab: '10일차 · 안식일', title: '안식일',
+             say: { lied: '안식일. 좌판도 장부도 쉬었다.\n사백 세겔이 지워진 자리가 하루 종일 하얗게 남아 있었다.',
+                    else: '안식일. 좌판도 장부도 쉬었다.\n사백 세겔은 그대로다. 그런데 하루 종일 그 생각이 나지 않았다.' } },
+      who: '아삽 벤 요아스 · 34 · 성전 제물 상인',
+      aim: '안식 후 첫날. 명절 셈을 마무리할 날이다.',
+      role: '조합 빚쟁이와 셈을 맞추고 장부를 닫는다.\n'
+          + '이번 명절에 적은 것 — 값, 소문, 빚, 그리고 맨 끝 줄의 이름 하나.',
+      route: [
+        ['시장',  '어젯밤 향품을 사 간 사람들'],
+        ['시장',  '조합 빚쟁이와 셈'],
+        ['성 밖', '해 돋을 때']
+      ],
+      stall: '— 좌판을 열지 않았다',
+      lost: { lied: '', else: '좌판 자리' },
+      day: [
+        { goal:'talkTo', at:'market', npc:'crier',
+          title:'향품 장수가 어젯밤 일을 말한다',
+          how:'금색 ▼ 호객꾼 앞에서 SPACE',
+          way:'시장 왼쪽 위, 향신료 좌판 앞',
+          say:'바르러 간다고 했단다. 죽은 사람에게. 안식일이 끝나기를 기다렸다가.' },
+
+        { goal:'talkTo', at:'market', npc:'collector', mark:'debt',
+          title:'조합 빚쟁이와 셈을 맞춘다',
+          how:'금색 ▼ 빚쟁이 앞에서 SPACE',
+          way:'시장 아래쪽 좌판 줄',
+          say: { lied: '받을 것도 줄 것도 없다. 이번 명절 셈은 깨끗하다. 무엇으로 깨끗해졌는지가 남을 뿐.',
+                 else: '좌판 자리를 내놓았다. 3대째 자리다. 이상하게 셈이 맞는 기분이다.' } },
+
+        { goal:'visit', at:'grove',
+          title:'성 밖으로 나가 본다',
+          how:'성문 문루 아래 돌계단으로 걸어 들어가면 문 밖입니다',
+          way:'시장 서쪽 → 골목 → 성문 → 문루',
+          say:'해 돋을 때다. 성 밖 길에 사람이 없다.' },
+
+        { goal:'talkTo', at:'grove', npc:'stone11', mark:'rolled',   // 돌을 본 뒤에야 «돌이 굴려져 있었대» 가 돕니다 (r35)
+          title:'굴려진 돌',
+          how:'금색 ▼ 가 붙은 돌 앞에서 SPACE',
+          way:'올리브 뜰 왼쪽 위, 바위 곁',
+          say:'굴려 줄 사람이 없었을 텐데. 그 돌은 심히 컸다.' },
+
+        { goal:'talkTo', at:'grove', npc:'woman11', card:true, lab:'니산월 16일 · 안식 후 첫날',
+          title:'떨고 있는 여인',
+          how:'금색 ▼ 가 붙은 사람 앞에서 SPACE',
+          way:'굴려진 돌 곁',
+          say:'아무 말도 하지 않았다. 무서워서. 나도 더는 묻지 않았다.' }
+      ],
+      night: [],
+      end: {
+        title: '안식 후 첫날의 장부',
+        say: '장부를 편다. 마지막 장이다.'
       },
       final: {
-        lab: '니산월 11일 · 화요일',
-        title: '이 값은 적을 수가 없다',
-        say: '두 렙돈 — 생활비 전부.\n그 값을 적을 칸이 장부에 없다.\n\n'
-           + '아삽 벤 요아스의 이야기는 여기서 잠시 멈춥니다.\n그다음 날들은 아직 준비 중입니다.'
+        lab: '니산월 16일 · 안식 후 첫날',
+        title: '장부 맨 끝 줄',
+        say: { lied: '사백 세겔이 지워진 장부.\n맨 끝 줄에 이름 하나 — 나사렛 예수.\n'
+                   + '빚으로 적었던 이름이다. 그 이름값을 내가 받았다.\n\n'
+                   + '돌은 굴려져 있었다. 그게 무슨 뜻인지 나는 모른다.\n성전을 믿지 않는다. 다만 안다.\n\n'
+                   + '아삽 벤 요아스의 이야기는 여기까지입니다.',
+               else: '좌판 자리를 내놓은 장부.\n맨 끝 줄에 이름 하나 — 나사렛 예수.\n'
+                   + '빚으로 적었던 그 줄을, 오늘은 긋지 않는다.\n\n'
+                   + '돌은 굴려져 있었다. 그게 무슨 뜻인지 나는 모른다.\n성전을 믿지 않는다. 다만 안다.\n\n'
+                   + '아삽 벤 요아스의 이야기는 여기까지입니다.' }
       }
     }],
 
@@ -522,6 +858,7 @@
   const stat = new Map();   // 할 일 → 'done' | 'miss'
   const talked = new Set(); // 오늘 말을 건 사람 (npc id)
   const flags = new Set();  // 이 회차에서 벌어진 일 (할 일의 sets)
+  const chose = new Set();  // 갈림길에서 고른 것 (choice 의 key) — 저장에 적어 다음 날로 잇습니다
   let castNow = null;       // 지금 누구의 회차인가
   let dayAt = 0;            // 여러 날짜리 회차에서 몇 번째 날인가 (PLANS 배열의 자리)
   let rumorBase = 0;        // 오늘 아침 수첩에 이미 있던 소문 수 — «오늘 들은 소문» 은 여기서부터 셉니다
@@ -536,12 +873,21 @@
 
   /* 여러 날짜리 회차 — 하루 덩이 배열. 하루짜리는 한 칸짜리 배열로 봅니다 */
   const daysOf = id => { const p = PLANS[id]; return Array.isArray(p) ? p : (p ? [p] : []); };
-  /* 할 일이 남기는 «벌어진 일» — sets(카드로 매듭) 또는 mark(조용히) */
-  const flagOf = s => (s && (s.sets || s.mark)) || null;
+  /* 할 일이 남기는 «벌어진 일» — sets(카드로 매듭) 또는 mark(조용히).
+     기다리는 할 일('wait')의 flag 도 그날이 지나면 벌어진 일입니다 — 시계가 알린 제9시를 이어서 연 11일차도 알아야
+     그 시각에 돈 소문(js/dialogue.js 의 flag:'ninth')이 잠기지 않습니다 */
+  const flagOf = s => (s && (s.sets || s.mark || (s.goal === 'wait' && s.flag))) || null;
   function raise(f) {
     if (!f || flags.has(f)) return;
     flags.add(f);
     if (hooks.onFlag) hooks.onFlag(f);
+  }
+  /* 벌어진 일에 따라 갈리는 글 — { lied:'…', else:'…' } 꼴이면 flags 에 든 첫 열쇠의 글, 없으면 else.
+     그냥 글이면 그대로 돌려줍니다 (8일차 밤의 갈림길 뒤로 9 · 10 · 11일차의 글이 이렇게 갈립니다) */
+  function txt(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
+    for (const k in v) if (k !== 'else' && flags.has(k)) return v[k];
+    return v.else != null ? v.else : '';
   }
   const SAVE = id => 'jr.story.' + id;
   function loadSave(id) {
@@ -550,12 +896,18 @@
   function writeSave(id, v) {
     try { localStorage.setItem(SAVE(id), JSON.stringify(v)); } catch (e) { /* 못 적으면 처음부터 할 뿐 */ }
   }
-  /* 이어서 할 날의 자리 — 다 마쳤으면 처음부터 */
+  /* days 칸이 생기기 전(2026-12-04 ~ 12-10)의 저장은 4일짜리 판(1 · 4 · 5 · 6일차)에서 적힌 것입니다 */
+  const OLD_DAYS = 4;
+  const daysIn = v => (v && v.days) || OLD_DAYS;
+  /* 이어서 할 날의 자리 — 다 마쳤으면 처음부터.
+     다 마친 뒤에 날이 늘었으면(6일차에서 멈췄던 이야기에 7일차부터가 붙었다) 늘어난 첫날부터 */
   function resumeAt(id) {
     const L = daysOf(id);
     if (L.length < 2) return 0;
     const v = loadSave(id);
-    return (v && !v.done) ? Math.max(0, Math.min(L.length - 1, v.at | 0)) : 0;
+    if (!v) return 0;
+    const at = v.done ? (daysIn(v) < L.length ? daysIn(v) : 0) : (v.at | 0);
+    return Math.max(0, Math.min(L.length - 1, at));
   }
   /* 인물 고르기의 꼬리표가 묻습니다 — 어디까지 왔나 { day, done } (처음이면 null) */
   function savedDay(id) {
@@ -565,7 +917,7 @@
     if (!v) return null;
     const cleared = !!(v.done || v.cleared);          // 한 번이라도 끝까지 갔나 — 다시 해도 남습니다
     const at = resumeAt(id);
-    if (!v.done && at > 0) return { day: L[at].n, done: false, cleared };
+    if (at > 0) return { day: L[at].n, done: false, cleared };
     return cleared ? { day: L[L.length - 1].n, done: true, cleared } : null;
   }
   /* 이 회차를 열면 아침에 서 있을 장소 */
@@ -588,13 +940,17 @@
       dayC: rd('dayCard'), dcLab: rd('dcLab'), dcT: rd('dcT'), dcS: rd('dcS'), dcL: rd('dcLedger'),
       list: rd('questList'), count: rd('questCount'),
       about: rd('questAbout'), aRole: rd('aboutRole'), aRoute: rd('aboutRoute'), aClock: rd('aboutClock'),
-      bw: rd('betweenCard'), bwLab: rd('bwLab'), bwT: rd('bwT'), bwS: rd('bwS'), bwGo: rd('bwGo')
+      bw: rd('betweenCard'), bwLab: rd('bwLab'), bwT: rd('bwT'), bwS: rd('bwS'), bwGo: rd('bwGo'),
+      ch: rd('choiceCard'), chLab: rd('chLab'), chT: rd('chT'), chQ: rd('chQ'),
+      chOpts: [rd('chA'), rd('chB')].filter(Boolean)
     };
     if (el.brief) el.brief.addEventListener('click', userCloseBrief);
     for (const k of CARDS)
       if (el[k]) el[k].addEventListener('click', userCloseCard);
+    /* 갈림길의 대답 단추 — 카드 바탕을 누른 것으로 번지지 않게 */
+    el.chOpts.forEach((b, i) => b.addEventListener('click', e => { e.stopPropagation(); choiceFocus(i); pick(i); }));
   }
-  const CARDS = ['card', 'night', 'dayC', 'bw'];     // 화면을 덮는 카드들 (index.html 의 .qcard)
+  const CARDS = ['card', 'night', 'dayC', 'bw', 'ch'];   // 화면을 덮는 카드들 (index.html 의 .qcard)
 
   /* 인물을 고르고 게임이 열릴 때 — js/cast.js 의 id 로 하루를 집는다.
      여러 날짜리 회차는 남겨 둔 자리(이어서 할 날)부터 엽니다 */
@@ -603,12 +959,14 @@
     const L = daysOf(castId);
     dayAt = resumeAt(castId);
     /* 건너온 날들에 벌어진 일은 이미 벌어진 것으로 — 이어서 열었을 때 소문·사람이 그날에 맞게 */
-    flags.clear();
+    flags.clear(); chose.clear();
     for (let i = 0; i < dayAt; i++)
       for (const s of [...(L[i].day || []), ...(L[i].night || [])]) { const f = flagOf(s); if (f) flags.add(f); }
     if (NS.Dialogue && NS.Dialogue.reset) NS.Dialogue.reset();   // 새 회차 — 수첩을 비운다
     /* 이어서 열면 — 전날까지 수첩에 적어 둔 소문을 다시 펴 둡니다 */
     const v = dayAt > 0 ? loadSave(castId) : null;
+    /* 갈림길에서 고른 것 — 앞날의 할 일에서 다시 셈할 수 없으니 저장에서 되살립니다 */
+    if (v && Array.isArray(v.chose)) for (const f of v.chose) { chose.add(f); flags.add(f); }
     if (v && Array.isArray(v.heard) && NS.Dialogue)
       v.heard.filter(id => NS.Dialogue.RUMORS[id]).forEach(id => NS.Dialogue.learn(id, v.where && v.where[id]));
     beginDay(L[dayAt] || null, mapId);
@@ -646,8 +1004,8 @@
     el.brief.classList.toggle('is-short', plan.brief === 'short');
     el.bDay.textContent = dayLine(d);
     el.bWho.textContent = plan.who;
-    el.bAim.textContent = plan.aim;
-    if (el.bRole) el.bRole.textContent = plan.role || '';
+    el.bAim.textContent = txt(plan.aim);
+    if (el.bRole) el.bRole.textContent = txt(plan.role) || '';
     /* 하루의 흐름(route)이 있으면 그것이 «무엇을 반복하나» 를 대신합니다 — 같은 말을 두 번 읽히지 않게 */
     const route = plan.route || [];
     if (el.bLoop) el.bLoop.textContent = route.length ? '' : (plan.loop || '');
@@ -669,14 +1027,19 @@
   }
   /* 시계 한 줄 — 브리핑과 수첩의 «내 몫» 이 같이 씁니다 */
   function clockNote() {
-    return (plan.len && plan.len.hold)
-      ? '오늘은 해가 지지 않습니다. 할 일을 다 마칠 때까지 하루가 기다려 줍니다 — '
-        + '서두를 것도, 틀릴 것도 없습니다.'
-      : (plan.len && plan.len.night === 0)
-      ? '오른쪽 위 도넛이 한 바퀴 차면 하루가 끝납니다. 오늘은 해가 지지 않습니다 — '
-        + '틀릴 수 있는 것도, 놓쳐서 닫히는 일도 없습니다.'
-      : '하루는 해가 있는 동안과 해가 진 뒤로 나뉩니다. 오른쪽 위 도넛이 한 바퀴 차면 하루가 끝납니다. '
-        + '해가 지면 낮에 못 한 일은 그대로 닫힙니다.';
+    const L = plan.len || {};
+    if (L.hold && L.night === 0)
+      return '오늘은 해가 지지 않습니다. 할 일을 다 마칠 때까지 하루가 기다려 줍니다 — '
+           + '서두를 것도, 틀릴 것도 없습니다.';
+    /* 밤이 있는데 기다려 주는 하루(아삽의 8일차) — 해는 지지만, 밤 할 일을 다 마칠 때까지 장부를 덮지 않습니다 */
+    if (L.hold)
+      return '하루는 해가 있는 동안과 해가 진 뒤로 나뉩니다. 해가 지면 낮에 못 한 일은 그대로 닫힙니다. '
+           + '오늘 밤은 할 일을 다 마칠 때까지 기다려 줍니다.';
+    if (L.night === 0)
+      return '오른쪽 위 도넛이 한 바퀴 차면 하루가 끝납니다. 오늘은 해가 지지 않습니다 — '
+           + '틀릴 수 있는 것도, 놓쳐서 닫히는 일도 없습니다.';
+    return '하루는 해가 있는 동안과 해가 진 뒤로 나뉩니다. 오른쪽 위 도넛이 한 바퀴 차면 하루가 끝납니다. '
+         + '해가 지면 낮에 못 한 일은 그대로 닫힙니다.';
   }
 
   /* 수첩 «오늘 할 일» 맨 위의 접이식 칸 — 내 몫 · 하루의 흐름 · 시계.
@@ -687,7 +1050,7 @@
     el.about.hidden = !plan || !(plan.role || route.length);
     if (el.about.hidden) return;
     el.about.open = false;
-    el.aRole.textContent = [plan.role, route.length ? '' : plan.loop].filter(Boolean).join('\n');
+    el.aRole.textContent = [txt(plan.role), route.length ? '' : plan.loop].filter(Boolean).join('\n');
     el.aRoute.innerHTML = '';
     for (const [where, what] of route) {
       const li = document.createElement('li');
@@ -712,7 +1075,7 @@
     return true;
   }
   function userCloseCard() {
-    if (!now || !armed()) return false;
+    if (!now || now.kind === 'choice' || !armed()) return false;   // 갈림길은 대답을 골라야 닫힙니다
     closeCard();
     return true;
   }
@@ -794,6 +1157,7 @@
       case 'meetSet': return progOf(s) >= (s.n || (s.npcs || []).length);
       case 'learn':  return progOf(s) >= 1;
       case 'see':    return prog >= 1;
+      case 'wait':   return !!s.flag && flags.has(s.flag);           // 그 일이 벌어질 때까지 (제9시)
       case 'rumor':  return rumors() >= (s.n || 1);
       /* 이미 그 장소에 서 있으면 «가기» 는 끝난 것으로 봅니다 —
          해가 질 때 마침 그 장소에 있었다면 밖으로 나갔다 올 까닭이 없으니까 */
@@ -821,7 +1185,9 @@
       pend.push({ kind: 'joelEnd' });
     }
     /* 시계가 기다려 주는 하루(len.hold · 밤 없음)도 마지막 할 일이 하루를 닫습니다 — 곧장 장부로 */
-    else if (!s && !over && !joelDone && plan && plan.len && plan.len.hold && !(plan.night || []).length) {
+    /* 밤이 있는데 기다려 주는 하루(아삽의 8일차)는 밤 할 일까지 다 마쳤을 때입니다 */
+    else if (!s && !over && !joelDone && plan && plan.len && plan.len.hold &&
+             (ph === 'night' || !(plan.night || []).length)) {
       joelDone = true;
       /* 하루를 닫는 것(over · 시계)은 장부가 뜰 때입니다 (openCard) — 마지막 장면은 대사창이 열리는
          순간에 끝난 것으로 치므로, 여기서 닫으면 그 장면을 읽는 내내 시계가 «하루 끝 ☾» 이었습니다 */
@@ -838,7 +1204,8 @@
        줌인도 음악 정지도 없습니다. 무게는 나중에 플레이어가 알아서 얹습니다.
        그 1.5초(멈춰 서서 이쪽을 보는 것)는 main.js 가 그립니다 (hooks.onGlance 가 그 길이를 돌려줍니다) —
        카드는 그만큼 기다렸다 뜹니다 (wait) */
-    const c = { kind: 'done', step: s };       // 띠의 ✓ (또는 카드)는 대화가 끝난 뒤 tick 이 띄웁니다
+    /* 띠의 ✓ (또는 카드)는 대화가 끝난 뒤 tick 이 띄웁니다. 갈림길(choice)을 단 일은 고르는 카드로 */
+    const c = { kind: s.choice ? 'choice' : 'done', step: s };
     if (s.goal === 'shout' && NS.Joel) {
       NS.Joel.look();
       if (s.by && hooks.onGlance) c.wait = hooks.onGlance(s.by) || 0;
@@ -887,7 +1254,7 @@
     if (cheer && cheer.say) pend.unshift({ kind: 'done', step: cheer });
     cheer = null; cheerT = 0;
     if (el.goal) el.goal.classList.remove('is-done');
-    pend = pend.filter(c => c.kind === 'night' || c.kind === 'done');
+    pend = pend.filter(c => c.kind === 'night' || c.kind === 'done' || c.kind === 'choice');
     pend.push({ kind: 'ledger' });
     buildList();
     paint();
@@ -907,15 +1274,16 @@
      ══════════════════════════════════════════ */
   const CHEER_T = 1.7;
   /* 혼잣말이 있으면 읽을 만큼 — 글자 수를 따라 6초까지 (대화·수첩을 보는 동안은 세지 않습니다) */
-  const cheerFor = s => (s && s.say ? Math.min(6, 2.2 + s.say.length * 0.06) : CHEER_T);
+  const cheerFor = s => { const t = s && txt(s.say); return t ? Math.min(6, 2.2 + t.length * 0.06) : CHEER_T; };
   let cheer = null, cheerT = 0;               // 지금 띠에 «✓ 끝냈다» 로 떠 있는 할 일
 
-  const heavy = s => !!(s && (s.card || s.sets)) || over ||
+  const heavy = s => !!(s && (s.card || s.sets || s.choice)) || over ||
     pend.some(c => c.kind === 'night' || c.kind === 'ledger' || c.kind === 'joelEnd');
 
   function openCard(c) {
     if (!plan) return;
     if (c.kind === 'done') return heavy(c.step) ? openDoneCard(c.step) : startCheer(c.step);
+    if (c.kind === 'choice') return openChoice(c.step);
     if (c.kind === 'night') return openNightCard(c.missed);
     if (c.kind === 'ledger') {
       /* 시계가 기다려 주는 하루(hold)는 여기서 닫습니다 — 마지막 장면을 다 읽은 뒤 */
@@ -956,17 +1324,18 @@
     paint();
     // 줄줄이 끝난 것이 더 남았으면 그것부터 — 새 할 일의 번쩍임은 마지막에 한 번만.
     // 곧 카드(해 질 녘 · 장부)가 덮을 띠라면 번쩍이지 않습니다
-    if (!over && !pend.some(c => c.kind === 'done' || c.kind === 'night' || c.kind === 'ledger' || c.kind === 'joelEnd'))
+    if (!over && !pend.some(c => c.kind === 'done' || c.kind === 'choice' || c.kind === 'night' || c.kind === 'ledger' || c.kind === 'joelEnd'))
       flashGoal();
   }
 
   /* 무거운 대목 — 끝낸 일과 주인공의 혼잣말을 카드 한 장으로 */
   function openDoneCard(s) {
     if (!el.card) return;
-    now = { kind: 'done' }; cardT = s.say ? Math.max(6, cheerFor(s) + 2) : 6; stamp();
+    const say = txt(s.say) || '';
+    now = { kind: 'done' }; cardT = say ? Math.max(6, cheerFor(s) + 2) : 6; stamp();
     el.qLab.textContent = s.lab || doneLab(s);
     el.qT.textContent = s.title;
-    el.qS.textContent = s.say || '';
+    el.qS.textContent = say;
     el.card.classList.add('is-on');
     if (NS.Audio) NS.Audio.play('quest', 0.9);
   }
@@ -975,7 +1344,7 @@
   function openNightCard(missed) {
     if (!el.night) return;
     now = { kind: 'night' }; cardT = 11; stamp();
-    el.ncS.textContent = plan.dusk || '해가 진다.';
+    el.ncS.textContent = txt(plan.dusk) || '해가 진다.';
     el.ncMiss.textContent = (missed && missed.length)
       ? `해에 걸려 닫힌 낮 일 ${missed.length}가지 — ${missed.map(s => s.title).join(' · ')}`
       : '낮 몫은 모두 마쳤습니다.';
@@ -1000,16 +1369,18 @@
       ? ` (${Array.from({ length: next.n - d.n - 1 }, (_, i) => d.n + 1 + i).join('·')}일차는 건너뜁니다)` : '';
 
     el.dcLab.textContent = d ? `${d.label} — 장부를 덮는다` : '장부를 덮는다';
-    el.dcT.textContent = plan.end ? plan.end.title : '오늘의 장부';
-    el.dcS.textContent = plan.end ? plan.end.say : '';
+    el.dcT.textContent = plan.end ? txt(plan.end.title) : '오늘의 장부';
+    el.dcS.textContent = plan.end ? txt(plan.end.say) : '';
+    const lost = txt(plan.lost);
 
     const rows = [
       ['좌판 셈', purse.games ? `${purse.coin >= 0 ? '+' : ''}${purse.coin} 세겔` : (plan.stall || '— (흠 검사를 못 했다)')],
-      ...(plan.lost ? [['잃은 것', plan.lost]] : []),
+      ...(lost ? [['잃은 것', lost]] : []),
       ['들은 소문', L.length > 1 ? `오늘 ${rumors()} 자락 · 수첩 ${NS.Dialogue.count()} / ${total}` : `${rumors()} / ${total} 자락`],
       ['끝낸 일', `${done} / ${all} 가지`],
       ['놓친 일', miss ? `${miss} 가지` : '없음'],
-      ['다음 날', next ? Clock().dayOf(next.n).label + gap : (L.length > 1 ? '— 이야기가 잠시 멈춥니다' : '—')]
+      ['다음 날', next ? Clock().dayOf(next.n).label + gap
+                       : (L.length > 1 ? (plan.final ? '— 마지막 장' : '— 이야기가 잠시 멈춥니다') : '—')]
     ];
     el.dcL.innerHTML = '';
     for (const [k, v] of rows) {
@@ -1030,7 +1401,7 @@
     /* 끝냈다 · 해가 졌다 카드를 덮으면 «할 일» 띠가 번쩍이며 새 할 일을 짚습니다.
        한꺼번에 여러 가지가 끝났으면 마지막 것을 덮은 뒤에 한 번만 */
     if ((kind === 'done' || kind === 'night') && !over &&
-        !pend.some(c => c.kind === 'done' || c.kind === 'night' || c.kind === 'ledger' || c.kind === 'joelEnd'))
+        !pend.some(c => c.kind === 'done' || c.kind === 'choice' || c.kind === 'night' || c.kind === 'ledger' || c.kind === 'joelEnd'))
       flashGoal();
     if (kind === 'ledger') afterLedger();       // 여러 날짜리 회차 — 다음 날로, 또는 맺음으로
     if (kind === 'between') toNextDay();
@@ -1051,11 +1422,17 @@
       const where = NS.Dialogue && NS.Dialogue.where ? NS.Dialogue.where() : {};
       const v = { at: dayAt + 1, heard, where, days: L.length };   // 어느 날 아침부터 · 수첩에 무엇이 · 어디서 적혔나
       if (cleared) v.cleared = true;
+      if (chose.size) v.chose = [...chose];                         // 갈림길에서 고른 것
       writeSave(castNow, v);
       pend.push({ kind: 'between', next: L[dayAt + 1] });
     } else {
       /* 마지막 날 — 하루짜리 회차도 여기로 옵니다(맺음 쪽지 뒤 인물 고르기로) */
-      writeSave(castNow, { at: 0, done: true, cleared: true, days: L.length });
+      /* 수첩과 갈림길도 남겨 둡니다 — 뒷날이 더 붙으면 다 마친 저장도 그 날부터 이어 열리므로(resumeAt · begin) */
+      const fin = { at: 0, done: true, cleared: true, days: L.length,
+                    heard: NS.Dialogue ? NS.Dialogue.learned.slice() : [],
+                    where: NS.Dialogue && NS.Dialogue.where ? NS.Dialogue.where() : {} };
+      if (chose.size) fin.chose = [...chose];
+      writeSave(castNow, fin);
       pend.push({ kind: 'final' });
     }
   }
@@ -1077,9 +1454,9 @@
       : (c.next.gap || {});
     now = { kind: c.kind }; cardT = 0; stamp();  // 저절로 닫히지 않습니다
     const label = c.kind === 'between' && Clock() ? Clock().dayOf(c.next.n).label : '';
-    el.bwLab.textContent = g.lab || label || '';
-    el.bwT.textContent = g.title || label || '';
-    el.bwS.textContent = g.say || '';
+    el.bwLab.textContent = txt(g.lab) || label || '';
+    el.bwT.textContent = txt(g.title) || label || '';
+    el.bwS.textContent = txt(g.say) || '';
     goText(el.bwGo, c.kind === 'final' ? '인물 고르기로' : '그날 아침으로');
     el.bw.classList.toggle('is-final', c.kind === 'final');
     el.bw.classList.add('is-on');
@@ -1092,6 +1469,49 @@
     const k = document.createElement('span');
     k.className = 'k'; k.textContent = 'SPACE — ';
     b.append(k, text);
+  }
+
+  /* ══════════════════════════════════════════
+     갈림길 — 한 번뿐인 고르기 (할 일의 choice)
+
+     대사가 끝나면 카드 한 장에 물음과 대답 둘. 1 · 2 로 바로 고르거나, W/S(↑↓)로 짚고 SPACE, 또는 눌러서.
+     저절로 닫히지 않고, 짚기 전의 SPACE 로는 아무것도 고르지 않습니다 —
+     대사를 넘기던 손가락이 엉뚱한 대답을 고르면 안 되니까요.
+     고른 대답의 key 는 벌어진 일(flags)로 남고 저장(chose)에도 적힙니다. 그 뒤 대답이 낳은 일을 카드 한 장으로
+     ══════════════════════════════════════════ */
+  let chAt = -1;                               // W/S 로 짚어 둔 대답 (-1 — 아직 안 짚음)
+  function openChoice(s) {
+    if (!el.ch) return;
+    now = { kind: 'choice', step: s }; cardT = 0; stamp(); chAt = -1;
+    el.chLab.textContent = s.lab || doneLab(s);
+    el.chT.textContent = s.title;
+    el.chQ.textContent = txt(s.choice.q) || '';
+    el.chOpts.forEach((b, i) => {
+      const o = s.choice.opts[i];
+      b.hidden = !o;
+      b.classList.remove('is-at');
+      const t = b.querySelector('.qcard__optT');
+      if (o && t) t.textContent = o.label;
+    });
+    el.ch.classList.add('is-on');
+    if (NS.Audio) NS.Audio.play('door', 0.8);
+  }
+  function choiceFocus(i) {
+    if (!now || now.kind !== 'choice') return;
+    chAt = i;
+    el.chOpts.forEach((b, j) => b.classList.toggle('is-at', j === i));
+  }
+  /* i 를 주지 않으면 짚어 둔 대답으로. 골랐으면 true */
+  function pick(i) {
+    if (!now || now.kind !== 'choice' || !armed()) return false;
+    if (i == null || i < 0) i = chAt;
+    const s = now.step, o = s.choice.opts[i];
+    if (!o) return false;
+    if (o.key) { chose.add(o.key); raise(o.key); }
+    now = null;
+    el.ch.classList.remove('is-on');
+    openDoneCard({ lab: s.lab || doneLab(s), title: o.label, say: o.say });
+    return true;
   }
 
   function flashGoal() {
@@ -1115,7 +1535,7 @@
     /* 방금 끝낸 일 — 띠가 «✓ 끝냈다» 로 머무는 동안(cheer), 그리고 대화가 끝나기를 기다리는 동안에도
        띠는 끝낸 일을 붙들고 있습니다. 말을 거는 사이에 띠가 먼저 다음 일로 넘어가 버리면
        무엇을 끝냈는지 못 보고 지나칩니다 */
-    const shown = cheer || (!over && (pend.find(c => c.kind === 'done') || {}).step) || null;
+    const shown = cheer || (!over && (pend.find(c => c.kind === 'done' || c.kind === 'choice') || {}).step) || null;
 
     /* 시계가 기다려 주는 하루 — 마지막 장면이 끝나고 장부를 기다리는 동안도 «하루 끝» 으로 적습니다 */
     const ending = over || (!s && pend.some(c => c.kind === 'ledger'));
@@ -1126,11 +1546,11 @@
       /* 주인공의 혼잣말 — 띠가 «✓» 로 머무는 동안(cheer) 그 밑에 적습니다.
          대화가 끝나기를 기다리는 동안(pend)은 비워 둡니다 — 아직 말하는 사람이 있는데
          혼잣말이 먼저 뜨면 그 대화를 가로챕니다 */
-      how = (shown === cheer && shown.say) || '';
+      how = (shown === cheer && txt(shown.say)) || '';
       way = '';
     } else if (ending) {
       no = '오늘 몫 · 하루가 끝났습니다';
-      title = plan.end ? plan.end.title : '오늘의 장부';
+      title = plan.end ? txt(plan.end.title) : '오늘의 장부';
       how = '';
       way = '';
     } else if (!s) {                            // 이 마디 할 일을 다 했다 — 남은 시간은 소문 몫
@@ -1328,12 +1748,18 @@
     /* 이 마디(낮·밤) 남은 할 일을 모두 끝낸 것으로 친다 — 카드는 띄우지 않습니다 */
     phase() {
       if (!plan || over) return false;
-      for (const s of list().slice(idx)) stat.set(s, 'done');
+      for (const s of list().slice(idx)) { stat.set(s, 'done'); raise(flagOf(s)); }   // 벌어진 일도 함께 — 뒤의 사람·소문이 그날에 맞게
       idx = list().length; prog = 0;
       pend = pend.filter(c => c.kind !== 'done');
       cheer = null; cheerT = 0;
       buildList(); paint();
       return true;
+    },
+    /* 떠 있는 갈림길에서 i 번째 대답을 고른다 — 막 뜬 카드의 기다림(ARM_MS)도 건너뜁니다 */
+    choose(i) {
+      if (!now || now.kind !== 'choice') return false;
+      shownAt = 0;
+      return pick(i);
     }
   };
 
@@ -1364,6 +1790,20 @@
                /* main.js 의 SPACE · R 은 손으로 닫는 쪽을 씁니다 (막 뜬 카드는 ARM_MS 동안 버팁니다) */
                isBrief: () => brief, closeBrief: userCloseBrief,
                isCard: () => !!now, closeCard: userCloseCard,
+               /* 갈림길 — main.js 의 1 · 2 · W/S · SPACE */
+               pick, choiceFocus,
+               /* 시계가 알리는 일(제9시)도 벌어진 일로 — main.js 가 'ninth' 때 부릅니다 */
+               mark: f => { raise(f); if (plan && !over && !brief) check(); },
+               /* 기다리는 할 일('wait')이 지금이면 시계를 재촉합니다 (어둠 속 좌판 — 제9시까지) */
+               rush: () => { const s = step(); return !!(s && s.goal === 'wait' && !brief && !now && !over && !cheer); },
+               /* 시각을 붙드는 할 일(before: H)이 아직 남았으면 그 H — 낮의 시계가 제H시 바로 앞에서 기다립니다 (js/clock.js 의 tick).
+                  9일차: 행렬을 보기 전에 한낮의 어둠이, 좌판을 열기 전에 제9시가 오지 않게 */
+               holdHour: () => {
+                 if (!plan || over || ph !== 'day') return null;
+                 let h = null;
+                 for (const s of list().slice(idx)) if (s.before && (h === null || s.before < h)) h = s.before;
+                 return h;
+               },
                cardKind: () => (now ? now.kind : null),
                busy: () => brief || !!now,          // 이게 참이면 성 안은 잠깐 멈춥니다
                phase: () => ph,

@@ -55,7 +55,8 @@
      who 는 여럿일 수 있습니다(who:["joel","asaph"] — 종려주일 행렬은 두 회차가 함께 봅니다).
 
      아삽의 여러 날 — days:[5] 는 그 일차에만, after:'cleansed' 는 그 일이 벌어진 뒤에만,
-     goneAfter:'cleansed' 는 그 일이 벌어지면 자리를 뜹니다 (js/quest.js 의 sets) */
+     goneAfter:'cleansed' 는 그 일이 벌어지면 자리를 뜹니다 (js/quest.js 의 sets).
+     행진(js/player.js 의 march)에서 vanish 를 단 사람은 길 끝에 닿으면 자리를 뜨고, 그날은 다시 나오지 않습니다 */
   function applyPhase() {
     /* 말을 나누는 도중에는 사람을 갈아 끼우지 않습니다 — 해가 졌다고 하던 이야기가 끊기면
        그 장면은 그날 다시 볼 수 없습니다(대사는 열리는 순간 «들은 것» 으로 적힙니다).
@@ -69,7 +70,8 @@
                  || (n.only ? ((n.only === 'night') !== night) : false)
                  || (n.days ? !n.days.includes(dn) : false)
                  || (n.after ? !flag(n.after) : false)
-                 || (n.goneAfter ? flag(n.goneAfter) : false);
+                 || (n.goneAfter ? flag(n.goneAfter) : false)
+                 || n.vanished;                  // 길 끝에서 자리를 뜬 사람 (새 날 아침에 resetPeople 이 되돌립니다)
         if (off && !n.off) n.busy = false;
         n.off = off;
       }
@@ -95,6 +97,16 @@
     // 브리핑·완료 카드를 보는 동안도 마찬가지 — SPACE 한 번이면 카드를 닫고 이어 갑니다
     if (Quest.isBrief()) { if (k === 'Space') Quest.closeBrief(); return; }
     if (Quest.isCard()) {
+      /* 갈림길 — 1 · 2 로 바로 고르거나, W/S(↑↓)로 짚고 SPACE. 짚기 전의 SPACE 는 아무것도 고르지 않습니다
+         (대사를 넘기던 손가락이 엉뚱한 대답을 고르면 안 되니까요) */
+      if (Quest.cardKind() === 'choice') {
+        const i = { Digit1: 0, Numpad1: 0, Digit2: 1, Numpad2: 1 }[code];
+        if (i != null) Quest.pick(i);
+        else if (k === 'KeyW') Quest.choiceFocus(0);
+        else if (k === 'KeyS') Quest.choiceFocus(1);
+        else if (k === 'Space') Quest.pick();
+        return;
+      }
       if (k === 'Space') Quest.closeCard();
       // R — 카드를 닫고 이어서 눈 붙이기. 마지막 일을 끝내자마자 누른 첫 R 이 카드에 먹히지 않게
       // (카드가 막 떠서 아직 닫히지 않았으면 눈 붙일 참도 걸지 않습니다)
@@ -939,12 +951,14 @@
     Map2.onTravel(world());               // 작은 지도의 장소 이름과 길 안내를 갈아 끼운다
     Quest.on('visit', mapId);
   }
-  /* 새 회차 · 새 날 아침 — 모두 제자리로 돌아가 섭니다 (밀려나 있던 사람, 순찰 중이던 사람) */
+  /* 새 회차 · 새 날 아침 — 모두 제자리로 돌아가 섭니다 (밀려나 있던 사람, 순찰 중이던 사람).
+     행진한 사람도 길 처음으로 — 다시 기다렸다가(trigger · lead) 걷습니다 */
   function resetPeople() {
     for (const id in W.worlds)
       for (const n of W.worlds[id].npcs) {
         n.x = n.homeX; n.y = n.homeY; n.busy = false; n.pushT = 0;
         n.pathIdx = 0; n.dir = n.dir0 || n.dir; n.vx = 0; n.vy = 0;
+        n.go = !(n.trigger || n.lead); n.arrived = false; n.vanished = false; n.stuckT = 0;
       }
   }
   /* 새 회차를 열 때만 — 지난 회차에서 주고받은 장면과 드러난 이름을 되돌립니다.
@@ -1103,17 +1117,25 @@
         crowd.forEach((c, i) => { if ((i + beatNo) % 3 === 0) murmurs.set(c, 0.62); });
       }
     }
-    /* 말을 걸 수 없는 사람 곁까지 가기 (할 일 'see' — 행렬 속 나귀 탄 사람) */
+    /* 말을 걸 수 없는 사람 곁까지 가기 (할 일 'see' — 행렬 속 나귀 탄 사람).
+       watch 를 단 'see' 는 다가가는 순간 그 사람이 걷기 시작하고, 길 끝에 닿아야 끝납니다
+       (대제사장 집에 드는 사내 · 성문을 나서는 무리 · 끌려 나가는 사람) */
     const ss = Quest.step();
     if (ss && ss.goal === 'see' && ss.at === mapId) {
-      const n = npcs.find(x => x.id === ss.npc);
-      if (n && distTo(n) < (ss.near || SEE_NEAR)) Quest.on('see', n.id);
+      const n = w.npcs.find(x => x.id === ss.npc);
+      if (n && ss.watch) {
+        if (!n.off && !n.go && distTo(n) < (ss.near || WATCH_NEAR)) n.go = true;
+        if (n.go && n.arrived) Quest.on('see', n.id);
+      } else if (n && !n.off && distTo(n) < (ss.near || SEE_NEAR)) Quest.on('see', n.id);
     }
+    /* 앞사람이 걷기 시작하면 따라 걷는다 (lead) */
+    for (const n of npcs) if (n.lead && !n.go) { const l = w.npcs.find(x => x.id === n.lead); if (l && l.go) n.go = true; }
     if (flagWait && !Dlg.isOpen()) { flagWait = false; applyPhase(); }
 
-    /* 요엘이 아닌 회차에서도 행렬이 지나가는 날은 무리가 «호산나» 를 외칩니다 (박자 판 없이) */
+    /* 요엘이 아닌 회차에서도 행렬이 지나가는 날은 무리가 «호산나» 를 외칩니다 (박자 판 없이).
+       9일차 병영 뜰의 무리는 제 murmur — «십자가에 못 박게 하소서!» — 를 외치다가, 판결이 나면(hush) 그칩니다 */
     if (!Joel.isRun()) {
-      const crowd = npcs.filter(n => n.crowd);
+      const crowd = npcs.filter(n => n.crowd && !(n.hush && Quest.flag(n.hush)));
       if (crowd.length && (cheerT -= dt) <= 0) {
         cheerT = 1.3; beatNo++;
         crowd.forEach((c, i) => { if ((i + beatNo) % 3 === 0) murmurs.set(c, 0.62); });
@@ -1156,6 +1178,8 @@
     }
   }
   const SEE_NEAR = 84;                         // 이만큼 다가가면 «봤다» (할 일에 near 를 적으면 그 값)
+  const WATCH_NEAR = 170;                      // 지켜보는 할 일 — 이만큼 다가가면 그 사람이 걷기 시작 (near 를 적으면 그 값)
+  const RUSH = 5;                              // 기다리는 할 일 — 시계가 이만큼 빨리
   let cheerT = 0, flagWait = false;
 
   /* ══════════════════════════════════════════
@@ -1403,6 +1427,7 @@
      ══════════════════════════════════════════ */
   const LIGHT = { x07_campfire: 68, x08_oil_lamp_stand: 48 };   // 불빛이 닿는 반지름
   const NIGHT_A = 0.78;                                          // 한밤의 짙기
+  const TORCH_R = 56;                                            // 횃불 든 사람의 불빛 반지름 (light)
   const nightCv = document.createElement('canvas');
   nightCv.width = VW; nightCv.height = VH;
   const nctx = nightCv.getContext('2d');
@@ -1429,6 +1454,16 @@
     nctx.fillStyle = `rgba(8,13,34,${NIGHT_A * k})`;
     nctx.fillRect(0, 0, VW, VH);
 
+    /* 횃불을 든 사람 — 걷는 대로 불빛이 따라갑니다 (light — 성문을 나서는 무리 · 올리브 뜰).
+       한낮의 어둠(9일차 제6시~제9시)에도 Clock.dark() 가 값을 내므로 같은 어둠 · 같은 불빛입니다 */
+    const torches = [];
+    for (const n of live(w)) {
+      if (!n.light) continue;
+      const lx = n.x + n.w / 2 - ox, ly = n.y - oy - 14;
+      if (lx < -120 || ly < -120 || lx > VW + 120 || ly > VH + 120) continue;
+      torches.push({ x: lx, y: ly, r: TORCH_R * (1 + Math.sin(t * 3.1 + n.x * 0.05) * 0.06) });
+    }
+
     // 파낼 자리 — 주인공이 든 등불과 성 안의 불들
     nctx.globalCompositeOperation = 'destination-out';
     const px = player.x + player.w / 2 - ox, py = player.y + player.h / 2 - oy - 8;
@@ -1439,6 +1474,7 @@
       if (lx < -120 || ly < -120 || lx > VW + 120 || ly > VH + 120) continue;
       hole(lx, ly, LIGHT[o.a] * (1 + Math.sin(t * 2.7 + o.c) * 0.05), 1);
     }
+    for (const f of torches) hole(f.x, f.y, f.r, 1);
     nctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(nightCv, 0, 0);
 
@@ -1451,6 +1487,7 @@
       const r = LIGHT[o.a] * (1 + Math.sin(t * 2.7 + o.c) * 0.05);
       glow(lx, ly, r, `rgba(240,158,68,${0.20 * k})`);
     }
+    for (const f of torches) glow(f.x, f.y, f.r, `rgba(240,158,68,${0.22 * k})`);
     glow(px, py, 70, `rgba(236,190,110,${0.11 * k})`);
     ctx.globalCompositeOperation = 'source-over';
   }
@@ -1659,11 +1696,16 @@
     if (!Title.isOpen()) {                       // 멈춰 있는 동안은 성 안도 멈춘다
       elapsed += dt;
       // 하루의 시계 — 낮 6분이 지나면 해가 지고, 10분이 되면 하루가 끝난다.
-      // 읽는 화면(브리핑·카드·수첩)이 떠 있는 동안은 시간이 흐르지 않는다
-      const ev = Clock.tick(dt, Quest.busy() || bookOn);
+      // 읽는 화면(브리핑·카드·수첩)이 떠 있는 동안은 시간이 흐르지 않는다.
+      // 기다리는 할 일이 떠 있으면 시계가 빨리 — 9일차, 어둠 속 좌판에서 제9시를 기다린다.
+      // 시각을 붙드는 할 일(before)이 남았으면 그 시 바로 앞에서 기다린다 — 행렬 전엔 어둠이, 좌판 전엔 제9시가 오지 않게
+      const ev = Clock.tick(dt * (Quest.rush() ? RUSH : 1), Quest.busy() || bookOn, Quest.holdHour());
       if (ev === 'night') { applyPhase(); Quest.nightfall(); }
       else if (ev === 'end') Quest.endDay();
       else if (ev === 'dusk') Snd.play('quest', 0.5);
+      // 쪽지와 함께 오른쪽 위 시계도 그 자리에서 고쳐 그린다 — 0.35초마다 그리는 차례를 기다리면 «제8시» 가 잠깐 남는다
+      else if (ev === 'eclipse') { toast('제6시', '제육시가 되매 온 땅에 어둠이 임하여 제구시까지 계속하더니'); Snd.play('door', 0.6); paintClock(); }
+      else if (ev === 'ninth') { Quest.mark('ninth'); toast('제9시', '어둠이 걷힌다.'); Snd.play('quest', 0.5); paintClock(); }
       update(dt); render(elapsed);
       // 대화·장소 이동·작은 판·수첩·눈 붙이기 중이면 완료 카드는 끝날 때까지 기다린다
       Quest.tick(dt, Dlg.isOpen() || trans.phase !== 'none' || Mini.isOpen() || bookOn || nap.on);
@@ -1686,9 +1728,10 @@
     const dn = Quest.dayName ? Quest.dayName() : '', cd = Clock.day();
     clockEl.day.textContent = dn ? `${dn} · ${cd.dtag}` : cd.short;   // 1일차 · D-8 목 (요엘: 종려주일 · D-5)
     clockEl.hour.textContent = over ? '하루 끝' : Clock.hourText();   // 제6시 · 이경
-    clockEl.ico.textContent = night ? '☾' : '☀';
+    const ecl = !!(Clock.eclipsed && Clock.eclipsed());   // 한낮의 어둠 — 해가 빛을 잃었다 (9일차 제6시~제9시)
+    clockEl.ico.textContent = night ? '☾' : ecl ? '●' : '☀';
     clockEl.arc.style.strokeDashoffset = (CIRC * (1 - Clock.dayRatio())).toFixed(2);
-    clockEl.root.classList.toggle('is-night', night);
+    clockEl.root.classList.toggle('is-night', night || ecl);
     clockEl.root.classList.toggle('is-dusk', Clock.isDusk());
     clockEl.root.classList.toggle('is-over', over);
   }

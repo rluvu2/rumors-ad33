@@ -14,6 +14,18 @@
                   who 는 여럿일 수 있습니다 — who:["joel","asaph"] (종려주일 행렬은 두 회차가 함께 봅니다)
                   after:'cleansed' 는 그 일이 벌어진 뒤에야, goneAfter:'cleansed' 는 벌어지면 자리를 뜹니다
                   story:{ asaph:{ 5:{ say:[…], lines:[…] } } } — 그 회차 · 그 일차에만 하는 말 (js/dialogue.js)
+                  t:{ lied:"…", else:"…" } — 8일차 밤의 갈림길 뒤로 대사가 한 줄씩 갈립니다.
+                    { w:"아삽", t:{…} } 처럼 글만 가르거나, lines 의 한 줄을 통째로 { lied:"…", else:"…" } 로 둡니다
+                    (벌어진 일(flag)의 열쇠가 있으면 그 글, 없으면 else — 빈 글이 되는 줄은 빠집니다. js/dialogue.js)
+                  mode:"march" · path:[[c,r],…] — 행진. 길을 한 번 걷고 멈춥니다 (첫 점이 곧 at)
+                    trigger:"see" — 지켜보는 할 일(js/quest.js 의 see · watch)이 떠 있을 때 곁에 가면 걷기 시작합니다
+                    lead:"torch8" — 앞사람을 따라. 그 사람이 걷기 시작하면 함께 걷습니다
+                    vanish:true — 길 끝에서 자리를 뜹니다 (그날은 다시 나오지 않습니다)
+                    사람에게는 막히지 않고 벽에만 막히니, 길은 트인 바닥 위로만 긋습니다
+                  light:true — 횃불. 밤에 둘레를 밝힙니다
+                  hush:"sentenced" — 그 일이 벌어지면 외치기(murmur)를 멈추는 무리 (crowd 와 함께)
+                  그날에만 있는 물건(화톳불 · 굴려진 돌)은 objs 가 아니라 sprite 를 단 사람으로 세웁니다 —
+                    objs 에는 days · after 를 달 수 없으니까요
      portals    : 밟으면 넘어가는 칸. {c, r, to, at:[칸x,칸y], dir}
 
    장소를 하나 더 만들려면 MAPS 에 같은 모양으로 한 덩이 더 붙이면 됩니다.
@@ -202,12 +214,28 @@
           ],
           lines:["스물셋… 아니 스물넷인가."] },
 
-        { id:"woman", name:"물 긷는 여인", char:"g02_housewife", at:[12, 12], mode:"wander", dir:"down", radius:4, speed:24, rumors:["r24", "r08", "r04"], only:"day",
+        /* ══ 아삽의 8일차 — 물 한 동이를 가지고 가는 사람 (막 14:13–16) ══
+             사내가 앞서고 두 사람이 뒤따라 다세대 주택(옥상에 다락방이 있는 집) 문으로 듭니다.
+             사내 곁에 다가가면 걷기 시작하고(trigger), 둘은 그를 따라 걷습니다(lead). 문 앞에 닿으면 자리를 뜹니다 */
+        { id:"water8", name:"물동이를 진 사내", char:"g01_laborer", at:[21, 12], mode:"march", dir:"left", speed:30,
+          path:[[21, 12], [15, 12], [15, 7], [12, 7]], trigger:"see", vanish:true,
+          who:"asaph", days:[8], only:"day",
+          lines:["(물동이를 지고 말없이 걷는다)"] },
+        { id:"disc8a", name:"뒤따르는 사람", char:"b08_john_apostle", at:[23, 12], mode:"march", dir:"left", speed:30,
+          path:[[23, 12], [15, 12], [15, 8], [13, 8]], lead:"water8", vanish:true,
+          who:"asaph", days:[8], only:"day",
+          lines:["…"] },
+        { id:"disc8b", name:"뒤따르는 사람", char:"g03_fisherman", at:[25, 12], mode:"march", dir:"left", speed:30,
+          path:[[25, 12], [15, 12], [15, 8], [14, 8]], lead:"water8", vanish:true,
+          who:"asaph", days:[8], only:"day",
+          lines:["…"] },
+
+        { id:"woman", name:"물 긷는 여인", char:"g02_housewife", at:[12, 12], mode:"wander", dir:"down", radius:4, speed:24, rumors:["r24", "r08", "r04", "r27"], only:"day",
           lines:[
             "우물은 성문 밖 올리브 뜰에 있어요.",
             "해 뜨기 전에 다녀와야 덜 붐빕니다.",
           ] },
-        { id:"boy", name:"골목 아이", char:"g08_boy", at:[20, 12], mode:"wander", dir:"down", radius:5, speed:40, rumors:["r04"], only:"day",
+        { id:"boy", name:"골목 아이", char:"g08_boy", at:[20, 12], mode:"wander", dir:"down", radius:5, speed:40, rumors:["r04", "r27"], only:"day",
           lines:[
             "동쪽으로 가면 빵 굽는 냄새가 나!",
           ] },
@@ -217,12 +245,12 @@
             "등 없이 다니지 마라. 밤에는 다 수상하다.",
             "명절엔 늘 이렇다. 우리도 자고 싶다.",
           ] },
-        { id:"elder", name:"노인", char:"g05_old_man", at:[5, 7], mode:"idle", dir:"right", speed:24, rumors:["r02"],
+        { id:"elder", name:"노인", char:"g05_old_man", at:[5, 7], mode:"idle", dir:"right", speed:24, rumors:["r02", "r28"],
           lines:[
             "유월절이 코앞이라 사람이 몰리는군.",
             "옥상까지 손님을 받는 집이 있다네.",
           ] },
-        { id:"carrier", name:"짐꾼", char:"g01_laborer", at:[15, 8], mode:"patrol", dir:"down", speed:30, path:[[15, 8], [15, 20], [23, 20], [23, 18]], rumors:["r01"],
+        { id:"carrier", name:"짐꾼", char:"g01_laborer", at:[15, 8], mode:"patrol", dir:"down", speed:30, path:[[15, 8], [15, 20], [23, 20], [23, 18]], rumors:["r01", "r27"],
           lines:[
             "비켜 주시오, 무거워서.",
           ] },
@@ -377,45 +405,93 @@
             { w:"아삽", t:"…왕이 나귀를 타면 나귀 값이 오르겠군." },
           ], lines:["저기 보시오. 나귀를 탔소."] } } },
           lines:["…"] },
-        /* 아삽의 5일차 — 조합 빚쟁이. 장부 맨 끝 줄에 이름 하나가 적히는 자리 */
+        /* 아삽의 5일차 — 조합 빚쟁이. 장부 맨 끝 줄에 이름 하나가 적히는 자리
+           11일차(안식 후 첫날)에는 같은 자리에서 명절 셈을 맞춥니다 — 8일차 밤의 대답(lied)에 따라 셈이 갈립니다 */
         { id:"collector", name:"조합 빚쟁이", char:"g26_wealthy_merchant", at:[10, 17], mode:"idle", dir:"down", speed:0,
-          who:"asaph", days:[5], only:"day",
-          story:{ asaph:{ 5:{ say:[
-            { w:"빚쟁이", t:"아삽 벤 요아스. 오늘 장사는 잘 됐소?" },
-            { w:"아삽",   t:"…봤으면서 묻는 거요." },
-            { w:"빚쟁이", t:"조합은 비둘기가 날아간 사정까지는 셈하지 않소." },
-            { w:"빚쟁이", t:"명절이 끝나기 전에 이번 몫 사백 세겔. 못 내면 좌판 자리를 내놓으시오." },
-            { w:"—",      t:"장부 맨 끝 줄에 이름 하나를 적는다. 값이 아니라 빚으로 — 나사렛 예수." },
-          ], lines:["사백 세겔. 명절이 끝나기 전에."] } } },
+          who:"asaph", days:[5, 11], only:"day",
+          story:{ asaph:{
+            5:{ say:[
+              { w:"빚쟁이", t:"아삽 벤 요아스. 오늘 장사는 잘 됐소?" },
+              { w:"아삽",   t:"…봤으면서 묻는 거요." },
+              { w:"빚쟁이", t:"조합은 비둘기가 날아간 사정까지는 셈하지 않소." },
+              { w:"빚쟁이", t:"명절이 끝나기 전에 이번 몫 사백 세겔. 못 내면 좌판 자리를 내놓으시오." },
+              { w:"—",      t:"장부 맨 끝 줄에 이름 하나를 적는다. 값이 아니라 빚으로 — 나사렛 예수." },
+            ], lines:["사백 세겔. 명절이 끝나기 전에."] },
+            11:{ say:[
+              { w:"빚쟁이", t:"아삽 벤 요아스. 명절 셈을 맞추러 왔소." },
+              { w:"빚쟁이", t:{ lied:"당신 몫 사백 세겔은 장부에서 지웠소. 대제사장 댁 셈이오. 받을 것도 줄 것도 없소.",
+                                else:"사백 세겔. 명절이 다 가오. 못 내면 좌판 자리를 내놓기로 했지요." } },
+              { w:"아삽",   t:{ lied:"…지웠으면 됐소.", else:"자리를 내놓겠소." } },
+              { w:"빚쟁이", t:{ lied:"그런데 얼굴이 왜 그렇소? 빚을 덜었는데.",
+                                else:"3대째 자리를? …이상한 사람이군. 그날 밤 말 한마디면 됐을 것을." } },
+            ], lines:[{ lied:"이번 셈은 깨끗하오.", else:"자리는 내일 비워 주시오." }] } } },
+          lines:["…"] },
+        /* 아삽의 7일차 — 베다니에서 온 나그네. 나병환자 시몬의 집에서 있었던 일 (막 14:3–9)
+           예수의 말(«» 안)은 개역개정 그대로만 씁니다 */
+        { id:"bethany7", name:"베다니에서 온 나그네", char:"g31_traveler", at:[20, 10], mode:"idle", dir:"down", speed:0,
+          who:"asaph", days:[7], only:"day",
+          story:{ asaph:{ 7:{ say:[
+            { w:"나그네", t:"베다니에서 오는 길이오. 나병환자 시몬의 집에서 그 선생이 식사를 했소." },
+            { w:"나그네", t:"한 여자가 순전한 나드 한 옥합을 가지고 와서, 그 옥합을 깨뜨려 그의 머리에 부었소." },
+            { w:"나그네", t:"곁에 있던 사람들이 화를 냈지. 삼백 데나리온 이상에 팔아 가난한 자들에게 줄 수 있었겠다고." },
+            { w:"나그네", t:"그런데 그 선생이 이렇게 말했소." },
+            { w:"나그네", t:"«가만 두라 너희가 어찌하여 그를 괴롭게 하느냐 그가 내게 좋은 일을 하였느니라»" },
+            { w:"나그네", t:"«가난한 자들은 항상 너희와 함께 있으니 아무 때라도 원하는 대로 도울 수 있거니와 나는 너희와 항상 함께 있지 아니하리라»" },
+            { w:"나그네", t:"«그는 힘을 다하여 내 몸에 향유를 부어 내 장례를 미리 준비하였느니라»" },
+            { w:"아삽",   t:"장례? 살아 있는 사람이?" },
+            { w:"나그네", t:"«내가 진실로 너희에게 이르노니 온 천하에 어디서든지 복음이 전파되는 곳에는 이 여자가 행한 일도 말하여 그를 기억하리라»" },
+            { w:"아삽",   t:"(삼백 데나리온을 쏟고 이름을 얻었다. 그런 셈도 있나.)" },
+          ], lines:["그 향 냄새가 아직 옷에 배어 있소."] } } },
           lines:["…"] },
 
-        { id:"merchant", name:"천 장수", char:"g12_cloth_merchant", at:[8, 14], mode:"wander", dir:"down", radius:2, speed:18, rumors:["r21", "r16", "r09", "r01"], only:"day",
+        { id:"merchant", name:"천 장수", char:"g12_cloth_merchant", at:[8, 14], mode:"wander", dir:"down", radius:2, speed:18, rumors:["r21", "r16", "r09", "r01", "r34"], only:"day",
           lines:[
             "두로에서 온 아마포입니다. 만져 보세요.",
             "값은… 오늘은 좀 깎아 드리죠.",
-          ] },
+          ],
+          /* 아삽의 9일차 해 질 녘 — 세마포를 사 간 공회원 (막 15:42–46) */
+          story:{ asaph:{ 9:{ say:[
+            { w:"천 장수", t:"해 지기 전에 다 팔렸소. 세마포 한 필 남김없이." },
+            { w:"천 장수", t:"아리마대 사람 요셉 — 존경 받는 공회원이 — 값도 안 깎고 사 갔소." },
+            { w:"천 장수", t:"총독한테 당돌히 들어가 시체를 달라 했다더군. 안식일 전날이니 저물기 전에 묻어야 한다고." },
+            { w:"—",       t:"요셉이 세마포를 사서 예수를 내려다가 그것으로 싸서 바위 속에 판 무덤에 넣어 두고 돌을 굴려 무덤 문에 놓으매" },
+            { w:"아삽",    t:"(공회원이. 어젯밤 그 공회에.)" },
+          ], lines:["세마포는 다 나갔소."] } } } },
         /* 밤에만 — 좌판이 걷힌 자리를 쓸어 담는다. 하루 값이 어땠는지는 이 사람이 안다 */
-        { id:"sweeper", name:"파장 청소꾼", char:"g01_laborer", at:[8, 14], mode:"wander", dir:"down", radius:2, speed:20, rumors:["r03", "r09"], only:"night",
+        { id:"sweeper", name:"파장 청소꾼", char:"g01_laborer", at:[8, 14], mode:"wander", dir:"down", radius:2, speed:20, rumors:["r03", "r09", "r25"], only:"night",
           lines:[
             "좌판이 다 걷혔습니다. 오늘은 일찍들 접었어요.",
             "쓸어 담은 지푸라기만 봐도 오늘 뭐가 팔렸는지 압니다.",
           ] },
-        { id:"changer", name:"환전상", char:"g13_money_changer", at:[17, 10], mode:"idle", dir:"down", speed:24, rumors:["r20", "r15", "r10"], only:"day",
+        { id:"changer", name:"환전상", char:"g13_money_changer", at:[17, 10], mode:"idle", dir:"down", speed:24, rumors:["r20", "r15", "r10", "r33"], only:"day",
           lines:[
             "성전에 바칠 돈은 여기서 바꾸셔야 합니다.",
           ] },
-        { id:"soldier", name:"로마 병사", char:"g22_legionary", at:[27, 12], mode:"patrol", dir:"down", speed:26, path:[[27, 12], [27, 20], [19, 20], [19, 12]], rumors:["r02", "r11"],
+        { id:"soldier", name:"로마 병사", char:"g22_legionary", at:[27, 12], mode:"patrol", dir:"down", speed:26, path:[[27, 12], [27, 20], [19, 20], [19, 12]], rumors:["r02", "r11", "r33"],
           lines:[
             "지나가라. 여기 서 있지 말고.",
           ] },
-        { id:"kid2", name:"심부름꾼", char:"g09_girl", at:[15, 20], mode:"wander", dir:"down", radius:6, speed:42, rumors:["r07", "r04"], only:"day",
+        { id:"kid2", name:"심부름꾼", char:"g09_girl", at:[15, 20], mode:"wander", dir:"down", radius:6, speed:42, rumors:["r07", "r04", "r25", "r33", "r34"], only:"day",
           lines:[
             "빵집 심부름 가는 길이에요!",
           ] },
-        { id:"crier", name:"호객꾼", char:"g11_spice_merchant", at:[6, 10], mode:"wander", dir:"down", radius:3, speed:20, rumors:["r21", "r22", "r03", "r14", "r09"], only:"day",
+        { id:"crier", name:"호객꾼", char:"g11_spice_merchant", at:[6, 10], mode:"wander", dir:"down", radius:3, speed:20, rumors:["r21", "r22", "r03", "r14", "r09", "r25"], only:"day",
           lines:[
             "오늘 들어온 물건입니다, 보고 가세요!",
-          ] },
+          ],
+          /* 아삽의 7일차 — 나드 한 옥합 값 (막 14:5) · 11일차 — 안식일이 지나자 향품을 사 간 여인들 (막 16:1) */
+          story:{ asaph:{
+            7:{ say:[
+              { w:"호객꾼", t:"나드? 인도에서 오는 순전한 나드 말이오? 옥합 하나면…" },
+              { w:"호객꾼", t:"삼백 데나리온은 넘소. 품꾼 한 해 품삯이지." },
+              { w:"호객꾼", t:"왜, 누가 사 간답디까? 어제 베다니에서 그걸 한 번에 다 부었다는 말이 돌던데." },
+            ], lines:["향품은 안식일 지나고 또 들어올 거요."] },
+            11:{ say:[
+              { w:"호객꾼", t:"어젯밤 해 지자마자 — 안식일이 지나자마자 — 여인 셋이 와서 향품을 사 갔소." },
+              { w:"호객꾼", t:"막달라 마리아, 야고보의 어머니 마리아, 그리고 살로메. 그 사람 몸에 바른다고." },
+              { w:"아삽",   t:"무덤 문은 큰 돌로 막았다던데." },
+              { w:"호객꾼", t:"그 생각은 못 했나 보오. 아니면, 하고도 갔거나." },
+            ], lines:["향품은 다 나갔소. 바르러 간다고."] } } } },
         { id:"donkey", name:"당나귀", sprite:"x15_donkey", at:[21, 20], mode:"wander", dir:"down", radius:3, speed:16, only:"day",
           lines:[
             "히힝—",
@@ -492,21 +568,21 @@
       ],
 
       npcs: [
-        { id:"scribe", name:"서기관", char:"g18_scribe", at:[12, 15], mode:"idle", dir:"up", speed:24, rumors:["r18", "r14", "r06", "r03"], only:"day",
+        { id:"scribe", name:"서기관", char:"g18_scribe", at:[12, 15], mode:"idle", dir:"up", speed:24, rumors:["r18", "r14", "r06", "r03", "r26", "r29"], only:"day",
           lines:[
             "두루마리를 함부로 만지지 마시오.",
             "오늘은 순례자가 유독 많군.",
           ] },
-        { id:"pilgrim1", name:"순례자", char:"g29_pilgrim_father", at:[14, 13], mode:"wander", dir:"down", radius:4, speed:22, rumors:["r03", "r13"], only:"day",
+        { id:"pilgrim1", name:"순례자", char:"g29_pilgrim_father", at:[14, 13], mode:"wander", dir:"down", radius:4, speed:22, rumors:["r03", "r13", "r32"], only:"day",
           lines:[
             "갈릴리에서 사흘을 걸어왔습니다.",
           ] },
-        { id:"pilgrim2", name:"순례자", char:"g30_pilgrim_mother", at:[20, 9], mode:"wander", dir:"down", radius:5, speed:26, rumors:["r21", "r17", "r05"], only:"day",
+        { id:"pilgrim2", name:"순례자", char:"g30_pilgrim_mother", at:[20, 9], mode:"wander", dir:"down", radius:5, speed:26, rumors:["r21", "r17", "r05", "r29", "r32"], only:"day",
           lines:[
             "이런 뜰은 처음 봅니다.",
           ] },
         /* 밤에만 — 뜰 문을 닫고 등을 켜는 당번. 낮 순례자가 섰던 자리에 선다 */
-        { id:"lamplit", name:"밤 당번 레위인", char:"g20_levite", at:[14, 13], mode:"idle", dir:"down", speed:20, rumors:["r05", "r06"], only:"night",
+        { id:"lamplit", name:"밤 당번 레위인", char:"g20_levite", at:[14, 13], mode:"idle", dir:"down", speed:20, rumors:["r05", "r06", "r26", "r10"], only:"night",
           lines:[
             "뜰은 닫았습니다. 등만 켜 두는 중입니다.",
           ],
@@ -596,7 +672,98 @@
         { id:"listen2", name:"듣는 사람", char:"g30_pilgrim_mother", at:[23, 11], mode:"idle", dir:"up", speed:0,
           who:"asaph", days:[6], lines:["저분 말씀은 끝이 없어요."] },
 
-        { id:"guard2", name:"성전 경비", char:"g20_levite", at:[8, 9], mode:"patrol", dir:"down", speed:24, path:[[8, 9], [19, 9], [19, 14], [8, 14]], rumors:["r17", "r15", "r06"],
+        /* ══ 아삽의 7일차 — 이틀이 지나면 유월절 (막 14:1–2, 10–11) ══
+             낮 — 갈릴리 말씨의 사내가 대리석 집(대제사장 쪽)으로 듭니다. 곁에 다가가면 걷기 시작해서
+             문 앞에 닿으면 자리를 뜹니다 (js/quest.js 의 see · watch).
+             밤 — 그 문 앞에 조합 빚쟁이가 섭니다. 내일 밤의 갈림길이 여기서 놓입니다 */
+        { id:"judas7", name:"갈릴리 말씨의 사내", char:"b16_judas_iscariot", at:[16, 11], mode:"march", dir:"right", speed:28,
+          path:[[16, 11], [20, 11], [20, 16], [22, 16]], trigger:"see", vanish:true,
+          who:"asaph", days:[7], only:"day",
+          lines:["(대리석 집 쪽을 보고 있다)"] },
+        { id:"collector7", name:"조합 빚쟁이", char:"g26_wealthy_merchant", at:[24, 16], mode:"idle", dir:"left", speed:0,
+          who:"asaph", days:[7], only:"night",
+          story:{ asaph:{ 7:{ say:[
+            { w:"빚쟁이", t:"아삽 벤 요아스. 장사는 좀 됐소?" },
+            { w:"아삽",   t:"사백의 반의반도 못 됐소." },
+            { w:"빚쟁이", t:"그럴 테지. 그래서 하는 말인데 — 대제사장 댁에서 그 갈릴리 사람을 두고 말해 줄 사람을 찾소." },
+            { w:"빚쟁이", t:"당신은 그 사람 때문에 손해 본 사람이니, 할 말이 있을 것 아니오." },
+            { w:"빚쟁이", t:"말 한마디면 이번 몫 사백 세겔을 장부에서 지워 준다더군. 내일 밤, 이 집 뜰로 오시오." },
+            { w:"—",      t:"대답하지 않았다. 대답하지 않은 것을 그도 셈했을 것이다." },
+          ], lines:["내일 밤, 이 집 뜰로."] } } },
+          lines:["…"] },
+
+        /* ══ 아삽의 8일차 밤 — 대제사장 집 뜰 (막 14:53–72) ══
+             올리브 뜰에서 그 사람이 잡혀 온 뒤(after:'arrested')에야 뜰에 불을 피우고 사람들이 모입니다.
+             화톳불은 그날 밤에만 있어야 해서 물건(objs)이 아니라 사람처럼 세웁니다 — 물건은 날을 가리지 않으니까요.
+             증언을 마치면(mark:'testified') 문틈으로 공회가 보입니다. 성경 구절과 예수의 말은 개역개정 그대로만 씁니다 */
+        { id:"fire8", name:"화톳불", sprite:"x07_campfire", at:[20, 17], mode:"idle", dir:"down", speed:0, firm:true, light:true,
+          who:"asaph", days:[8], only:"night", after:"arrested",
+          lines:["대제사장 집 아랫사람들이 쬐는 불이다."] },
+        { id:"peter8", name:"불 쬐는 사람", char:"b05_peter", at:[19, 17], mode:"idle", dir:"right", speed:0,
+          who:"asaph", days:[8], only:"night", after:"arrested",
+          story:{ asaph:{ 8:{ say:[
+            { w:"—",            t:"대제사장 집 아랫사람들이 불을 쬔다. 그 틈에 낯선 사내 하나가 섞여 앉았다." },
+            { w:"—",            t:"대제사장의 여종 하나가 와서" },
+            { w:"여종",         t:"너도 나사렛 예수와 함께 있었도다." },
+            { w:"불 쬐는 사람", t:"나는 네가 말하는 것이 무엇인지 알지도 못하고 깨닫지도 못하겠노라." },
+            { w:"—",            t:"갈릴리 말씨다. 올리브 뜰에서 흩어져 달아난 사람들 가운데 있던 얼굴이다." },
+          ], lines:["(불만 보고 있다)"] } } },
+          lines:["…"] },
+        { id:"maid8", name:"대제사장의 여종", char:"g02_housewife", at:[20, 18], mode:"idle", dir:"up", speed:0,
+          who:"asaph", days:[8], only:"night", after:"arrested",
+          lines:["이 사람은 그 도당이라니까."] },
+        { id:"servant8", name:"대제사장 집 사람", char:"g18_scribe", at:[22, 16], mode:"idle", dir:"down", speed:0,
+          who:"asaph", days:[8], only:"night", after:"arrested",
+          story:{ asaph:{ 8:{ say:[
+            { w:"대제사장 집 사람", t:"아삽 벤 요아스. 왔구려." },
+            { w:"—",                t:"안에서 증인들이 차례로 불려 들어갔다 나온다. 나오는 얼굴마다 셈이 안 맞는다는 표정이다." },
+            { w:"—",                t:"조합 빚쟁이가 문 곁에 서 있다. 눈이 마주친다." },
+            { w:"대제사장 집 사람", t:"당신 차례요." },
+          ], lines:["안에서 부르면 들어가시오."] } } },
+          lines:["…"] },
+        { id:"jesus8b", name:"나사렛 예수", char:"b01_jesus", at:[23, 16], mode:"idle", dir:"down", speed:0, firm:true,
+          who:"asaph", days:[8], only:"night", after:"testified",
+          story:{ asaph:{ 8:{ say:[
+            { w:"—",           t:"문이 반쯤 열려 있다. 공회가 둘러앉았고, 가운데 그 사람이 서 있다." },
+            { w:"—",           t:"그 증언도 서로 일치하지 않더라" },
+            { w:"대제사장",    t:"너는 아무 대답도 없느냐 이 사람들이 너를 치는 증거가 어떠하냐." },
+            { w:"—",           t:"침묵하고 아무 대답도 아니하시거늘" },
+            { w:"대제사장",    t:"네가 찬송 받을 이의 아들 그리스도냐." },
+            { w:"나사렛 예수", t:"내가 그니라 인자가 권능자의 우편에 앉은 것과 하늘 구름을 타고 오는 것을 너희가 보리라." },
+            { w:"—",           t:"대제사장이 자기 옷을 찢으며 이르되" },
+            { w:"대제사장",    t:"우리가 어찌 더 증인을 요구하리요." },
+            { w:"아삽",        t:{ lied:"(내 말도 그 일치하지 않는 증언 가운데 하나였다. 판결은 증언에서 나지 않았다.)",
+                                   else:"(나는 아무 말도 보태지 않았다. 판결은 증언에서 나지 않았다.)" } },
+            { w:"—",           t:"그들이 다 예수를 사형에 해당한 자로 정죄하고" },
+          ], lines:["(문틈 너머, 서 있다)"] } } },
+          lines:["…"] },
+        { id:"collector8", name:"조합 빚쟁이", char:"g26_wealthy_merchant", at:[24, 16], mode:"idle", dir:"left", speed:0,
+          who:"asaph", days:[8], only:"night", after:"arrested",
+          lines:["(문 곁에서 기다린다)"] },
+
+        /* ══ 아삽의 9일차 — 제9시, 성소 휘장 (막 15:33–38) ══
+             아삽은 처형 장소에 가지 않습니다. 어둠이 걷힌 뒤(after:'ninth') 성소에서 레위인이 나오고,
+             성 밖에서 돌아온 사람이 그 시각의 일을 전합니다 — 십자가는 말로만 전해집니다 */
+        { id:"levite9", name:"성소에서 나온 레위인", char:"g20_levite", at:[14, 10], mode:"idle", dir:"down", speed:0,
+          who:"asaph", days:[9], after:"ninth",
+          story:{ asaph:{ 9:{ say:[
+            { w:"레위인", t:"…봤소? 아니, 못 봤겠지. 여기서는 안 보이니." },
+            { w:"레위인", t:"제9시에 — 어둠이 걷히던 그때 — 성소 안에서 소리가 났소." },
+            { w:"—",      t:"이에 성소 휘장이 위로부터 아래까지 찢어져 둘이 되니라" },
+            { w:"레위인", t:"위로부터 아래까지. 사람 손이 닿지 않는 데서부터." },
+            { w:"아삽",   t:"…" },
+          ], lines:["(떨리는 손으로 등잔을 다시 켠다)"] } } },
+          lines:["…"] },
+        /* 이 사람은 story 를 두지 않습니다 — say 가 있으면 소문(r31)이 두 번째 말 걸기로 밀리니까요 */
+        { id:"pilgrim9", name:"성 밖에서 돌아온 사람", char:"g03_fisherman", at:[12, 3], mode:"idle", dir:"down", speed:0,
+          who:"asaph", days:[9], after:"ninth", rumors:["r31"],
+          lines:[
+            "성 밖 언덕에서 오는 길이오.",
+            "제9시에 그 사람이 크게 소리 질렀소. «엘리 엘리 라마 사박다니»",
+            "나의 하나님, 나의 하나님 어찌하여 나를 버리셨나이까 — 그런 뜻이라더군.",
+          ] },
+
+        { id:"guard2", name:"성전 경비", char:"g20_levite", at:[8, 9], mode:"patrol", dir:"down", speed:24, path:[[8, 9], [19, 9], [19, 14], [8, 14]], rumors:["r17", "r15", "r06", "r26", "r29", "r32"],
           lines:[
             "안뜰은 이쪽이 아닙니다.",
           ] },
@@ -764,20 +931,97 @@
           ], lines:["(가지를 꼭 쥐고 문 쪽을 보고 있다)"] } } },
           lines:["…"] },
 
-        { id:"gatekeep", name:"문지기", char:"g23_centurion", at:[17, 7], mode:"idle", dir:"left", speed:24, rumors:["r23", "r02", "r07"],
+        /* ══ 아삽의 8일차 밤 — 검과 몽치를 가진 무리 (막 14:43) ══
+             횃불을 든 앞장선 사내 뒤로 무리가 성문을 나섭니다. 앞장선 사내 곁에 다가가면 걷기 시작하고(trigger),
+             나머지는 그를 따라(lead) 문루 아래까지 걸어가 성 밖으로 사라집니다(vanish) */
+        { id:"torch8", name:"앞장선 사내", char:"b16_judas_iscariot", at:[14, 13], mode:"march", dir:"up", speed:30, light:true,
+          path:[[14, 13], [14, 6]], trigger:"see", vanish:true,
+          who:"asaph", days:[8], only:"night",
+          lines:["…"] },
+        { id:"mob8a", name:"검을 든 사람", char:"g20_levite", at:[13, 14], mode:"march", dir:"up", speed:30, light:true,
+          path:[[13, 14], [13, 7]], lead:"torch8", vanish:true,
+          who:"asaph", days:[8], only:"night",
+          lines:["비켜라."] },
+        { id:"mob8b", name:"몽치를 든 사람", char:"g01_laborer", at:[15, 14], mode:"march", dir:"up", speed:30,
+          path:[[15, 14], [15, 7]], lead:"torch8", vanish:true,
+          who:"asaph", days:[8], only:"night",
+          lines:["비켜라."] },
+        { id:"mob8c", name:"검을 든 사람", char:"g20_levite", at:[14, 15], mode:"march", dir:"up", speed:30, light:true,
+          path:[[14, 15], [14, 8]], lead:"torch8", vanish:true,
+          who:"asaph", days:[8], only:"night",
+          lines:["비켜라."] },
+
+        /* ══ 아삽의 9일차 — 병영 뜰, 총독이 무리에게 묻는다 (막 15:1–15) ══
+             판결이 나면(sets:'sentenced') 결박된 사람과 바라바는 자리를 뜨고, 끌려 나가는 행렬이 문루로 나갑니다 (막 15:20–21).
+             빚쟁이는 그날 밤 거짓 증언을 한 회차(after:'lied')에만 곁에 섭니다. 성경 구절과 예수의 말은 개역개정 그대로만 씁니다 */
+        { id:"pilate9", name:"총독", char:"b17_pontius_pilate", at:[3, 9], mode:"idle", dir:"down", speed:0, firm:true,
+          who:"asaph", days:[9], goneAfter:"ninth",
+          story:{ asaph:{ 9:{ say:[
+            { w:"—",           t:"병영 뜰. 결박된 사람이 총독 앞에 서 있다. 대제사장들이 곁에서 여러 가지로 고발한다." },
+            { w:"총독",        t:"네가 유대인의 왕이냐." },
+            { w:"나사렛 예수", t:"네 말이 옳도다." },
+            { w:"총독",        t:"아무 대답도 없느냐 그들이 얼마나 많은 것으로 너를 고발하는가 보라." },
+            { w:"—",           t:"예수께서 다시 아무 말씀으로도 대답하지 아니하시니 빌라도가 놀랍게 여기더라" },
+            { w:"—",           t:"명절이 되면 백성들이 요구하는 대로 죄수 한 사람을 놓아 주는 전례가 있더니" },
+            { w:"—",           t:"민란을 꾸미고 그 민란중에 살인하고 체포된 자 중에 바라바라 하는 자가 있는지라" },
+            { w:"총독",        t:"너희는 내가 유대인의 왕을 너희에게 놓아 주기를 원하느냐." },
+            { w:"—",           t:"그러나 대제사장들이 무리를 충동하여 도리어 바라바를 놓아 달라 하게 하니" },
+            { w:"총독",        t:"그러면 너희가 유대인의 왕이라 하는 이를 내가 어떻게 하랴." },
+            { w:"무리",        t:"그를 십자가에 못 박게 하소서!" },
+            { w:"총독",        t:"어찜이냐 무슨 악한 일을 하였느냐." },
+            { w:"무리",        t:"십자가에 못 박게 하소서!" },
+            { w:"아삽",        t:{ lied:"(곁에서 빚쟁이가 어깨를 친다. 목이 먼저 움직인다 — 십자가에 못 박게 하소서.)",
+                                   else:"(입이 열리지 않는다. 아무도 내 입을 보지 않는다.)" } },
+            { w:"—",           t:"빌라도가 무리에게 만족을 주고자 하여 바라바는 놓아 주고 예수는 채찍질하고 십자가에 못 박히게 넘겨 주니라" },
+          ], lines:["(무리를 내려다본다)"] } } },
+          lines:["…"] },
+        { id:"jesus9a", name:"결박된 사람", char:"b01_jesus", at:[5, 9], mode:"idle", dir:"down", speed:0, firm:true,
+          who:"asaph", days:[9], goneAfter:"sentenced",
+          lines:["(아무 말씀으로도 대답하지 않는다)"] },
+        { id:"barabbas9", name:"바라바", char:"b24_barabbas", at:[1, 9], mode:"idle", dir:"down", speed:0,
+          who:"asaph", days:[9], goneAfter:"sentenced",
+          lines:["(묶인 손으로 무리를 본다)"] },
+        { id:"jesus9", name:"나사렛 예수", char:"b01_jesus", at:[9, 10], mode:"march", dir:"right", speed:22, firm:true,
+          path:[[9, 10], [13, 10], [13, 6]], trigger:"see", vanish:true,
+          who:"asaph", days:[9], after:"sentenced",
+          lines:["…"] },
+        { id:"simon9", name:"구레네 사람", char:"b23_simon_cyrene", at:[8, 10], mode:"march", dir:"right", speed:22,
+          path:[[8, 10], [12, 10], [12, 7]], lead:"jesus9", vanish:true,
+          who:"asaph", days:[9], after:"sentenced",
+          lines:["(무거운 나무를 지고 간다)"] },
+        { id:"sold9", name:"로마 병사", char:"g22_legionary", at:[10, 10], mode:"march", dir:"right", speed:22, firm:true,
+          path:[[10, 10], [14, 10], [14, 7]], lead:"jesus9", vanish:true,
+          who:"asaph", days:[9], after:"sentenced",
+          lines:["물러서라."] },
+        { id:"collector9", name:"조합 빚쟁이", char:"g26_wealthy_merchant", at:[6, 11], mode:"idle", dir:"up", speed:0,
+          who:"asaph", days:[9], after:"lied", goneAfter:"ninth",
+          lines:["간밤에 한 말이 있잖소. 오늘은 목소리만 보태면 되오."] },
+        /* 외치는 무리 — 판결이 날 때까지 «십자가에 못 박게 하소서!» 를 외치고(hush), 제9시에 흩어집니다 */
+        { id:"cr9a", name:"외치는 사람", char:"g29_pilgrim_father",  at:[1, 11],  mode:"idle", dir:"up", speed:0, who:"asaph", days:[9], crowd:true, murmur:"십자가에 못 박게 하소서!", hush:"sentenced", goneAfter:"ninth", lines:["…"] },
+        { id:"cr9b", name:"외치는 사람", char:"g30_pilgrim_mother",  at:[2, 11],  mode:"idle", dir:"up", speed:0, who:"asaph", days:[9], crowd:true, murmur:"십자가에 못 박게 하소서!", hush:"sentenced", goneAfter:"ninth", lines:["…"] },
+        { id:"cr9c", name:"외치는 사람", char:"g08_boy",             at:[3, 11],  mode:"idle", dir:"up", speed:0, who:"asaph", days:[9], crowd:true, murmur:"십자가에 못 박게 하소서!", hush:"sentenced", goneAfter:"ninth", lines:["…"] },
+        { id:"cr9d", name:"외치는 사람", char:"g01_laborer",         at:[4, 11],  mode:"idle", dir:"up", speed:0, who:"asaph", days:[9], crowd:true, murmur:"십자가에 못 박게 하소서!", hush:"sentenced", goneAfter:"ninth", lines:["…"] },
+        { id:"cr9e", name:"외치는 사람", char:"g32_diaspora_pilgrim",at:[7, 11],  mode:"idle", dir:"up", speed:0, who:"asaph", days:[9], crowd:true, murmur:"십자가에 못 박게 하소서!", hush:"sentenced", goneAfter:"ninth", lines:["…"] },
+        { id:"cr9f", name:"외치는 사람", char:"g06_old_woman",       at:[8, 11],  mode:"idle", dir:"up", speed:0, who:"asaph", days:[9], crowd:true, murmur:"십자가에 못 박게 하소서!", hush:"sentenced", goneAfter:"ninth", lines:["…"] },
+        { id:"cr9g", name:"외치는 사람", char:"g03_fisherman",       at:[9, 11],  mode:"idle", dir:"up", speed:0, who:"asaph", days:[9], crowd:true, murmur:"십자가에 못 박게 하소서!", hush:"sentenced", goneAfter:"ninth", lines:["…"] },
+        { id:"cr9h", name:"외치는 사람", char:"g09_girl",            at:[10, 11], mode:"idle", dir:"up", speed:0, who:"asaph", days:[9], crowd:true, murmur:"십자가에 못 박게 하소서!", hush:"sentenced", goneAfter:"ninth", lines:["…"] },
+        { id:"cr9i", name:"외치는 사람", char:"g31_traveler",        at:[2, 13],  mode:"idle", dir:"up", speed:0, who:"asaph", days:[9], crowd:true, murmur:"십자가에 못 박게 하소서!", hush:"sentenced", goneAfter:"ninth", lines:["…"] },
+        { id:"cr9j", name:"외치는 사람", char:"g05_old_man",         at:[9, 13],  mode:"idle", dir:"up", speed:0, who:"asaph", days:[9], crowd:true, murmur:"십자가에 못 박게 하소서!", hush:"sentenced", goneAfter:"ninth", lines:["…"] },
+
+        { id:"gatekeep", name:"문지기", char:"g23_centurion", at:[17, 7], mode:"idle", dir:"left", speed:24, rumors:["r23", "r02", "r07", "r30", "r35"],
           lines:[
             "해 지기 전에 돌아오시오.",
             "밤에는 문을 닫습니다.",
           ] },
-        { id:"legion", name:"로마 군단병", char:"g22_legionary", at:[11, 11], mode:"patrol", dir:"down", speed:28, path:[[11, 11], [20, 11], [20, 16], [11, 16]], rumors:["r11"],
+        { id:"legion", name:"로마 군단병", char:"g22_legionary", at:[11, 11], mode:"patrol", dir:"down", speed:28, path:[[11, 11], [20, 11], [20, 16], [11, 16]], rumors:["r11", "r30"],
           lines:[
             "통행증은 있소?",
           ] },
-        { id:"trader", name:"대상 상인", char:"g26_wealthy_merchant", at:[24, 16], mode:"wander", dir:"down", radius:4, speed:20, rumors:["r16", "r07", "r01"],
+        { id:"trader", name:"대상 상인", char:"g26_wealthy_merchant", at:[24, 16], mode:"wander", dir:"down", radius:4, speed:20, rumors:["r16", "r07", "r01", "r30", "r31"],
           lines:[
             "낙타는 성 밖에 두고 왔습니다.",
           ] },
-        { id:"porter", name:"문지기 조수", char:"g01_laborer", at:[6, 9], mode:"wander", dir:"down", radius:3, speed:24, rumors:["r22", "r11", "r02"],
+        { id:"porter", name:"문지기 조수", char:"g01_laborer", at:[6, 9], mode:"wander", dir:"down", radius:3, speed:24, rumors:["r22", "r11", "r02", "r30", "r35"],
           lines:[
             "짐은 저쪽에 부리세요.",
           ] },
@@ -889,13 +1133,66 @@
       ],
 
       npcs: [
-        { id:"farmer", name:"올리브 농부", char:"g01_laborer", at:[23, 16], mode:"wander", dir:"down", radius:3, speed:20, rumors:["r19", "r24", "r05", "r13", "r12"], only:"day",
+        /* ══ 아삽의 8일차 밤 — 올리브 뜰 (막 14:43–50) ══
+             횃불이 한곳에 모여 있습니다. 장면이 끝나면(sets:'arrested') 모두 자리를 뜹니다 —
+             잡혀 간 사람은 그 밤 성전 뜰의 대리석 집 앞(대제사장 집 뜰)에서 다시 보입니다. 예수의 말은 개역개정 그대로만 씁니다 */
+        { id:"jesus8", name:"나사렛 예수", char:"b01_jesus", at:[16, 10], mode:"idle", dir:"down", speed:0, firm:true,
+          who:"asaph", days:[8], only:"night", goneAfter:"arrested",
+          story:{ asaph:{ 8:{ say:[
+            { w:"—",           t:"올리브 뜰. 횃불이 한곳에 모여 있다." },
+            { w:"—",           t:"이에 와서 곧 예수께 나아와 랍비여 하고 입을 맞추니" },
+            { w:"—",           t:"그들이 예수께 손을 대어 잡거늘" },
+            { w:"나사렛 예수", t:"너희가 강도를 잡는 것 같이 검과 몽치를 가지고 나를 잡으러 나왔느냐." },
+            { w:"나사렛 예수", t:"내가 날마다 너희와 함께 성전에 있으면서 가르쳤으되 너희가 나를 잡지 아니하였도다 그러나 이는 성경을 이루려 함이니라." },
+            { w:"—",           t:"제자들이 다 예수를 버리고 도망하니라" },
+            { w:"아삽",        t:"(날마다 성전에. 나도 그 뜰에 날마다 있었다.)" },
+          ] } } },
+          lines:["…"] },
+        { id:"judas8", name:"앞장선 사내", char:"b16_judas_iscariot", at:[17, 10], mode:"idle", dir:"left", speed:0, light:true,
+          who:"asaph", days:[8], only:"night", goneAfter:"arrested",
+          lines:["…"] },
+        { id:"mob8d", name:"검을 든 사람", char:"g20_levite", at:[15, 11], mode:"idle", dir:"up", speed:0, light:true,
+          who:"asaph", days:[8], only:"night", goneAfter:"arrested",
+          lines:["물러서시오."] },
+        { id:"mob8e", name:"몽치를 든 사람", char:"g01_laborer", at:[17, 11], mode:"idle", dir:"up", speed:0,
+          who:"asaph", days:[8], only:"night", goneAfter:"arrested",
+          lines:["물러서시오."] },
+
+        /* ══ 아삽의 11일차 — 안식 후 첫날 (막 16:1–8) ══
+             바위(무덤) 곁에 굴려진 돌이 비켜나 있습니다. 돌도 그날에만 있어야 해서 sprite 를 단 사람처럼 세웁니다.
+             여인들은 무서워 아무에게 아무 말도 하지 못합니다 — 그래서 대사도 거기서 멈춥니다 */
+        { id:"stone11", name:"굴려진 돌", sprite:"n07_boulder", at:[4, 3], mode:"idle", dir:"down", speed:0, firm:true,
+          who:"asaph", days:[11],
+          story:{ asaph:{ 11:{ say:[
+            { w:"—",    t:"바위 곁에 큰 돌 하나가 비켜나 있다. 무덤 문을 막았던 돌이다." },
+            { w:"—",    t:"눈을 들어본즉 벌써 돌이 굴려져 있는데 그 돌이 심히 크더라" },
+            { w:"아삽", t:"(여인 셋이서는 못 굴린다. 장정 넷이라도 품삯을 넉넉히 줘야 한다.)" },
+          ], lines:["(무덤 문에서 비켜나 있다)"] } } },
+          // sprite 를 단 것은 이야기를 들은 뒤 머리 위 한 마디로만 답합니다(main.js 의 barks) — 그 한 마디는 이 lines 에서 옵니다
+          lines:["(무덤 문에서 비켜나 있다)"] },
+        { id:"woman11", name:"떨고 있는 여인", char:"b03_mary_magdalene", at:[6, 4], mode:"idle", dir:"right", speed:0,
+          who:"asaph", days:[11],
+          story:{ asaph:{ 11:{ say:[
+            { w:"—",    t:"여인 하나가 무덤 쪽에서 뛰어나온다. 둘이 뒤따른다. 손에 향품을 그대로 들었다." },
+            { w:"아삽", t:"…무슨 일이오?" },
+            { w:"—",    t:"여자들이 몹시 놀라 떨며 나와 무덤에서 도망하고 무서워하여 아무에게 아무 말도 하지 못하더라" },
+            { w:"—",    t:"어젯밤 향품 장수에게서 향품을 사 간 그 여인들이다." },
+          ], lines:["(떨며 아무 말도 하지 않는다)"] } } },
+          lines:["…"] },
+        { id:"woman11b", name:"함께 온 여인", char:"g30_pilgrim_mother", at:[8, 4], mode:"idle", dir:"left", speed:0,
+          who:"asaph", days:[11],
+          lines:["(떨며 아무 말도 하지 않는다)"] },
+        { id:"woman11c", name:"함께 온 여인", char:"g02_housewife", at:[9, 4], mode:"idle", dir:"left", speed:0,
+          who:"asaph", days:[11],
+          lines:["(떨며 아무 말도 하지 않는다)"] },
+
+        { id:"farmer", name:"올리브 농부", char:"g01_laborer", at:[23, 16], mode:"wander", dir:"down", radius:3, speed:20, rumors:["r19", "r24", "r05", "r13", "r12", "r35"], only:"day",
           lines:[
             "압착기는 수확철에만 돌립니다.",
             "올해는 비가 적어 열매가 작아요.",
           ] },
-        /* 밤에만 — 골짜기 건너에서 밤을 새우는 무리. 농부가 들어간 자리에 선다 */
-        { id:"torch", name:"횃불 든 사내", char:"g32_diaspora_pilgrim", at:[23, 16], mode:"idle", dir:"down", speed:20, rumors:["r12", "r13", "r05"], only:"night",
+        /* 밤에만 — 골짜기 건너에서 밤을 새우는 무리. 농부가 들어간 자리에 선다. 든 횃불이 둘레를 밝힌다(light) */
+        { id:"torch", name:"횃불 든 사내", char:"g32_diaspora_pilgrim", at:[23, 16], mode:"idle", dir:"down", speed:20, light:true, rumors:["r12", "r13", "r05"], only:"night",
           lines:[
             "불을 좀 멀리 두시오. 여기서는 눈이 밝으면 손해요.",
             "밤마다 사람이 늘어요. 성 안에서는 못 하는 말들을 여기서 합니다.",
@@ -920,7 +1217,7 @@
           lines:[
             "메에—",
           ] },
-        { id:"woman2", name:"물 긷는 여인", char:"g02_housewife", at:[11, 10], mode:"wander", dir:"down", radius:3, speed:18, rumors:["r13", "r05"], only:"day",
+        { id:"woman2", name:"물 긷는 여인", char:"g02_housewife", at:[11, 10], mode:"wander", dir:"down", radius:3, speed:18, rumors:["r13", "r05", "r35"], only:"day",
           lines:[
             "이 우물 물이 제일 답니다.",
           ] },
@@ -994,7 +1291,16 @@
           lines:[
             "유월절이라 옥상까지 손님을 받습니다.",
             "아래 골목은 발 디딜 틈도 없어요.",
-          ] },
+          ],
+          /* 아삽의 8일차 — 물동이를 진 사내를 따라온 두 사람이 이 집 다락방을 얻었습니다 (막 14:14–15) */
+          story:{ asaph:{ 8:{ say:[
+            { w:"집주인", t:"아삽 아니오. 방값 물으러 왔소? 그 방은 나갔소." },
+            { w:"—",      t:"아까 물동이를 진 사내 뒤를 따라온 두 사람이 이 집 주인에게 말을 전했다고 한다." },
+            { w:"집주인", t:"«선생님의 말씀이 내가 내 제자들과 함께 유월절 음식을 먹을 나의 객실이 어디 있느냐 하시더라» — 그렇게 묻더이다." },
+            { w:"집주인", t:"그래서 보여 줬소. 자리를 펴고 준비한 큰 다락방을." },
+            { w:"아삽",   t:"방값은? 두 배라더니." },
+            { w:"집주인", t:"…묻지 않았소. 이상하지, 묻고 싶지가 않았소." },
+          ], lines:["오늘 밤 그 방은 손님이 있소."] } } } },
       ],
 
       portals: [

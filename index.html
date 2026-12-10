@@ -152,6 +152,20 @@
       </div>
     </div>
 
+    <!-- ── 갈림길 — 한 번뿐인 고르기 (js/quest.js 의 choice). 저절로 닫히지 않습니다 ── -->
+    <div class="qcard qcard--choice" id="choiceCard">
+      <div class="qcard__box">
+        <div class="qcard__lab"><i>?</i><span id="chLab">—</span></div>
+        <div class="qcard__t" id="chT">—</div>
+        <p class="qcard__say" id="chQ"></p>
+        <div class="qcard__opts">
+          <button class="qcard__opt" id="chA" type="button"><span class="k">1</span><span class="qcard__optT">—</span></button>
+          <button class="qcard__opt" id="chB" type="button"><span class="k">2</span><span class="qcard__optT">—</span></button>
+        </div>
+        <p class="qcard__hint"><span class="k">1 · 2 를 누르거나 W/S 로 짚고 SPACE, 또는 </span>눌러서 고릅니다. 한 번 고르면 되돌릴 수 없습니다</p>
+      </div>
+    </div>
+
     <!-- ── 작은 판 «흠 검사» — js/mini.js. 좌판 앞에서 SPACE 로 열립니다 ── -->
     <div class="mini" id="mini">
       <div class="mini__box">

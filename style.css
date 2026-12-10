@@ -469,6 +469,23 @@ body.is-joel #btnNotes,
 .qcard--between .qcard__say{white-space:pre-line;font-size:12px;line-height:1.85;color:#B9C2B9;}
 .qcard--between.is-final .qcard__box{border-color:var(--gold);box-shadow:0 0 0 1px rgba(242,200,107,.2), 0 12px 38px rgba(0,0,0,.66);}
 .qcard--between.is-final .qcard__t{color:var(--gold);font-size:15px;}
+/* 갈림길 — 한 번뿐인 고르기 (js/quest.js 의 choice). 놓친 일(.qcard__miss.is-miss)과 같은 붉은빛 테두리로,
+   되돌릴 수 없는 카드라는 것이 글보다 먼저 보이게. 바탕을 눌러도 닫히지 않고 대답 둘 중 하나를 골라야 넘어갑니다 */
+.qcard--choice .qcard__box{width:min(420px,100%);border-color:#C8735F;box-shadow:0 0 0 1px rgba(200,115,95,.2), 0 12px 38px rgba(0,0,0,.66);}
+.qcard--choice .qcard__lab{color:#E0A08C;}
+.qcard--choice .qcard__lab i{background:#E0A08C;}
+.qcard--choice .qcard__say{white-space:pre-line;color:#B9C2B9;}
+.qcard__opts{display:flex;flex-direction:column;gap:7px;margin-top:12px;}
+.qcard__opt{display:flex;align-items:flex-start;gap:9px;width:100%;padding:9px 11px;cursor:pointer;text-align:left;
+            font:inherit;font-size:12px;line-height:1.55;color:var(--parch);background:rgba(255,255,255,.03);border:1px solid #4A554C;border-radius:4px;}
+.qcard__opt .k{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:3px;font-family:var(--mono);font-size:10px;color:#12170F;background:#B9C2B9;}
+.qcard__opt:hover,.qcard__opt.is-at{border-color:var(--gold);background:rgba(242,200,107,.08);}
+.qcard__opt.is-at .k{background:var(--gold);}
+.qcard__opt[hidden]{display:none;}
+.qcard__hint{margin:9px 0 0;font-size:10px;line-height:1.5;color:#8A948B;}
+/* 손가락 기기에서는 대답 단추를 바로 누르므로 앞의 숫자(1 · 2)는 군더더기입니다.
+   .qcard__opt .k 가 위의 «.k 숨기기» 보다 세서, 여기서 한 번 더 숨깁니다 */
+@media (pointer:coarse){ .qcard__opt .k{display:none;} }
 .qcard--joel .qcard__box{border-color:#7E9BD8;
                          box-shadow:0 0 0 1px rgba(126,155,216,.18), 0 12px 38px rgba(0,0,0,.66);}
 .qcard--joel .qcard__lab{color:#A9C2F0;}
@@ -510,7 +527,7 @@ body.is-joel #btnNotes,
 .qcard__lab i{display:grid;place-items:center;width:15px;height:15px;border-radius:50%;
               background:var(--gold);color:#12170F;font-size:9px;font-style:normal;font-weight:700;}
 .qcard__t{margin-top:6px;font-size:13.5px;font-weight:600;line-height:1.4;color:var(--parch);}
-.qcard__say{margin:7px 0 0;font-size:11.5px;line-height:1.7;color:#98A29A;}
+.qcard__say{margin:7px 0 0;font-size:11.5px;line-height:1.7;color:#98A29A;white-space:pre-line;}   /* 글에 적어 둔 줄바꿈(\n)을 그대로 */
 .qcard__say:empty{display:none;}
 .qcard__link{margin:11px 0 9px;text-align:center;font-size:14px;color:var(--gold);
              animation:qcDrop 1.2s ease-in-out infinite;}
@@ -1030,6 +1047,12 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
   .qcard__way{font-size:9.5px;}
   .qcard__go{margin-top:10px;padding:7px 0;font-size:9px;}
   .qcard__miss{font-size:9.5px;padding:6px 8px;margin-top:7px;}
+  /* 갈림길 — 물음 네 줄에 대답 둘. 눕힌 폰(높이 390px)에서도 화면 밖으로 넘치지 않게 — 넘치면 카드 안에서 굴립니다 */
+  .qcard--choice .qcard__box{max-height:calc(100% - 16px);overflow:auto;}
+  .qcard__opts{gap:5px;margin-top:9px;}
+  .qcard__opt{padding:7px 9px;font-size:11px;line-height:1.5;}
+  .qcard__opt .k{width:16px;height:16px;font-size:9px;}
+  .qcard__hint{margin-top:7px;font-size:9px;}
   .ledger{font-size:10.5px;padding:7px 9px;gap:4px 10px;margin-top:9px;}
   .ledger dt{font-size:9px;}
   .brief__clock{font-size:9.5px;margin-top:7px;}

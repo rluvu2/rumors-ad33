@@ -12,10 +12,11 @@
      day  — 그 일차부터 돕니다. 1일차(D-8)에 다음 주 일이 미리 돌면 안 되니까요
      flag — 그 일이 벌어진 뒤부터 돕니다 (js/quest.js 의 할 일 sets — 예: 'cleansed' 성전 뜰이 뒤집힌 뒤)
    아직 때가 안 된 소문은 쥐고 있는 사람도 말하지 않고, 머리 위 «!» 도 뜨지 않습니다.
-   아직 만들지 않은 날(7일차 이후)의 소문은 day 를 그 날로 적어 두면 그날이 오기 전까지 잠겨 있습니다.
+   소문마다 day 를 적어 두면 그날이 오기 전까지 잠겨 있습니다 (7일차 이후의 소문도 그렇게).
 
    사람의 대사도 회차 · 일차마다 갈 수 있습니다 (js/map.js 의 story).
      story: { asaph: { 4: { say:[…], lines:[…] } } } — 아삽의 4일차에는 이 대사로
+     { w, t:{ lied:'…', else:'…' } } — 8일차 밤의 갈림길 뒤로는 한 줄씩 갈립니다 (거짓 증언을 했으면 lied, 아니면 else)
    ══════════════════════════════════════════ */
 (() => {
   'use strict';
@@ -65,15 +66,43 @@
     r21: { text: '그 사람? 오늘은 성전 뜰에서 가르친대. 헌금함 맞은편 쪽이래.',
            short: '그가 헌금함 맞은편에 있다',   from: '성전', day: 6 },
 
-    /* ── 아직 만들지 않은 날들의 소문 — 그날이 오기 전까지 잠겨 있습니다 ── */
+    /* ── 7일차(D-2 수)부터 — 이틀이 지나면 유월절 (막 14:1–11) ── */
     r10: { text: '은전 서른 닢이 오갔다는 말이 돌아. 누구 몫인지는 아무도 몰라.',
            short: '은전 서른 닢이 오갔다',       from: '시장', day: 7 },
+    r25: { text: '베다니에서 한 여자가 그 사람 머리에 나드 향유를 한 옥합 다 부었대. 삼백 데나리온어치를.',
+           short: '나드 향유 한 옥합을 부었다',  from: '시장', day: 7 },
+    r26: { text: '대제사장들이 명절에는 하지 말자 했다더군. 민란이 날까 봐.',
+           short: '명절에는 하지 말자 했다',     from: '성전', day: 7 },
+
+    /* ── 8일차(D-1 목)부터 — 유월절 음식을 준비하는 날 (막 14:12–16) ── */
+    r27: { text: '물 한 동이를 진 사내를 두 사람이 따라가더라. 사내가 물을 긷다니, 별일이지.',
+           short: '물동이 진 사내를 따라갔다',   from: '골목', day: 8 },
+    r28: { text: '윗동네 큰 다락방 하나가 오늘 밤 갈릴리 사람들 차지래. 자리까지 다 펴 놨대.',
+           short: '다락방 하나가 오늘 밤 찼다',  from: '옥상', day: 8 },
+
+    /* ── 9일차(D-DAY 금 · 유월절)부터 — 밤사이의 일과 그날 (막 14:53–15:47) ── */
     r06: { text: '산헤드린이 한밤중에 급히 모였다는 이야기를 들었네.',
-           short: '산헤드린이 한밤에 모였다',   from: '성전', day: 8 },
+           short: '산헤드린이 한밤에 모였다',    from: '성전', day: 9 },
     r11: { text: '성 밖 언덕에 기둥 세울 자리를 미리 파 두었다더라.',
-           short: '성 밖에 자리를 파 두었다',   from: '성문', day: 9 },
+           short: '성 밖에 자리를 파 두었다',    from: '성문', day: 9 },
     r12: { text: '새벽에 횃불 든 무리가 골짜기로 내려가는 걸 봤다는 사람이 있어.',
-           short: '횃불 든 무리가 내려갔다',    from: '올리브 뜰', day: 9 }
+           short: '횃불 든 무리가 내려갔다',     from: '올리브 뜰', day: 9 },
+    r29: { text: '밤에 대제사장 집 뜰에서 누가 그 사람을 모른다고 맹세하더래. 그때 닭이 두 번째 울었지.',
+           short: '모른다고 맹세한 사람',        from: '성전', day: 9 },
+    r30: { text: '명절마다 죄수 하나를 놓아주잖아. 다들 바라바를 놓으라고 한대.',
+           short: '바라바를 놓으라 한다',        from: '성문', day: 9 },
+    r31: { text: "그 사람, 큰 소리를 지르고 숨졌대. 곁에 섰던 백부장이 '이 사람은 진실로 하나님의 아들이었도다' 했다더군.",
+           short: '제9시에 숨졌다',              from: '성 밖', day: 9, flag: 'ninth' },
+    r32: { text: '성소 휘장이 위로부터 아래까지 찢어져 둘이 되었대.',
+           short: '성소 휘장이 찢어졌다',        from: '성전', day: 9, flag: 'torn' },
+    r33: { text: '공회원 요셉이 총독한테 당돌히 들어가 시체를 달라 했대. 안식일 전에 묻으려고.',
+           short: '요셉이 시체를 달라 했다',     from: '시장', day: 9, flag: 'ninth' },
+
+    /* ── 11일차(D+2 일 · 안식 후 첫날)부터 (막 16:1–8) ── */
+    r34: { text: '안식일이 지나자마자 여인 셋이 향품을 사 갔대. 바르러 간다고.',
+           short: '여인들이 향품을 사 갔다',     from: '시장', day: 11 },
+    r35: { text: '무덤 문 돌이 벌써 굴려져 있었대. 그 큰 돌이.',
+           short: '무덤 돌이 굴려져 있었다',     from: '올리브 뜰', day: 11, flag: 'rolled' }
   };
   /* 지금 도는 소문인가 — 일차(day)와 벌어진 일(flag)을 봅니다 */
   const dayNow = () => (NS.Clock ? NS.Clock.dayNo() : 1);
@@ -110,6 +139,17 @@
     const byCast = npc.story && castNow ? npc.story[castNow] : null;
     return byCast ? (byCast[dayNow()] || null) : null;
   }
+
+  /* 갈림길 뒤의 대사 — 한 줄이 { lied:'…', else:'…' } 꼴이면 벌어진 일(js/quest.js 의 flag)에 따라 갈립니다.
+     { w, t:{…} } 처럼 말하는 사람은 그대로 두고 글만 갈 수도 있습니다. 빈 글이 되는 줄은 빠집니다 */
+  const flagOn = k => !!(NS.Quest && NS.Quest.flag && NS.Quest.flag(k));
+  function pickT(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
+    for (const k in v) if (k !== 'else' && flagOn(k)) return v[k];
+    return v.else != null ? v.else : '';
+  }
+  const resolve = lines => (lines || []).map(l => (l && typeof l === 'object' && 't' in l) ? { w: l.w, t: pickT(l.t) } : pickT(l))
+    .filter(l => (l && typeof l === 'object') ? !!l.t : !!l);
 
   function init(els) {
     el = els;
@@ -183,7 +223,7 @@
        한 번 주고받은 뒤에는 여느 사람처럼 lines 로 돌아갑니다 */
     if (npc.say && !npc.said) {
       npc.said = true;
-      open(npc.name, npc.say.slice(), npc, null, null);
+      open(npc.name, resolve(npc.say), npc, null, null);
       return;
     }
     /* 이 회차 · 이 일차에만 하는 말 — 한 번 주고받은 뒤에는 그날의 lines(없으면 늘 하는 말)로 */
@@ -191,10 +231,10 @@
     const key = `${castNow}:${dayNow()}`;
     if (st && st.say && npc.saidKey !== key) {
       npc.saidKey = key;
-      open(npc.name, st.say.slice(), npc, null, null);
+      open(npc.name, resolve(st.say), npc, null, null);
       return;
     }
-    const lines = ((st && st.lines) || npc.lines).slice();
+    const lines = resolve((st && st.lines) || npc.lines);
     /* 요엘의 하루에는 소문이 붙지 않습니다 — 아홉 살짜리에게 어른들의 소문(값·병력·은전)은
        들리지 않는 말이고, 소문 수첩도 열리지 않는 날입니다 (js/joel.js 의 연출 원칙) */
     if (quiet()) { open(npc.name, lines, npc, null, null); return; }

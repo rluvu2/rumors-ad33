@@ -51,6 +51,12 @@
       story: d.story || null,                  // story:{ asaph:{ 5:{ say, lines } } } — 회차·일차마다 다른 대사
       after: d.after || null,                  // after:'cleansed' — 그 일이 벌어진 뒤에야 나오는 사람
       goneAfter: d.goneAfter || null,          // goneAfter:'cleansed' — 그 일이 벌어지면 자리를 뜨는 사람
+      trigger: d.trigger || null,              // trigger:"see" — 지켜보는 할 일이 시작하면 걷는다 (main.js 가 go 를 켭니다)
+      lead: d.lead || null,                    // lead:"torch8" — 앞사람이 걷기 시작하면 따라 걷는다
+      vanish: !!d.vanish,                      // vanish:true — 길 끝에 닿으면 자리를 뜬다
+      light: !!d.light,                        // light:true — 횃불을 든 사람 (main.js 의 밤 그리기)
+      hush: d.hush || null,                    // hush:"sentenced" — 그 일이 벌어지면 외치기를 멈추는 무리
+      go: !(d.trigger || d.lead), arrived: false, vanished: false, stuckT: 0,   // 행진 — 걷는가 · 닿았나 · 떴나 · 벽에 걸린 초
       dir0: d.dir || 'down',                   // 비켜 섰다 돌아온 뒤 다시 볼 쪽
       pushT: 0,
       mode: d.mode || 'wander', char: d.char || null, sprite: d.sprite || null,
@@ -221,7 +227,7 @@
   }
 
   /* ══════════════════════════════════════════
-     4. NPC — 제자리 · 어슬렁 · 순찰
+     4. NPC — 제자리 · 어슬렁 · 순찰 · 행진
      ══════════════════════════════════════════ */
   function faceFrom(n, vx, vy) {
     if (vx < 0) n.dir = 'left'; else if (vx > 0) n.dir = 'right';
@@ -257,10 +263,46 @@
     if (ok) { n.animT += dt * 6; n.frame = Math.floor(n.animT) % 4; }
   }
 
+  /* 행진 — 길(path)을 한 번만 걷고 끝에서 선다
+     (대제사장 집에 드는 사내 · 성문을 나서는 무리 · 끌려 나가는 사람).
+     go 가 켜지기 전에는 제자리에 서 있습니다 — 켜는 것은 main.js 입니다(trigger · lead).
+     사람에게는 막히지 않습니다 — 행렬이 어깨 하나에 걸려 멈추면 그 장면이 영영 끝나지 않으니까요.
+     벽에 MARCH_STUCK 초 넘게 막히면 가려던 자리로 건너뜁니다 — 길이 조금 어긋나도 장면이 얼어붙지 않게.
+     vanish 를 단 사람은 길 끝에 닿으면 자리를 뜹니다 (off — 그날은 다시 나오지 않습니다) */
+  const MARCH_STUCK = 1.2;
+  function march(world, n, dt, blockers) {
+    if (!n.go) { homeward(world, n, dt, blockers); return; }
+    if (n.arrived || !n.path.length) { n.moving = false; n.animT = 0; n.frame = 0; return; }
+    const t = n.path[n.pathIdx];
+    const dx = t.x - n.x, dy = t.y - n.y;
+    if (Math.hypot(dx, dy) < 2.5) {
+      n.x = t.x; n.y = t.y; n.stuckT = 0;
+      if (n.pathIdx >= n.path.length - 1) {
+        n.arrived = true; n.moving = false; n.animT = 0; n.frame = 0;
+        if (n.vanish) { n.vanished = true; n.off = true; n.busy = false; }
+        return;
+      }
+      n.pathIdx++;
+      return;
+    }
+    let mx = 0, my = 0;
+    if (Math.abs(dx) > 1) mx = Math.sign(dx); else if (Math.abs(dy) > 1) my = Math.sign(dy);
+    const s = n.speed * dt;
+    const ok = moveEntity(world, n, mx * Math.min(s, Math.abs(dx)), my * Math.min(s, Math.abs(dy)), [], false);
+    faceFrom(n, mx, my);
+    n.moving = ok;
+    if (ok) { n.stuckT = 0; n.animT += dt * 6; n.frame = Math.floor(n.animT) % 4; }
+    else {
+      n.animT = 0; n.frame = 0;
+      if ((n.stuckT += dt) > MARCH_STUCK) { n.x = t.x; n.y = t.y; n.stuckT = 0; }
+    }
+  }
+
   function updateNpc(world, n, dt, blockers) {
     if (n.busy) { n.moving = false; n.animT = 0; n.frame = 0; return; }   // 말 거는 동안은 멈춘다
     if (n.mode === 'idle') { homeward(world, n, dt, blockers); return; }
     if (n.pushT > 0) { n.pushT -= dt; n.moving = false; n.animT = 0; n.frame = 0; return; }   // 비켜 선 참이다
+    if (n.mode === 'march') { march(world, n, dt, blockers); return; }                          // 길을 한 번 걷고 선다
     n.timer -= dt;
 
     if (n.mode === 'patrol' && n.path.length) {
