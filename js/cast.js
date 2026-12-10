@@ -51,7 +51,7 @@
       short: '아삽',                            // 주고받는 대사에서 줄여 부르는 이름 (js/dialogue.js 의 setMe)
       role: '성전 제물 상인',
       age: 34,
-      tag: '두 번째 이야기',
+      tag: '첫 번째 이야기',
       /* 전용 그림 p1_asaph — 그전에는 환전상 그림(g13_money_changer)을 빌려 썼습니다 */
       sprite: 'p1_asaph',
       start: 'temple',
@@ -65,7 +65,7 @@
       ready: true
     },
     {
-      id: 'nitssi', name: '닛시', role: '성전 경비병', age: null, tag: '세 번째 이야기',
+      id: 'nitssi', name: '닛시', role: '성전 경비병', age: null, tag: '두 번째 이야기',
       sprite: 'p2_nitssi', start: null,
       dist: '체포하는 손 · 무덤을 지킴',
       knows: '죄수 번호로 안다',
@@ -73,7 +73,7 @@
       span: '준비 중', ready: false
     },
     {
-      id: 'longinus', name: '롱기누스', role: '로마 군인', age: null, tag: '네 번째 이야기',
+      id: 'longinus', name: '롱기누스', role: '로마 군인', age: null, tag: '세 번째 이야기',
       sprite: 'p3_longinus', start: null,
       dist: '몇 달째 미행 · 감시 보고서 작성',
       knows: '행적 전부. 의미는 모름',
@@ -81,7 +81,7 @@
       span: '준비 중', ready: false
     },
     {
-      id: 'pilate', name: '빌라도', role: '로마 총독', age: null, tag: '다섯 번째 이야기',
+      id: 'pilate', name: '빌라도', role: '로마 총독', age: null, tag: '네 번째 이야기',
       /* 전용 그림 없음 — 성경 인물 그림을 그대로 빌려 씁니다 */
       sprite: 'b17_pontius_pilate', start: null,
       dist: '마주 앉아 심문 · 판결',
@@ -90,7 +90,7 @@
       span: '준비 중', ready: false
     },
     {
-      id: 'peter', name: '베드로', role: '사도', age: null, tag: '여섯 번째 이야기',
+      id: 'peter', name: '베드로', role: '사도', age: null, tag: '다섯 번째 이야기',
       /* 전용 그림 없음 — 성경 인물 그림을 그대로 빌려 씁니다 */
       sprite: 'b05_peter', start: null,
       dist: '3년 동행 · 그리고 부인',
@@ -99,7 +99,7 @@
       span: '준비 중', ready: false
     },
     {
-      id: 'todo7', name: '???', role: '다음 사람', age: null, tag: '일곱 번째 이야기',
+      id: 'todo7', name: '???', role: '다음 사람', age: null, tag: '여섯 번째 이야기',
       sprite: null, start: null,
       dist: null, knows: null,
       line: SOON, brief: '',
