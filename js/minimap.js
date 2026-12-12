@@ -196,7 +196,7 @@
     if (tg.map && tg.map !== w.id) return null;
     if (tg.npc) {
       for (const n of w.npcs)
-        if (n.id === tg.npc && !n.off) return { c: (n.x + n.w / 2) / TILE, r: (n.y + n.h / 2) / TILE };
+        if (n.id === tg.npc && !n.off && !n.hidden) return { c: (n.x + n.w / 2) / TILE, r: (n.y + n.h / 2) / TILE };
       return null;
     }
     const o = tg.ref || (tg.obj ? w.objs.find(x => x.a === tg.obj && (x.talk || x.to)) : null);
@@ -301,7 +301,7 @@
     /* ── 사람들. 아직 못 들은 소문을 쥔 사람은 노란 점 ── */
     const Dlg = NS.Dialogue;
     for (const n of w.npcs) {
-      if (n.off) continue;
+      if (n.off || n.hidden) continue;
       const news = Dlg && Dlg.hasNews(n);
       dot(X((n.x + n.w / 2) / TILE), Y((n.y + n.h / 2) / TILE), news ? 1.5 : 1, news ? COL.news : COL.npc);
     }

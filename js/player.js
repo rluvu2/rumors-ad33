@@ -298,11 +298,45 @@
     }
   }
 
+  /* 한 방향 — 길(path)을 처음부터 끝까지 걷고, 끝에서 LOOP_HIDE 초 숨었다가 처음 자리에서 다시 들어옵니다.
+     순찰처럼 되돌아 걷지 않습니다 — 종려주일의 행렬이 한 바퀴마다 뒤로 걸으면 안 되니까요.
+     사람에게는 막히지 않고(행진과 같음), 숨어 있는 동안은 그려지지도 부딪히지도 않습니다 (main.js 의 live) */
+  const LOOP_HIDE = 3;
+  function loopWalk(world, n, dt) {
+    if (n.hidden) {
+      n.moving = false; n.animT = 0; n.frame = 0;
+      if ((n.hideT -= dt) > 0) return;
+      n.hidden = false; n.x = n.path[0].x; n.y = n.path[0].y; n.pathIdx = Math.min(1, n.path.length - 1);
+      return;
+    }
+    const t = n.path[n.pathIdx];
+    const dx = t.x - n.x, dy = t.y - n.y;
+    if (Math.hypot(dx, dy) < 2.5) {
+      n.x = t.x; n.y = t.y; n.stuckT = 0;
+      if (n.pathIdx >= n.path.length - 1) { n.hidden = true; n.hideT = LOOP_HIDE; n.busy = false; return; }
+      n.pathIdx++;
+      return;
+    }
+    let mx = 0, my = 0;
+    if (Math.abs(dx) > 1) mx = Math.sign(dx); else if (Math.abs(dy) > 1) my = Math.sign(dy);
+    const s = n.speed * dt;
+    const ok = moveEntity(world, n, mx * Math.min(s, Math.abs(dx)), my * Math.min(s, Math.abs(dy)), [], false);
+    faceFrom(n, mx, my);
+    n.moving = ok;
+    if (ok) { n.stuckT = 0; n.animT += dt * 6; n.frame = Math.floor(n.animT) % 4; }
+    else {
+      n.animT = 0; n.frame = 0;
+      if ((n.stuckT += dt) > MARCH_STUCK) { n.x = t.x; n.y = t.y; n.stuckT = 0; }
+    }
+  }
+
   function updateNpc(world, n, dt, blockers) {
+    if (n.tied) return;                                                  // 앞사람의 걸음을 씁니다 (main.js 의 tie)
     if (n.busy) { n.moving = false; n.animT = 0; n.frame = 0; return; }   // 말 거는 동안은 멈춘다
     if (n.mode === 'idle') { homeward(world, n, dt, blockers); return; }
     if (n.pushT > 0) { n.pushT -= dt; n.moving = false; n.animT = 0; n.frame = 0; return; }   // 비켜 선 참이다
     if (n.mode === 'march') { march(world, n, dt, blockers); return; }                          // 길을 한 번 걷고 선다
+    if (n.mode === 'loop' && n.path.length) { loopWalk(world, n, dt); return; }                 // 한 방향으로 돌고 돈다
     n.timer -= dt;
 
     if (n.mode === 'patrol' && n.path.length) {

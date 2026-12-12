@@ -45,12 +45,12 @@
 
   /* 지금 성 안에 나와 있는 사람들.
      js/map.js 에서 only:"day" 를 단 사람은 밤에 들어가고, only:"night" 는 밤에만 나옵니다 */
-  const live = (w) => (w || world()).npcs.filter(n => !n.off);
+  const live = (w) => (w || world()).npcs.filter(n => !n.off && !n.hidden);   // hidden — 한 방향 행렬이 길 끝에서 숨은 동안
 
   /* 해가 뜨고 지는 순간에 한 번 — 모든 장소의 사람을 낮 몫 · 밤 몫으로 갈아 끼운다.
 
      회차도 함께 봅니다. js/map.js 에서 who:"joel" 을 단 사람은 요엘의 하루에만 섭니다 —
-     조우 사다리의 여섯(아삽·닛시·롱기누스·빌라도·베드로·그 사람)이 그렇습니다.
+     조우 사다리의 다섯(아삽·닛시·롱기누스·빌라도·베드로)이 그렇습니다 — 그 사람(나귀 탄 사람)은 두 회차가 함께 봅니다.
      아삽의 회차에서는 아삽이 곧 주인공이므로 그 사람들이 성 안을 돌아다니면 안 됩니다.
      who 는 여럿일 수 있습니다(who:["joel","asaph"] — 종려주일 행렬은 두 회차가 함께 봅니다).
 
@@ -578,7 +578,9 @@
         }
       }
       const a = A.ATLAS[o.a];
-      Dlg.lookAt(a.name, o.talk || [a.note || '…'], o.to ? o : null);
+      /* talk 이 { joel:[…], else:[…] } 꼴이면 지금 회차의 글로 (요엘의 회차에는 아이의 눈으로 본 글) */
+      const said = Array.isArray(o.talk) ? o.talk : (o.talk && (o.talk[castId] || o.talk.else));
+      Dlg.lookAt(a.name, said || [a.note || '…'], o.to ? o : null);
       stickOff();
       Quest.on('look', o);
       return;
@@ -867,9 +869,12 @@
      ══════════════════════════════════════════ */
   const GLANCE = 1.5, PASS_NEAR = 2 * TILE;
   let glanceT = 0, glanceWho = [];
+  /* 그 사람이 눈앞을 지날 때만 «지나갔다» 로 칩니다 — 이 장소에 없거나 길 끝에서 숨어 있으면 기다립니다.
+     행렬은 한 방향으로 돌고 돌아 다시 들어오므로(js/player.js 의 loop) 기다림이 끝나지 않는 일은 없습니다.
+     예전에는 없으면 지나간 것으로 쳐서, 대로를 벗어나 있으면 눈길 없이 하루가 끝날 수 있었습니다 */
   function passing(id) {
     const n = live().find(x => x.id === id);
-    if (!n) return true;                       // 이 장소에 없으면 기다리지 않는다 — 멈춰 서는 하루가 되면 안 된다
+    if (!n) return false;
     return Math.abs((n.x + n.w / 2) - (player.x + player.w / 2)) <= PASS_NEAR;
   }
   /* 멈춰 서서 본다 — 그 길이(초)를 돌려줍니다. js/quest.js 가 그동안 카드를 미룹니다 */
@@ -881,6 +886,16 @@
     n.dir = player.y > n.y ? 'down' : 'up';    // 이쪽을 본다
     glanceT = GLANCE;
     return GLANCE;
+  }
+  /* with 로 묶인 짐승 — 제 발로 걷지 않고 앞사람과 같은 걸음을 씁니다 (처음 선 자리만큼 떨어져서).
+     예전에는 둘이 따로 순찰해서 한 바퀴마다 서로 벌어졌습니다 */
+  function tie(w, n) {
+    const p = w.npcs.find(x => x.id === n.with);
+    if (!p || p.off) return;
+    p.tied = true;
+    p.x = n.x + (p.homeX - n.homeX); p.y = n.y + (p.homeY - n.homeY);
+    p.dir = n.dir; p.moving = n.moving; p.animT = n.animT; p.frame = n.frame;
+    p.hidden = n.hidden;
   }
   function glanceTick(dt) {
     if (glanceT <= 0) return;
@@ -935,6 +950,21 @@
     if (!p) { portalLock = false; return; }        // 칸에서 내려와야 다시 발동
     if (!portalArm) { portalLock = true; return; } // 막 넘어온 참 — 이 칸에서 한 번 내려와야 한다
     if (portalLock || trans.phase !== 'none') return;
+    /* 지금 할 일이 이 장소를 붙들면(요엘의 가지 넷) 혼잣말 한 줄과 함께 한 칸 돌려세웁니다 */
+    const stay = Quest.stay(mapId);
+    if (stay) {
+      portalLock = true;
+      toast(meShort, stay);
+      const back = { up: [0, 1], down: [0, -1], left: [1, 0], right: [-1, 0] }[p.dir] || [0, 1];
+      const x = (c + back[0]) * TILE + (TILE - player.w) / 2;
+      const y = (r + back[1]) * TILE + TILE - player.h - 6;
+      if (!W.solidRect(world(), x, y, player.w, player.h)) {
+        player.x = x; player.y = y;
+        player.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[p.dir] || 'down';
+        portalLock = false;
+      }
+      return;
+    }
     trans.phase = 'out'; trans.a = 0; trans.dest = p;
   }
   function travel(to, at, dir) {
@@ -1101,6 +1131,8 @@
 
     const all = [player, ...npcs];
     for (const n of npcs) Actors.updateNpc(w, n, dt, all);
+    for (const n of w.npcs) if (n.hidden && !n.off) Actors.updateNpc(w, n, dt, all);   // 숨은 동안에도 다시 나올 때를 셉니다
+    for (const n of w.npcs) if (n.with && !n.off) tie(w, n);
     hearAround(npcs, dt);                      // 골목에서 지나가며 들리는 말 (요엘)
     if (shoutT > 0) shoutT -= dt;
 

@@ -27,6 +27,7 @@
                   그날에만 있는 물건(화톳불 · 굴려진 돌)은 objs 가 아니라 sprite 를 단 사람으로 세웁니다 —
                     objs 에는 days · after 를 달 수 없으니까요
      portals    : 밟으면 넘어가는 칸. {c, r, to, at:[칸x,칸y], dir}
+     (물건의 talk 은 회차마다 갈 수도 있습니다 — talk:{ joel:[…], else:[…] }. 요엘의 회차에는 아이의 눈으로 본 글을)
 
    장소를 하나 더 만들려면 MAPS 에 같은 모양으로 한 덩이 더 붙이면 됩니다.
    ══════════════════════════════════════════ */
@@ -156,8 +157,8 @@
           murmur:"갈릴리 그 사람이래.",
           lines:["갈릴리에서 왔다는 그 사람이라던데."] },
         { id:"gossip3", name:"골목 노파", char:"g06_old_woman", at:[16, 3], mode:"idle", dir:"left", speed:14, who:"joel",
-          murmur:"나사로 살렸다는?",
-          lines:["나사로를 살렸다는 그 사람 말이지."] },
+          murmur:"여리고에서 눈먼 사람을 보게 했다는?",
+          lines:["여리고에서 눈먼 사람 눈을 뜨게 했다는 그 사람 말이지."] },
 
         /* ④ 빌라도 — 저 멀리 총독 행렬. «창을 든 열» 이 막아선다.
              요엘이 가지를 건넬 수 없는 유일한 사람입니다. 4번 이야기의 고립감을 여기서 미리 심습니다.
@@ -327,7 +328,8 @@
         { a:"x04_fruit_table", c:13, r:16 },
         { a:"x04_fruit_table", c:21, r:16 },
         { a:"x10_money_table", c:17, r:9, talk:["환전상이 저울을 만지작거린다."] },
-        { a:"x10_money_table", c:8, r:19, talk:["성전세를 바꾸는 탁자다."] },
+        { a:"x10_money_table", c:8, r:19, talk:{ joel:["반짝이는 게 잔뜩 쌓인 탁자다. 만지면 혼날 것 같다."],
+                                                 else:["성전세를 바꾸는 탁자다."] } },
         { a:"x11_dove_cage", c:24, r:18, talk:["비둘기 두 마리가 파닥인다."] },
         { a:"x11_dove_cage", c:25, r:18 },
         { a:"x13_grain_sacks", c:10, r:9, talk:["밀 자루가 무겁게 놓여 있다."] },
@@ -370,11 +372,13 @@
            행렬은 7 · 8줄로 지나갑니다 — 9줄에는 좌판 소품(바구니 · 밀 자루 · 등잔대 · 환전 탁자 · 짐수레)이
            늘어서 있어서, 예전처럼 나귀를 9줄에 세우면 첫 바구니에 막혀 제자리에 선 채
            나귀 탄 사람 혼자 대로를 걸어갔습니다 */
-        { id:"jesus", name:"나귀 탄 사람", char:"b01_jesus", at:[6, 7], mode:"patrol", dir:"right", speed:15,
+        /* 한 방향으로 걷습니다(loop) — 길 끝에서 숨었다가 처음 자리에서 다시 들어옵니다. 뒤로 걷지 않습니다.
+           나귀는 제 발로 걷지 않고 탄 사람의 걸음을 씁니다(with — main.js 의 tie) */
+        { id:"jesus", name:"나귀 탄 사람", char:"b01_jesus", at:[6, 7], mode:"loop", dir:"right", speed:15,
           path:[[6, 7], [28, 7]], who:["joel", "asaph"], days:[4], only:"day", firm:true, with:"donkeyj",
           lines:["…"] },
-        { id:"donkeyj", name:"나귀", sprite:"x15_donkey", at:[5, 8], mode:"patrol", dir:"right", speed:15,
-          path:[[5, 8], [27, 8]], who:["joel", "asaph"], days:[4], only:"day", firm:true,
+        { id:"donkeyj", name:"나귀", sprite:"x15_donkey", at:[5, 8], mode:"idle", dir:"right", speed:15,
+          who:["joel", "asaph"], days:[4], only:"day", firm:true,
           lines:["히힝—"] },
 
         /* ── 대로에 모인 사람들 — 앞줄에 늘어서서 박자에 맞춰 «호산나» 를 외칩니다.
@@ -449,8 +453,10 @@
             "두로에서 온 아마포입니다. 만져 보세요.",
             "값은… 오늘은 좀 깎아 드리죠.",
           ],
-          /* 아삽의 9일차 해 질 녘 — 세마포를 사 간 공회원 (막 15:42–46) */
-          story:{ asaph:{ 9:{ say:[
+          /* 요엘의 하루 — 아이에게는 값 얘기 대신 (js/joel.js 의 연출 원칙)
+             아삽의 9일차 해 질 녘 — 세마포를 사 간 공회원 (막 15:42–46) */
+          story:{ joel:{ 4:{ lines:["얘, 손 씻고 만져라. 두로에서 온 아마포다.", "오늘은 다들 행렬 보러 가서 손님이 없구나."] } },
+                  asaph:{ 9:{ say:[
             { w:"천 장수", t:"해 지기 전에 다 팔렸소. 세마포 한 필 남김없이." },
             { w:"천 장수", t:"아리마대 사람 요셉 — 존경 받는 공회원이 — 값도 안 깎고 사 갔소." },
             { w:"천 장수", t:"총독한테 당돌히 들어가 시체를 달라 했다더군. 안식일 전날이니 저물기 전에 묻어야 한다고." },
@@ -466,7 +472,8 @@
         { id:"changer", name:"환전상", char:"g13_money_changer", at:[17, 10], mode:"idle", dir:"down", speed:24, rumors:["r20", "r15", "r10", "r33"], only:"day",
           lines:[
             "성전에 바칠 돈은 여기서 바꾸셔야 합니다.",
-          ] },
+          ],
+          story:{ joel:{ 4:{ lines:["얘, 여긴 어른들 오는 데다. 저울 건드리지 마라."] } } } },
         { id:"soldier", name:"로마 병사", char:"g22_legionary", at:[27, 12], mode:"patrol", dir:"down", speed:26, path:[[27, 12], [27, 20], [19, 20], [19, 12]], rumors:["r02", "r11", "r33"],
           lines:[
             "지나가라. 여기 서 있지 말고.",
@@ -559,8 +566,10 @@
         // game 을 적어 두면 그 앞에서 SPACE 를 눌렀을 때 작은 판(js/mini.js)이 열립니다
         { a:"x11_dove_cage", c:18, r:16, talk:["제물로 바칠 비둘기다."], game:"blemish" },
         { a:"x11_dove_cage", c:19, r:16 },
-        { a:"x10_money_table", c:15, r:16, talk:["성전세를 바꾸는 탁자다."] },
-        { a:"x06_water_jar", c:26, r:8, talk:["헌금함이다. 은전이 떨어질 때마다 소리가 난다."] },   // 아삽 6일차의 헌금함
+        { a:"x10_money_table", c:15, r:16, talk:{ joel:["반짝이는 게 잔뜩 쌓인 탁자다. 만지면 혼날 것 같다."],
+                                                  else:["성전세를 바꾸는 탁자다."] } },
+        { a:"x06_water_jar", c:26, r:8, talk:{ joel:["커다란 항아리다. 뭐가 떨어질 때마다 땡그랑 소리가 난다."],
+                                               else:["헌금함이다. 은전이 떨어질 때마다 소리가 난다."] } },   // 아삽 6일차의 헌금함
         { a:"n11_jar_cluster", c:26, r:16 },
         { a:"n04_cypress", c:27, r:4 },
         { a:"n04_cypress", c:27, r:11 },
@@ -1016,7 +1025,8 @@
         { id:"legion", name:"로마 군단병", char:"g22_legionary", at:[11, 11], mode:"patrol", dir:"down", speed:28, path:[[11, 11], [20, 11], [20, 16], [11, 16]], rumors:["r11", "r30"],
           lines:[
             "통행증은 있소?",
-          ] },
+          ],
+          story:{ joel:{ 4:{ lines:["저리 가서 놀아라, 꼬마야."] } } } },
         { id:"trader", name:"대상 상인", char:"g26_wealthy_merchant", at:[24, 16], mode:"wander", dir:"down", radius:4, speed:20, rumors:["r16", "r07", "r01", "r30", "r31"],
           lines:[
             "낙타는 성 밖에 두고 왔습니다.",
