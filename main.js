@@ -988,7 +988,8 @@
       for (const n of W.worlds[id].npcs) {
         n.x = n.homeX; n.y = n.homeY; n.busy = false; n.pushT = 0;
         n.pathIdx = 0; n.dir = n.dir0 || n.dir; n.vx = 0; n.vy = 0;
-        n.go = !(n.trigger || n.lead); n.arrived = false; n.vanished = false; n.stuckT = 0;
+        n.go = !(n.trigger || n.lead || n.goAfter); n.arrived = false; n.vanished = false; n.stuckT = 0;
+        n.hidden = false; n.hideT = 0;
       }
   }
   /* 새 회차를 열 때만 — 지난 회차에서 주고받은 장면과 드러난 이름을 되돌립니다.
@@ -1160,8 +1161,9 @@
         if (n.go && n.arrived) Quest.on('see', n.id);
       } else if (n && !n.off && distTo(n) < (ss.near || SEE_NEAR)) Quest.on('see', n.id);
     }
-    /* 앞사람이 걷기 시작하면 따라 걷는다 (lead) */
+    /* 앞사람이 걷기 시작하면 따라 걷는다 (lead) · 그 일이 벌어지면 걷는다 (goAfter) */
     for (const n of npcs) if (n.lead && !n.go) { const l = w.npcs.find(x => x.id === n.lead); if (l && l.go) n.go = true; }
+    for (const n of npcs) if (n.goAfter && !n.go && Quest.flag(n.goAfter)) n.go = true;
     if (flagWait && !Dlg.isOpen()) { flagWait = false; applyPhase(); }
 
     /* 요엘이 아닌 회차에서도 행렬이 지나가는 날은 무리가 «호산나» 를 외칩니다 (박자 판 없이).

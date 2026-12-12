@@ -53,10 +53,13 @@
       goneAfter: d.goneAfter || null,          // goneAfter:'cleansed' — 그 일이 벌어지면 자리를 뜨는 사람
       trigger: d.trigger || null,              // trigger:"see" — 지켜보는 할 일이 시작하면 걷는다 (main.js 가 go 를 켭니다)
       lead: d.lead || null,                    // lead:"torch8" — 앞사람이 걷기 시작하면 따라 걷는다
+      goAfter: d.goAfter || null,              // goAfter:'kidran' — 그 일이 벌어지면 걷기 시작한다 (아삽 4일차의 아이)
       vanish: !!d.vanish,                      // vanish:true — 길 끝에 닿으면 자리를 뜬다
       light: !!d.light,                        // light:true — 횃불을 든 사람 (main.js 의 밤 그리기)
       hush: d.hush || null,                    // hush:"sentenced" — 그 일이 벌어지면 외치기를 멈추는 무리
-      go: !(d.trigger || d.lead), arrived: false, vanished: false, stuckT: 0,   // 행진 — 걷는가 · 닿았나 · 떴나 · 벽에 걸린 초
+      go: !(d.trigger || d.lead || d.goAfter), arrived: false, vanished: false, stuckT: 0,   // 행진 — 걷는가 · 닿았나 · 떴나 · 벽에 걸린 초
+      hidden: false, hideT: 0,                 // 한 방향(loop) — 길 끝에서 잠깐 숨어 있는 동안
+      tied: false,                             // 남의 with 로 묶인 짐승 — 제 발로 걷지 않고 앞사람의 걸음을 씁니다 (main.js 의 tie)
       dir0: d.dir || 'down',                   // 비켜 섰다 돌아온 뒤 다시 볼 쪽
       pushT: 0,
       mode: d.mode || 'wander', char: d.char || null, sprite: d.sprite || null,

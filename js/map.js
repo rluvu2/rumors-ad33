@@ -226,7 +226,7 @@
           path:[[23, 12], [15, 12], [15, 8], [13, 8]], lead:"water8", vanish:true,
           who:"asaph", days:[8], only:"day",
           lines:["…"] },
-        { id:"disc8b", name:"뒤따르는 사람", char:"g03_fisherman", at:[25, 12], mode:"march", dir:"left", speed:30,
+        { id:"disc8b", name:"뒤따르는 사람", char:"b05_peter", at:[25, 12], mode:"march", dir:"left", speed:30,   // 베드로와 요한 (눅 22:8)
           path:[[25, 12], [15, 12], [15, 8], [14, 8]], lead:"water8", vanish:true,
           who:"asaph", days:[8], only:"day",
           lines:["…"] },
@@ -930,15 +930,24 @@
           who:"asaph", days:[4], lines:["매에—"] },
         { id:"dsheep2", name:"어린양", sprite:"x16_sheep", at:[24, 13], mode:"wander", dir:"down", radius:1, speed:12,
           who:"asaph", days:[4], lines:["매에—"] },
-        { id:"joelkid", name:"가지 든 아이", char:"p0_joel", at:[18, 13], mode:"idle", dir:"right", speed:30,
-          who:"asaph", days:[4], after:"drove", goneAfter:"kidran",   // 짐승을 넘겨받은 뒤에 길을 막습니다
+        /* 아이의 첫마디는 요엘의 회차와 한 글자도 다르지 않습니다 — 같은 장면을 반대편에서 보니까요.
+           말하는 사람은 «요엘» 이 아니라 «아이» 입니다 — 아삽은 이름을 모릅니다.
+           짐승을 넘겨받은 뒤에 길을 막고(after), 쫓겨나면 문 지키는 사람 앞으로 두 칸 달려가 섭니다(goAfter · march) */
+        { id:"joelkid", name:"가지 든 아이", char:"p0_joel", at:[19, 13], mode:"march", dir:"right", speed:70,
+          path:[[19, 13], [17, 13]], goAfter:"kidran",
+          who:"asaph", days:[4], after:"drove",
           story:{ asaph:{ 4:{ say:[
-            { w:"아이", t:"아저씨, 가지 하나 드릴까요?" },
+            { w:"아이", t:"아저씨, 이거 하나 드려요?" },
             { w:"아삽", t:"얘, 비켜라. 짐승이 놀란다." },
             { w:"아이", t:"…네." },
             { w:"—",    t:"아이가 가지를 거두고 문 지키는 사람 쪽으로 뛰어간다." },
-          ], lines:["(가지를 꼭 쥐고 문 쪽을 보고 있다)"] } } },
+          ], lines:["(가지를 꼭 쥐고 문 지키는 사람을 올려다보고 있다)"] } } },
           lines:["…"] },
+        /* 아삽의 4일차에도 문을 지키는 사람 — 아이가 그쪽으로 뛰어갑니다. 요엘 회차의 닛시(say)를 넓혀 쓰지 않습니다:
+           그 대사가 아삽에게 그대로 들리면 안 되니까요. 아삽은 이름을 모릅니다 */
+        { id:"nitssi4", name:"문 지키는 사람", char:"p2_nitssi", at:[16, 13], mode:"idle", dir:"down", speed:0,
+          who:"asaph", days:[4],
+          lines:["오늘은 무리가 많소. 짐승은 문 옆으로 붙여 가시오.", "(곁의 아이에게) 뛰지 말라니까."] },
 
         /* ══ 아삽의 8일차 밤 — 검과 몽치를 가진 무리 (막 14:43) ══
              횃불을 든 앞장선 사내 뒤로 무리가 성문을 나섭니다. 앞장선 사내 곁에 다가가면 걷기 시작하고(trigger),
