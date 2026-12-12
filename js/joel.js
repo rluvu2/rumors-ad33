@@ -424,9 +424,17 @@
     if (onClose) onClose();
   }
 
+  /* 하던 회차를 접는다 — 멈춤 화면에서 다른 이야기를 고를 때 (main.js 의 quitRun).
+     엔딩 카드를 걷고 박자 판을 멈춥니다. 수첩은 다음 begin 이 새로 깝니다 */
+  function quit() {
+    ending = false;
+    if (el && el.end) el.end.classList.remove('is-on');
+    beat.live = false;
+  }
+
   NS.Joel = {
     ID, BRANCH, SHOUT, HEARD, SHEET, WORD, CORE,
-    init, begin, isRun,
+    init, begin, isRun, quit,
     canPick, pick, pickTargets, branches: () => branch, inHand: () => inHand(), hasStone: () => stone > 0,
     heard: id => murmured.has(id),
     meet, meetNpc, applyReveal, met: () => met, metCount, paintSheet,

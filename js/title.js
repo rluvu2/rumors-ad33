@@ -546,13 +546,21 @@
     el.root.classList.toggle('is-pause', mode === 'pause');
     page('main');
     sel = 0; paintSel();
+    /* 손가락 기기에는 Esc 가 없습니다 — 누르는 말로 안내합니다 */
+    const tap = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
     el.tag.textContent = mode === 'pause'
-      ? '⏸ 잠시 멈춤 — 성 안은 그대로 있습니다. RESUME 이나 Esc 로 하던 데서 이어집니다.'
+      ? (tap ? '⏸ 잠시 멈춤 — 성 안은 그대로 있습니다. RESUME 을 누르면 하던 데서 이어집니다.'
+             : '⏸ 잠시 멈춤 — 성 안은 그대로 있습니다. RESUME 이나 Esc 로 하던 데서 이어집니다.')
       : '유월절 D-8, 성 안에는 소문이 돈다.';
-    el.hint.textContent = mode === 'pause' ? 'PRESS ESC TO RESUME' : 'PRESS START';
+    el.hint.textContent = mode === 'pause' ? (tap ? 'TAP RESUME' : 'PRESS ESC TO RESUME') : (tap ? 'TAP START' : 'PRESS START');
     /* 처음 온 사람의 시작 화면에서만 — 프롤로그 네 장과 «다른 이야기 고르기» */
     showProlog(mode === 'title' && !prologSeen());
-    if (el.pick) el.pick.hidden = !(mode === 'title' && firstRun());
+    /* «다른 이야기 고르기» — 처음 온 사람의 시작 화면, 그리고 멈춤 화면에서도 (하던 회차를 접고 고릅니다).
+       여러 날짜리 이야기는 장부를 덮을 때 남으므로, 멈춤에서 고르면 오늘 몫만 지워집니다 */
+    if (el.pick) {
+      el.pick.hidden = !((mode === 'title' && firstRun()) || mode === 'pause');
+      label(el.pick, 'OTHER STORIES', mode === 'pause' ? '다른 이야기 고르기 — 오늘 한 일은 남지 않습니다' : '다른 이야기 고르기');
+    }
     if (mode === 'pause') el.start.disabled = false;
     else NS.Audio.playBgm('title');         // 멈춤 화면에서는 흐르던 곡을 건드리지 않는다
     paintStart();

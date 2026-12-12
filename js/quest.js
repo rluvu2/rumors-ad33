@@ -1136,7 +1136,7 @@
     }
     if (brief) return;
     /* «✓ 끝냈다» 띠 — 성 안은 그대로 돌고, 띠만 잠깐 머뭅니다. 대화·수첩을 보는 동안은 시계를 세지 않습니다 */
-    if (cheer) { if (!busy) cheerT -= dt; if (cheerT <= 0) endCheer(); }
+    if (cheer) { if (!busy) cheerT -= dt; if (cheerT <= 0 || held()) endCheer(); }   // 덮는 카드가 줄을 서면 ✓ 띠는 접습니다
     if (!over) check();                        // 소문은 대사를 넘기는 사이에 늘어난다
     if (pend.length && !busy && !cheer) {
       if (pend[0].wait > 0) pend[0].wait -= dt;   // 그 사람이 멈춰 서서 보는 동안은 카드를 미룹니다
@@ -1188,9 +1188,14 @@
   /* 할 일을 다 했다고 마디가 저절로 끝나지는 않습니다.
      남은 시간은 «소문을 마저 줍는 시간» 이고, 접는 것은 플레이어의 몫입니다 —
      눈을 붙이거나(R) 시계가 다 돌거나 둘 중 하나입니다 */
+  /* 화면을 덮는 카드(갈림길 · 무거운 대목)가 줄을 서 있나 — 그 카드가 뜨기 전에는 다음 할 일을 끝내지 않습니다.
+     예전에는 ✓ 띠가 떠 있는 동안 카드가 뒤로 밀려, 그 사이에 다음 장면을 먼저 끝낼 수 있었습니다
+     (아삽 8일차 밤 — 증인 고르기 카드보다 공회 장면이 먼저 끝남) */
+  const held = () => pend.some(c => c.kind === 'choice' || (c.kind === 'done' && heavy(c.step)));
+
   function check() {
     let s = step();
-    while (s && met(s)) { finish(s); s = step(); }
+    while (s && !held() && met(s)) { finish(s); s = step(); }
     paint();
     /* 요엘의 하루는 밤도 장부도 없습니다 — 마지막 할 일이 끝나면 그대로 엔딩입니다 */
     if (!s && !joelDone && NS.Joel && NS.Joel.isRun()) {
@@ -1788,7 +1793,8 @@
      이 마디 할 일을 다 했을 때만입니다. 그래야 건너뛰어도 잃는 것이 없습니다 */
   /* 요엘의 하루는 열 분이 통째로 낮이라 «눈 붙이기» 가 없습니다 */
   const canRest = () => !!plan && !(plan.len && plan.len.night === 0)
-                     && !over && !brief && !now && idx >= list().length;
+                     && !over && !brief && !now && idx >= list().length
+                     && !pend.some(c => c.kind === 'choice');   // 고를 카드가 줄을 서 있으면 아직 — 고른 뒤에 잔다
 
   NS.Quest = { init, begin, beginDay, on, tick, target, targets, paint, earn, nightfall, endDay, canRest, dev,
                /* 여러 날 — main.js 가 고리를 겁니다 · 인물 고르기가 어디까지 왔는지 묻습니다 */

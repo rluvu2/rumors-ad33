@@ -1014,7 +1014,9 @@
      ══════════════════════════════════════════ */
   /* 시작 화면에서 고른 인물(js/cast.js)을 받아 그 사람의 첫 장소에서 연다 */
   function start(who) {
-    if (started) return;
+    /* 멈춤 화면에서 다른 이야기를 고르면 — 하던 회차를 접고 새로 엽니다 (js/title.js 의 show) */
+    if (started && Title.mode() !== 'pause') return;
+    if (started) quitRun();
     started = true;
     Snd.unlock();
     castId = who ? who.id : null;
@@ -1047,6 +1049,16 @@
     if (!loopOn) { loopOn = true; requestAnimationFrame(frame); }
   }
   let loopOn = false;
+  /* 하던 회차를 접는다 — 떠 있던 대사 · 카드 · 수첩 · 잠 · 요엘의 엔딩을 걷습니다 */
+  function quitRun() {
+    Dlg.close();
+    if (Mini.isOpen()) Mini.close(false);
+    if (bookOn) closeBook();
+    nap.on = false; nap.t = 0;
+    Joel.quit();
+    Quest.quit();
+    held.clear(); padClear(); paintCaps();
+  }
   function pause() {
     if (!started || Title.isOpen()) return;
     held.clear(); paintCaps();
