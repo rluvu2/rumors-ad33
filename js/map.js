@@ -463,10 +463,10 @@
             { w:"—",       t:"요셉이 세마포를 사서 예수를 내려다가 그것으로 싸서 바위 속에 판 무덤에 넣어 두고 돌을 굴려 무덤 문에 놓으매" },
             { w:"아삽",    t:"(공회원이. 어젯밤 그 공회에.)" },
           ], lines:["세마포는 다 나갔소."] } } } },
-        /* 밤에만 — 좌판이 걷힌 자리를 쓸어 담는다. 하루 값이 어땠는지는 이 사람이 안다 */
+        /* 밤에만 — 장사꾼이 돌아간 좌판 밑을 쓸어 담는다. 하루 값이 어땠는지는 이 사람이 안다 */
         { id:"sweeper", name:"파장 청소꾼", char:"g01_laborer", at:[8, 14], mode:"wander", dir:"down", radius:2, speed:20, rumors:["r03", "r09", "r25"], only:"night",
           lines:[
-            "좌판이 다 걷혔습니다. 오늘은 일찍들 접었어요.",
+            "장사꾼들은 다 돌아갔습니다. 오늘은 일찍들 접었어요.",
             "쓸어 담은 지푸라기만 봐도 오늘 뭐가 팔렸는지 압니다.",
           ] },
         { id:"changer", name:"환전상", char:"g13_money_changer", at:[17, 10], mode:"idle", dir:"down", speed:24, rumors:["r20", "r15", "r10", "r33"], only:"day",
@@ -1364,7 +1364,12 @@
       const a = ATLAS[o.a];
       o.base = (o.r + a.rows) * TILE;            // 규격서의 빨간 기준선
       const f = footOf(o);
-      if (!f) continue;
+      /* 발판이 없는 그림(아치 통로 · 빨랫줄)은 부딪히지 않지만, 설명이 붙어 있으면 그림 맨 아랫줄 칸에서 살펴봅니다.
+         예전에는 상호작용 칸이 하나도 생기지 않아 그 글을 영영 읽을 수 없었습니다 */
+      if (!f) {
+        if (o.talk) for (let i = 0; i < a.cols; i++) inter.set((o.r + a.rows - 1) * m.w + o.c + i, o);
+        continue;
+      }
       for (let j = 0; j < f.h; j++)
         for (let i = 0; i < f.w; i++)
           solid[(f.r + j) * m.w + f.c + i] = 1;

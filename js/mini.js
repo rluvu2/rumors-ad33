@@ -137,7 +137,7 @@
     flaws = new Set();
     if (Math.random() < FLAW_ODDS) {
       const pool = PARTS.map(p => p.id);
-      const n = Math.random() < 0.72 ? 1 : 2;
+      const n = Math.random() < 2 / 3 ? 1 : 2;     // 흠 있는 것 가운데 셋에 하나는 흠이 둘
       for (let i = 0; i < n && pool.length; i++)
         flaws.add(pool.splice((Math.random() * pool.length) | 0, 1)[0]);
     }

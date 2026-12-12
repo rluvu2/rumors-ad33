@@ -916,7 +916,7 @@
     if (cls !== beatCls) { beatCls = cls; document.body.classList.toggle('is-beat', cls); }
   }
 
-  /* 작은 판을 연다 — 판이 도는 동안 성 안은 멈추고 열쇠는 그쪽이 받는다 */
+  /* 작은 판을 연다 — 판이 도는 동안 주인공의 발이 묶이고 열쇠는 그쪽이 받는다 (사람들은 그대로 걷습니다) */
   function openMini(name) {
     held.clear(); padClear(); paintCaps();
     Snd.play('door', 0.6);
@@ -1931,7 +1931,7 @@
     Joel.onEnd(() => {
       started = false;
       toastClear();
-      setTimeout(() => { Title.show('main'); Title.page('char'); }, 280);
+      setTimeout(() => { Title.show('title'); Title.page('char'); }, 280);
     });
     /* 여러 날짜리 회차(아삽) — 장부를 덮으면 다음 날 아침으로, 마지막 날이면 인물 고르기로 */
     Quest.hook({
@@ -1947,7 +1947,7 @@
       onFinish: () => {
         started = false;
         toastClear();
-        setTimeout(() => { Title.show('main'); Title.page('char'); }, 280);
+        setTimeout(() => { Title.show('title'); Title.page('char'); }, 280);
       },
       /* 벌어진 일 — 들고 나는 사람이 있다. 말을 건 그 자리에서 벌어지므로(성전 뜰이 뒤집힌다)
          대사창이 닫힌 뒤에 사람을 갈아 끼웁니다 — 바로 갈면 장면이 도중에 끊깁니다 */

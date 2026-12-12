@@ -152,7 +152,7 @@
       night: [
         { goal:'visit', at:'market',
           title:'파장한 시장을 지나간다',
-          how:'밤에는 좌판이 걷히고 사람이 바뀝니다',
+          how:'밤에는 장사꾼들이 돌아가고 사람이 바뀝니다',
           way:'성전 뜰 위쪽 끝 길 → 시장 광장',
           say:'낮에 값을 부르던 자리에 아무도 없다. 값은 이런 데서 조용히 정해진다.' },
 
@@ -1284,7 +1284,7 @@
      예전에는 할 일 하나를 끝낼 때마다 «끝냈다» 카드와 «그다음 할 일» 카드 두 장이
      차례로 화면을 덮고, 그동안 성 안이 멈췄습니다. 요엘의 하루면 카드가 열일곱 장(끝냈다 아홉 · 다음 여덟)이었습니다.
      이제 여느 할 일은 띠 하나로 지나갑니다 —
-       «할 일» 띠가 CHEER_T 초 동안 «✓ 끝냈다» 로 바뀌고(혼잣말은 화면 아래 쪽지로, hooks.onSay),
+       «할 일» 띠가 CHEER_T 초 동안 «✓ 끝냈다» 로 바뀌고(혼잣말은 그 ✓ 밑에 한 줄로),
        그다음 띠가 한 번 번쩍이며 새 할 일로 넘어갑니다. 그동안에도 걷고 말을 걸 수 있습니다.
      화면을 덮는 카드는 무거운 대목에만 씁니다 (heavy) —
        card:true 를 단 일 · 벌어진 일을 남기는 일(sets) · 바로 뒤에 해 질 녘이나 하루 결산이 오는 일
@@ -1379,7 +1379,7 @@
     const all = plan.day.length + plan.night.length;
     let done = 0, miss = 0;
     for (const v of stat.values()) { if (v === 'done') done++; else miss++; }
-    const total = NS.Dialogue ? NS.Dialogue.total() : 12;
+    const total = NS.Dialogue ? NS.Dialogue.total() : 0;
     const L = daysOf(castNow), next = L.length > 1 ? L[dayAt + 1] : null;
     /* 1일차 다음이 4일차면 «다음 날 4일차» 가 셈이 안 맞아 보인다 — 건너뛰는 날을 적어 둔다
        (어떻게 지나갔는지는 장부를 덮은 뒤 날과 날 사이 쪽지가 들려줍니다) */
