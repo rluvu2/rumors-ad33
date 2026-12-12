@@ -132,6 +132,14 @@
   const setMe = (name, ...also) => { state.me = name || ''; meAlso = also.filter(Boolean); };
   const isMe = w => !!w && (w === state.me || meAlso.includes(w));
 
+  /* 손가락 기기에서는 «SPACE» 가 없습니다 — 화면의 «살펴보기» 단추 이름으로 바꿔 씁니다.
+     할 일 띠(js/quest.js) · 작은 지도(js/minimap.js) · 대사창이 같이 씁니다 (main.js 의 coach 와 같은 말) */
+  const isTouch = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+  const keyText = s => (!s || !isTouch()) ? s
+    : String(s).replace(/\s*\(H 도 됩니다\)/g, ' («호산나» 단추도 됩니다)')
+               .replace(/SPACE/g, '«살펴보기»');
+  NS.keyText = keyText;
+
   /* 지금 누구의 회차인가 — 사람의 대사가 회차·일차마다 갈 수 있어서 (js/map.js 의 story) */
   let castNow = null;
   const setCast = id => { castNow = id || null; };
@@ -190,7 +198,7 @@
     el.box.classList.toggle('is-me', isMe(lineWho(l)));          // 주인공이 말하는 줄
     el.who.textContent = rid ? '새 소문 · ' + who : (isEcho ? '이미 들은 소문 · ' + who : who);
     const last = state.idx >= state.lines.length - 1;
-    el.more.textContent = last ? (state.door ? 'SPACE 들어가기' : 'SPACE 닫기') : 'SPACE 계속';
+    el.more.textContent = keyText(last ? (state.door ? 'SPACE 들어가기' : 'SPACE 닫기') : 'SPACE 계속');
     if (rid) learn(rid, placeOf(state.target));
   }
   /* 말해 준 사람이 서 있는 장소의 이름 — 수첩의 «어디서 들었나» */

@@ -356,7 +356,7 @@
     sig = line;
     if (el.where) el.where.textContent = w.def.name;
     if (el.go) el.go.textContent = go;
-    if (el.act) el.act.textContent = act;
+    if (el.act) el.act.textContent = NS.keyText ? NS.keyText(act) : act;   // 손가락 기기에서는 SPACE → «살펴보기»
   }
 
   /* 장소를 옮기면 이름과 글월을 곧바로 갈아 끼운다 */

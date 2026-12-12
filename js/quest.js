@@ -1593,10 +1593,11 @@
     el.goal.classList.add('is-on');
     el.goal.classList.toggle('is-night', ph === 'night');
     el.goal.classList.toggle('is-cheer', !!(shown && !over));
+    const K = NS.keyText || (s => s);           // 손가락 기기에서는 SPACE → «살펴보기» (js/dialogue.js)
     el.no.textContent = no;
     el.title.textContent = title;
-    el.how.textContent = how;
-    el.way.textContent = way;
+    el.how.textContent = K(how);
+    el.way.textContent = K(way);
     paintBag(bag);
     paintList();
   }
