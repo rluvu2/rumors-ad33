@@ -301,7 +301,7 @@
     /* ── 사람들. 아직 못 들은 소문을 쥔 사람은 노란 점 ── */
     const Dlg = NS.Dialogue;
     for (const n of w.npcs) {
-      if (n.off || n.hidden) continue;
+      if (n.off || n.hidden || n.ghost) continue;      // ghost — 그림 없는 자리(초소 · 문빗장)는 사람 점이 아닙니다
       const news = Dlg && Dlg.hasNews(n);
       dot(X((n.x + n.w / 2) / TILE), Y((n.y + n.h / 2) / TILE), news ? 1.5 : 1, news ? COL.news : COL.npc);
     }

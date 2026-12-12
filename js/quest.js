@@ -65,6 +65,16 @@
      고른 대답의 key 는 벌어진 일(flags)로 남고, 저장(chose)에도 적혀 다음 날로 이어집니다.
    갈리는 글 — say · end · final · gap · dusk · aim · role · lost 를 { lied:'…', else:'…' } 로 적으면
      그 일이 벌어졌을 때와 아닐 때 글이 갈립니다 (txt). 사람의 대사도 한 줄씩 그렇게 갈립니다 (js/dialogue.js)
+
+   이야기 틀(js/story.js)이 여는 문 — 요엘 · 아삽은 이 문을 쓰지 않으므로 두 회차는 그대로 돕니다
+     addPlan(id, days, meta)  밖의 파일이 날짜 계획을 등록. meta = { record, last, rumors }
+                               record — 하루를 닫는 화면(장부 대신 명부 · 보고서 …) { title, close, rows(ctx) }
+                               last   — 이야기를 마치면 jr.done.<id> 에 남길 마지막 줄 (다시 해도 지워지지 않음)
+                               rumors — 'off' 면 그 회차에는 소문이 돌지 않습니다 (js/dialogue.js 의 quiet)
+     addGoal(name, { on, prog, met, targets })  새 과제 종류 — 아래의 닫힌 판정보다 먼저 묻습니다
+     flag('x:nitssi:bribed')  다른 이야기를 마친 기록(jr.done.<id>)의 깃발. 'x:nitssi' 는 마쳤는가만
+     rec(k, d)                날을 건너는 숫자 — 저장에 rec 한 칸으로 (자리를 뜬 횟수 · 들킴 …)
+     choice 의 대답이 셋까지 · lock(잠긴 대답 — 고르면 why 한 줄만 뜨고 카드는 그대로)
    ══════════════════════════════════════════ */
 (() => {
   'use strict';
@@ -868,6 +878,10 @@
   let dayAt = 0;            // 여러 날짜리 회차에서 몇 번째 날인가 (PLANS 배열의 자리)
   let rumorBase = 0;        // 오늘 아침 수첩에 이미 있던 소문 수 — «오늘 들은 소문» 은 여기서부터 셉니다
   let hooks = {};           // main.js 가 거는 고리 { onDay, onFinish, onFlag }
+  const META = {};          // 이야기 틀이 등록한 회차의 덤 { record, last, rumors } (addPlan)
+  const GOALS = {};         // 이야기 틀이 더한 과제 종류 (addGoal) — 닫힌 판정보다 먼저 묻습니다
+  const subs = [];          // 하루가 열리고 닫힐 때 알릴 곳 (js/story.js 의 자막 띠 · 과제 상태)
+  let rec = {};             // 날을 건너는 숫자 — 저장에 rec 한 칸으로 (옛 저장에는 없는 것으로 읽습니다)
   const purse = { coin: 0, games: 0 };   // 좌판에서 번 세겔
   let el = {};
 
@@ -891,8 +905,20 @@
      그냥 글이면 그대로 돌려줍니다 (8일차 밤의 갈림길 뒤로 9 · 10 · 11일차의 글이 이렇게 갈립니다) */
   function txt(v) {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
-    for (const k in v) if (k !== 'else' && flags.has(k)) return v[k];
+    for (const k in v) if (k !== 'else' && flagX(k)) return v[k];
     return v.else != null ? v.else : '';
+  }
+  /* 다른 이야기의 깃발 — 'x:<id>' 는 그 이야기를 마쳤나, 'x:<id>:<깃발>' 은 마지막으로 마친 회차에 그 깃발이 섰나.
+     다시 하는 중인 회차의 저장(jr.story)은 읽지 않고 마친 기록(jr.done)만 읽습니다 */
+  function flagX(id) {
+    if (typeof id !== 'string' || id.slice(0, 2) !== 'x:') return flags.has(id);
+    const [, who, f] = id.split(':');
+    const d = loadDone(who);
+    return !!d && (!f || (Array.isArray(d.flags) && d.flags.includes(f)));
+  }
+  const DONE = id => 'jr.done.' + id;
+  function loadDone(id) {
+    try { return JSON.parse(localStorage.getItem(DONE(id))) || null; } catch (e) { return null; }
   }
   const SAVE = id => 'jr.story.' + id;
   function loadSave(id) {
@@ -926,9 +952,10 @@
     return cleared ? { day: L[L.length - 1].n, done: true, cleared } : null;
   }
   /* 이 회차를 열면 아침에 서 있을 장소 */
-  function dayStart(id) {
+  function dayStart(id, day) {
     const L = daysOf(id);
-    return L.length ? (L[resumeAt(id)].start || null) : null;
+    const at = day != null ? L.findIndex(p => p.n === +day) : -1;
+    return L.length ? (L[at >= 0 ? at : resumeAt(id)].start || null) : null;
   }
 
   function init() {
@@ -947,7 +974,8 @@
       about: rd('questAbout'), aRole: rd('aboutRole'), aRoute: rd('aboutRoute'), aClock: rd('aboutClock'),
       bw: rd('betweenCard'), bwLab: rd('bwLab'), bwT: rd('bwT'), bwS: rd('bwS'), bwGo: rd('bwGo'),
       ch: rd('choiceCard'), chLab: rd('chLab'), chT: rd('chT'), chQ: rd('chQ'),
-      chOpts: [rd('chA'), rd('chB')].filter(Boolean)
+      chOpts: [rd('chA'), rd('chB'), rd('chC')].filter(Boolean),
+      chHint: document.querySelector('#choiceCard .qcard__hint .k')
     };
     if (el.brief) el.brief.addEventListener('click', userCloseBrief);
     for (const k of CARDS)
@@ -959,17 +987,21 @@
 
   /* 인물을 고르고 게임이 열릴 때 — js/cast.js 의 id 로 하루를 집는다.
      여러 날짜리 회차는 남겨 둔 자리(이어서 할 날)부터 엽니다 */
-  function begin(castId, mapId) {
+  function begin(castId, mapId, opt) {
     castNow = castId || null;
     const L = daysOf(castId);
-    dayAt = resumeAt(castId);
+    /* opt.day — 아무 날로 시작 (debug 의 JR.Dbg.start). 저장은 읽지 않고, opt.chose 로 고른 것을 줍니다 */
+    const pickDay = opt && opt.day != null ? L.findIndex(p => p.n === +opt.day) : -1;
+    dayAt = pickDay >= 0 ? pickDay : resumeAt(castId);
     /* 건너온 날들에 벌어진 일은 이미 벌어진 것으로 — 이어서 열었을 때 소문·사람이 그날에 맞게 */
     flags.clear(); chose.clear();
     for (let i = 0; i < dayAt; i++)
       for (const s of [...(L[i].day || []), ...(L[i].night || [])]) { const f = flagOf(s); if (f) flags.add(f); }
     if (NS.Dialogue && NS.Dialogue.reset) NS.Dialogue.reset();   // 새 회차 — 수첩을 비운다
     /* 이어서 열면 — 전날까지 수첩에 적어 둔 소문을 다시 펴 둡니다 */
-    const v = dayAt > 0 ? loadSave(castId) : null;
+    const v = dayAt > 0 && pickDay < 0 ? loadSave(castId) : null;
+    rec = (v && v.rec && typeof v.rec === 'object') ? Object.assign({}, v.rec) : {};
+    if (opt && Array.isArray(opt.chose)) for (const f of opt.chose) { chose.add(f); flags.add(f); }
     /* 갈림길에서 고른 것 — 앞날의 할 일에서 다시 셈할 수 없으니 저장에서 되살립니다 */
     if (v && Array.isArray(v.chose)) for (const f of v.chose) { chose.add(f); flags.add(f); }
     if (v && Array.isArray(v.heard) && NS.Dialogue)
@@ -993,6 +1025,7 @@
     stat.clear(); talked.clear(); purse.coin = 0; purse.games = 0;
     joelDone = false; cheer = null; cheerT = 0;
     rumorBase = NS.Dialogue ? NS.Dialogue.count() : 0;
+    for (const f of subs) f('day', plan);      // 이야기 틀 — 어제의 자막 띠와 과제 상태를 걷습니다
     if (!plan) { hideAll(); return; }
     if (Clock()) Clock().begin(plan.n, plan.len);   // len 을 적어 둔 하루는 마디 길이가 다릅니다
     if (NS.Dialogue && NS.Dialogue.renderNotes) NS.Dialogue.renderNotes();   // 수첩의 분모가 날마다 늘어난다
@@ -1103,6 +1136,8 @@
     if (kind === 'talk' && data && data.id) talked.add(data.id);
     const s = step();
     if (!s || brief || over) { paint(); return; }
+    const G = GOALS[s.goal];
+    if (G) { if (G.on) G.on(kind, data, s, gapi); check(); return; }
 
     if (kind === 'talk') {
       if (s.goal === 'talk') prog++;
@@ -1148,6 +1183,8 @@
      소문과 요엘의 하루(가지·들은 말·외침)는 딴 곳에 쌓이므로 그쪽을 읽어 옵니다 */
   function progOf(s) {
     const J = NS.Joel;
+    const G = GOALS[s.goal];
+    if (G && G.prog) return G.prog(s, gapi);
     switch (s.goal) {
       case 'rumor':  return rumors();
       case 'gather': return J ? J.branches() : 0;      // 꺾은 종려 가지
@@ -1162,6 +1199,8 @@
 
   function met(s) {
     if (!s) return false;
+    const G = GOALS[s.goal];
+    if (G && G.met) return G.met(s, gapi);
     switch (s.goal) {
       case 'gather': case 'hear': case 'meet':
         return progOf(s) >= (s.n || 1);
@@ -1374,6 +1413,8 @@
   /* 하루 결산 — 상인의 장부 */
   function openLedger() {
     if (!el.dayC) return;
+    const R = META[castNow] && META[castNow].record;
+    if (R) return openRecord(R);
     now = { kind: 'ledger' }; cardT = 0; stamp();   // 저절로 닫히지 않습니다
     const d = Clock() ? Clock().day() : null;
     const all = plan.day.length + plan.night.length;
@@ -1400,6 +1441,33 @@
       ['다음 날', next ? Clock().dayOf(next.n).label + gap
                        : (L.length > 1 ? (plan.final ? '— 마지막 장' : '— 이야기가 잠시 멈춥니다') : '—')]
     ];
+    el.dcL.innerHTML = '';
+    for (const [k, v] of rows) {
+      const dt = document.createElement('dt'); dt.textContent = k;
+      const dd = document.createElement('dd'); dd.textContent = v;
+      el.dcL.appendChild(dt); el.dcL.appendChild(dd);
+    }
+    el.dayC.classList.add('is-on');
+    if (NS.Audio) NS.Audio.play('quest', 0.9);
+  }
+
+  /* 장사꾼이 아닌 사람의 하루 결산 — 명부 · 보고서 · 판결 기록 (addPlan 의 record).
+     «좌판 셈 · 세겔» 도 «들은 소문» 도 뜨지 않습니다. 줄 목록은 이야기 파일이 짭니다 (rows) */
+  function openRecord(R) {
+    now = { kind: 'ledger' }; cardT = 0; stamp();
+    const d = Clock() ? Clock().day() : null;
+    const all = plan.day.length + plan.night.length;
+    let done = 0, miss = 0;
+    for (const v of stat.values()) { if (v === 'done') done++; else miss++; }
+    const L = daysOf(castNow), next = L.length > 1 ? L[dayAt + 1] : null;
+    const close = R.close || '기록을 덮는다';
+    el.dcLab.textContent = d ? `${plan.dayName ? plan.dayName : d.label} — ${close}` : close;
+    el.dcT.textContent = plan.end ? txt(plan.end.title) : (R.title || '오늘의 기록');
+    el.dcS.textContent = plan.end ? txt(plan.end.say) : '';
+    const nextText = next ? (next.dayName || Clock().dayOf(next.n).label)
+                          : (plan.final ? '— 마지막 장' : '— 이야기가 잠시 멈춥니다');
+    const rows = (R.rows ? R.rows({ plan, done, all, miss, next: nextText, rec: Object.assign({}, rec), flag: flagX, txt }) : [])
+      .filter(r => r && r[1] != null && r[1] !== '');
     el.dcL.innerHTML = '';
     for (const [k, v] of rows) {
       const dt = document.createElement('dt'); dt.textContent = k;
@@ -1441,6 +1509,7 @@
       const v = { at: dayAt + 1, heard, where, days: L.length };   // 어느 날 아침부터 · 수첩에 무엇이 · 어디서 적혔나
       if (cleared) v.cleared = true;
       if (chose.size) v.chose = [...chose];                         // 갈림길에서 고른 것
+      if (Object.keys(rec).length) v.rec = Object.assign({}, rec);  // 날을 건너는 숫자
       writeSave(castNow, v);
       pend.push({ kind: 'between', next: L[dayAt + 1] });
     } else {
@@ -1450,7 +1519,15 @@
                     heard: NS.Dialogue ? NS.Dialogue.learned.slice() : [],
                     where: NS.Dialogue && NS.Dialogue.where ? NS.Dialogue.where() : {} };
       if (chose.size) fin.chose = [...chose];
+      if (Object.keys(rec).length) fin.rec = Object.assign({}, rec);
       writeSave(castNow, fin);
+      /* 마지막 줄 — 다시 시작해도 지워지지 않는 마친 기록. 인물 고르기의 «일곱 줄» 과 다른 이야기의 x: 깃발이 읽습니다 */
+      const M = META[castNow];
+      if (M && M.last) {
+        try {
+          localStorage.setItem(DONE(castNow), JSON.stringify({ last: txt(M.last), flags: [...chose], rec: Object.assign({}, rec) }));
+        } catch (e) { /* 못 적으면 그 줄만 비어 있을 뿐 */ }
+      }
       pend.push({ kind: 'final' });
     }
   }
@@ -1508,23 +1585,45 @@
       const o = s.choice.opts[i];
       b.hidden = !o;
       b.classList.remove('is-at');
+      b.classList.toggle('is-lock', !!(o && locked(o)));
       const t = b.querySelector('.qcard__optT');
       if (o && t) t.textContent = o.label;
     });
+    /* 대답이 셋이면 «1 · 2 · 3» — 둘이면 예전 글 그대로 */
+    if (el.chHint) el.chHint.textContent = `${s.choice.opts.map((_, i) => i + 1).join(' · ')} 를 누르거나 W/S 로 짚고 SPACE, 또는 `;
     el.ch.classList.add('is-on');
     if (NS.Audio) NS.Audio.play('door', 0.8);
   }
   function choiceFocus(i) {
     if (!now || now.kind !== 'choice') return;
+    if (i < 0 || i >= now.step.choice.opts.length) return;
     chAt = i;
     el.chOpts.forEach((b, j) => b.classList.toggle('is-at', j === i));
   }
+  /* W/S — 대답 둘이면 예전처럼 위 · 아래, 셋이면 한 칸씩 */
+  function choiceMove(d) {
+    if (!now || now.kind !== 'choice') return;
+    const n = now.step.choice.opts.length;
+    if (chAt < 0) return choiceFocus(d < 0 ? 0 : (n === 2 ? 1 : 0));
+    choiceFocus(Math.max(0, Math.min(n - 1, chAt + d)));
+  }
+  /* 잠긴 대답 — lock:true · lock:'깃발'(그 일이 벌어졌으면 잠김) · lock:'!깃발'(벌어지기 전까지 잠김) */
+  const locked = o => !!o.lock && (o.lock === true ||
+    (typeof o.lock === 'string' && (o.lock[0] === '!' ? !flagX(o.lock.slice(1)) : flagX(o.lock))));
   /* i 를 주지 않으면 짚어 둔 대답으로. 골랐으면 true */
   function pick(i) {
     if (!now || now.kind !== 'choice' || !armed()) return false;
     if (i == null || i < 0) i = chAt;
     const s = now.step, o = s.choice.opts[i];
     if (!o) return false;
+    /* 잠긴 대답은 짚이되, 고르면 그 자리에 왜인지 한 줄만 — 카드는 닫히지 않습니다 */
+    if (locked(o)) {
+      el.chQ.textContent = txt(o.why) || '그럴 수 없다.';
+      const b = el.chOpts[i];
+      if (b) { b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake'); }
+      if (NS.Audio) NS.Audio.play('talk', 0.6);
+      return false;
+    }
     if (o.key) { chose.add(o.key); raise(o.key); }
     now = null;
     el.ch.classList.remove('is-on');
@@ -1719,6 +1818,8 @@
   function targets() {
     const s = step();
     if (!s || brief || over) return [];
+    const G = GOALS[s.goal];
+    if (G && G.targets) return G.targets(s, gapi);
     const J = NS.Joel;
     if (s.goal === 'hear' && s.npcs)
       return s.npcs.filter(id => !(J && J.heard(id))).map(id => ({ map: s.at, npc: id }));
@@ -1797,10 +1898,26 @@
                      && !over && !brief && !now && idx >= list().length
                      && !pend.some(c => c.kind === 'choice');   // 고를 카드가 줄을 서 있으면 아직 — 고른 뒤에 잔다
 
+  /* 새 과제 종류가 받는 손잡이 — 진행 수 · 지금 장소 · 깃발 · 오늘 말을 건 사람 · 날을 건너는 숫자 */
+  const gapi = {
+    prog: () => prog, set: v => { prog = v; }, here: () => here,
+    flag: flagX, raise, talked: id => talked.has(id),
+    rec: (k, d) => { if (d) rec[k] = (rec[k] || 0) + d; return rec[k] || 0; }
+  };
+
   NS.Quest = { init, begin, beginDay, on, tick, target, targets, paint, earn, nightfall, endDay, canRest, dev,
                /* 여러 날 — main.js 가 고리를 겁니다 · 인물 고르기가 어디까지 왔는지 묻습니다 */
                hook: h => { hooks = h || {}; },
-               flag: id => flags.has(id),
+               flag: flagX,
+               /* 이야기 틀(js/story.js)이 여는 문 — 맨 위 머리글의 «이야기 틀이 여는 문» */
+               addPlan: (id, days, meta) => { PLANS[id] = days; META[id] = meta || {}; },
+               addGoal: (name, g) => { GOALS[name] = g; },
+               sub: f => { subs.push(f); },
+               rec: gapi.rec,
+               done: loadDone,
+               quiet: () => !!(META[castNow] && META[castNow].rumors === 'off'),
+               cast: () => castNow,
+               choiceMove,
                gameOpen,
                savedDay, dayStart,
                dayNo: () => (plan ? plan.n : 0),
@@ -1832,7 +1949,7 @@
                  return txt(s.stay);
                },
                /* 하던 회차를 접는다 — 멈춤 화면에서 다른 이야기를 고를 때 (main.js 의 quitRun) */
-               quit: () => { plan = null; over = false; hideAll(); },
+               quit: () => { plan = null; over = false; hideAll(); for (const f of subs) f('quit', null); },
                cardKind: () => (now ? now.kind : null),
                busy: () => brief || !!now,          // 이게 참이면 성 안은 잠깐 멈춥니다
                phase: () => ph,

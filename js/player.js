@@ -31,7 +31,7 @@
     const h = 12;
     const x = d.at[0] * TILE + (TILE - w) / 2;
     const y = d.at[1] * TILE + TILE - h - 6;
-    return {
+    const n = {
       key: mapKey + ':' + d.id, id: d.id, map: mapKey, name: d.name, lines: d.lines,
       name0: d.name,                           // 처음 이름 — 새 회차를 열 때 이 이름으로 되돌립니다 (main.js 의 resetStory)
       rumors: d.rumors || [],
@@ -69,10 +69,15 @@
         x: c * TILE + (TILE - w) / 2, y: r * TILE + TILE - h - 6
       })),
       pathIdx: 0, dir: d.dir || 'down', vx: 0, vy: 0,
-      state: 'pause', timer: Math.random() * 1.4,
+      /* 처음 쉬는 시간 — 이야기 파일의 사람은 0 으로 받아 난수를 쓰지 않습니다(js/story.js).
+         그래야 이야기를 더해도 요엘 · 아삽 회차의 사람들이 예전과 똑같이 움직입니다 */
+      state: 'pause', timer: d.timer != null ? d.timer : Math.random() * 1.4,
       moving: false, animT: 0, frame: 0, busy: false,
       pal: d.pal || ['#B8A487', '#E2C199', '#3A3128', '#8C6E4E']
     };
+    /* 이야기 틀(js/story.js)이 붙인 새 칸(ghost · act · rename …)도 버리지 않고 넘깁니다 — 위에서 정한 칸은 그대로 */
+    for (const k in d) if (!(k in n) && k !== 'at') n[k] = d[k];
+    return n;
   }
 
   /* ══════════════════════════════════════════

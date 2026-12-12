@@ -100,10 +100,10 @@
       /* 갈림길 — 1 · 2 로 바로 고르거나, W/S(↑↓)로 짚고 SPACE. 짚기 전의 SPACE 는 아무것도 고르지 않습니다
          (대사를 넘기던 손가락이 엉뚱한 대답을 고르면 안 되니까요) */
       if (Quest.cardKind() === 'choice') {
-        const i = { Digit1: 0, Numpad1: 0, Digit2: 1, Numpad2: 1 }[code];
-        if (i != null) Quest.pick(i);
-        else if (k === 'KeyW') Quest.choiceFocus(0);
-        else if (k === 'KeyS') Quest.choiceFocus(1);
+        const i = { Digit1: 0, Numpad1: 0, Digit2: 1, Numpad2: 1, Digit3: 2, Numpad3: 2 }[code];
+        if (i != null) { Quest.choiceFocus(i); Quest.pick(i); }
+        else if (k === 'KeyW') Quest.choiceMove(-1);
+        else if (k === 'KeyS') Quest.choiceMove(1);
         else if (k === 'Space') Quest.pick();
         return;
       }
@@ -473,6 +473,7 @@
 
     let npc = null, ns = Infinity;
     for (const n of live(w)) {
+      if (n.ghost && !(n.lines && n.lines.length) && !n.story && !n.act) continue;   // 할 말 없는 자리(초소)는 SPACE 가 닿지 않습니다
       const nx = n.x + n.w / 2, ny = n.y + n.h / 2;
       const df = Math.hypot(nx - f.x, ny - f.y);
       if (df >= REACH_FRONT && Math.hypot(nx - px, ny - py) >= REACH_BODY) continue;
@@ -530,6 +531,8 @@
       if (door) enterDoor(door);
       return;
     }
+    /* 이야기 틀의 손 — 자막 띠를 당겨 넘기기 · 길게 누르기 따위. 참을 돌려주면 여느 SPACE 는 건너뜁니다 */
+    for (const h of gameH.act) if (h()) { stickOff(); return; }
     const n = nearbyNpc();
     if (n) {
       /* 아직 손이 빈 요엘 — 건넬 것이 있어야 건네는 장면이 됩니다.
@@ -1013,9 +1016,9 @@
      4-b. 시작 화면 · 잠시 멈춤
      ══════════════════════════════════════════ */
   /* 시작 화면에서 고른 인물(js/cast.js)을 받아 그 사람의 첫 장소에서 연다 */
-  function start(who) {
+  function start(who, opt) {
     /* 멈춤 화면에서 다른 이야기를 고르면 — 하던 회차를 접고 새로 엽니다 (js/title.js 의 show) */
-    if (started && Title.mode() !== 'pause') return;
+    if (started && Title.mode() !== 'pause' && !(opt && opt.dbg)) return;
     if (started) quitRun();
     started = true;
     Snd.unlock();
@@ -1031,10 +1034,12 @@
     toastClear();                                  // 지난 회차의 혼잣말이 새 회차 첫 화면에 뜨지 않게
     glanceT = 0; glanceWho = []; lift = 0;         // 지난 회차의 «지나가며 본다» · 들어 올린 카메라
     /* 여러 날짜리 회차는 남겨 둔 날의 아침 장소에서 엽니다 (js/quest.js 의 dayStart) */
-    const at = Quest.dayStart(castId);
+    /* opt.day — 아무 날로 시작 (debug 의 JR.Dbg.start) */
+    const day = opt && opt.day != null ? opt.day : null;
+    const at = Quest.dayStart(castId, day);
     const first = (at && W.MAPS[at]) ? at : (who && who.start && W.MAPS[who.start]) ? who.start : 'lower';
     travel(first, W.MAPS[first].spawn, 'down');
-    Quest.begin(who ? who.id : null, first);     // 오늘 할 일을 깔고 브리핑 카드를 띄운다
+    Quest.begin(who ? who.id : null, first, day != null ? { day, chose: opt.chose } : null);   // 오늘 할 일을 깔고 브리핑 카드를 띄운다
     applyPhase();                                // 낮 몫 사람들을 세운다
     if (clockEl.root) clockEl.root.classList.add('is-on');
     Map2.show(true);                             // 작은 지도는 게임이 시작된 뒤부터 뜹니다
@@ -1129,8 +1134,9 @@
     restTick(dt);
     glanceTick(dt);
     beatFrame(dt);
+    if (lockT > 0) lockT -= dt;                // 장면 효과의 멈춤 (JR.Game.lock — «내가 그니라» · 지진)
     const free = !Dlg.isOpen() && trans.phase === 'none' && !Quest.busy() && !Mini.isOpen()
-                 && !bookOn && !nap.on && !Joel.isEnd();
+                 && !bookOn && !nap.on && !Joel.isEnd() && lockT <= 0;
     const onStick = free && stick.mag > STICK.dead;      // 가운데 언저리는 멈춤으로 친다
     const input = {
       left:  free && held.has('KeyA'), right: free && held.has('KeyD'),
@@ -1138,11 +1144,12 @@
       run:   held.has('ShiftLeft') || (onStick && stick.mag >= STICK.run)
     };
     if (onStick) { input.ax = stick.ax; input.ay = stick.ay; }
-    Actors.updatePlayer(w, player, dt, input, npcs);
+    const bodies = npcs.filter(n => !n.ghost);   // ghost — 그림 없는 자리는 몸이 없어 아무도 막지 않습니다
+    Actors.updatePlayer(w, player, dt, input, bodies);
     Snd.step(dt, player.moving, input.run);
     coachTick(dt, free);                       // 화면 아래 한 줄 길잡이 · 그 위 쪽지
 
-    const all = [player, ...npcs];
+    const all = [player, ...bodies];
     for (const n of npcs) Actors.updateNpc(w, n, dt, all);
     for (const n of w.npcs) if (n.hidden && !n.off) Actors.updateNpc(w, n, dt, all);   // 숨은 동안에도 다시 나올 때를 셉니다
     for (const n of w.npcs) if (n.with && !n.off) tie(w, n);
@@ -1177,6 +1184,7 @@
     for (const n of npcs) if (n.lead && !n.go) { const l = w.npcs.find(x => x.id === n.lead); if (l && l.go) n.go = true; }
     for (const n of npcs) if (n.goAfter && !n.go && Quest.flag(n.goAfter)) n.go = true;
     if (flagWait && !Dlg.isOpen()) { flagWait = false; applyPhase(); }
+    for (const h of gameH.tick) h(dt, free);   // 이야기 틀 — 자막 띠 · 자리 지키기 · 엿듣기
 
     /* 요엘이 아닌 회차에서도 행렬이 지나가는 날은 무리가 «호산나» 를 외칩니다 (박자 판 없이).
        9일차 병영 뜰의 무리는 제 murmur — «십자가에 못 박게 하소서!» — 를 외치다가, 판결이 나면(hush) 그칩니다 */
@@ -1231,6 +1239,8 @@
   const WATCH_NEAR = 170;                      // 지켜보는 할 일 — 이만큼 다가가면 그 사람이 걷기 시작 (near 를 적으면 그 값)
   const RUSH = 5;                              // 기다리는 할 일 — 시계가 이만큼 빨리
   let cheerT = 0, flagWait = false;
+  let lockT = 0;                               // 장면 효과로 발이 묶인 남은 초 (JR.Game.lock)
+  const gameH = { act: [], tick: [], draw: [] };   // 이야기 틀이 건 손 (JR.Game.onAct · onTick · onDraw)
 
   /* ══════════════════════════════════════════
      6. 그리기
@@ -1652,7 +1662,7 @@
     const opt = { heroImg, sheetMode };
     for (const d of draws) {
       if (d.obj) A.draw(ctx, d.obj.a, d.dx, d.dy);
-      else Actors.draw(ctx, d.ent, d.ent.x - ox, d.ent.y - oy, opt);
+      else if (!d.ent.ghost) Actors.draw(ctx, d.ent, d.ent.x - ox, d.ent.y - oy, opt);
     }
     if (w.def.dark) {                                  // 좁은 골목·실내의 어둠
       const px = player.x + player.w / 2 - ox, py = player.y + player.h / 2 - oy;
@@ -1668,7 +1678,9 @@
     // 머리 위 표시는 사람들을 다 그린 뒤, 어둠보다도 위에 얹는다.
     // 이름표끼리 포개지면 그동안은 한 장만 — 어느 쪽을 남기나는 tagRoom 이 고릅니다
     const room = tagRoom(draws, w, ox, oy, near);
-    for (const d of draws) if (d.ent && room.has(d.ent)) drawTags(d.ent, ox, oy, d.ent === near, t);
+    /* 할 말 없는 자리(초소)는 이름표를 달지 않습니다 — 그 위에 서면 주인공 머리를 덮습니다. ▼ 와 길 안내가 가리킵니다 */
+    for (const d of draws)
+      if (d.ent && room.has(d.ent) && !(d.ent.ghost && !(d.ent.lines && d.ent.lines.length))) drawTags(d.ent, ox, oy, d.ent === near, t);
     if (nearObj) drawObjBubble(nearObj, ox, oy, t);
 
     // 지나가며 들린 말 · 무리의 «호산나!» — 대사창을 열지 않고 머리 위에 잠깐 떴다 사라집니다
@@ -1685,6 +1697,7 @@
     drawBeat();                                        // 대로의 박자 판
 
     drawGoalMarks(w, ox, oy, t, near, nearObj);
+    for (const h of gameH.draw) h(ctx, ox, oy, t);   // 이야기 틀 — 길게 누르기의 고리 따위
 
     drawSpecOverlay(w, ox, oy);
 
@@ -1971,9 +1984,35 @@
     Title.markReady();
   }
 
+  /* ══════════════════════════════════════════
+     이야기 틀(js/story.js)이 플레이어 · 사람 · 화면에 닿는 길
+     onAct  — SPACE 를 눌렀을 때 먼저 묻습니다. 참을 돌려주면 말 걸기 · 살펴보기는 건너뜁니다
+     onTick — 매 걸음 (dt, free) · free 는 발이 풀려 있는가(대사창 · 카드 · 작은 판 · 수첩이 없음)
+     onDraw — 캔버스에 덧그리기 (ctx, ox, oy, t) — 머리 위 표시와 같은 자리
+     ══════════════════════════════════════════ */
+  NS.Game = {
+    player, distTo, live: w => live(w), world: () => world(), map: () => mapId, cast: () => castId, me: () => meShort,
+    cell: () => ({ c: Math.floor((player.x + player.w / 2) / TILE), r: Math.floor((player.y + player.h / 2) / TILE) }),
+    held: k => held.has(k),                    // 화면의 «살펴보기» 단추도 press('Space') 로 들어와 같은 자리에 적힙니다
+    moving: () => player.moving,
+    toast: (head, text, foot) => toast(head == null ? meShort : head, text, foot),
+    lock: s => { lockT = Math.max(lockT, s || 0); held.clear(); padClear(); paintCaps(); },
+    locked: () => lockT > 0,
+    talkOpen: () => Dlg.isOpen(),
+    onAct: f => gameH.act.push(f), onTick: f => gameH.tick.push(f), onDraw: f => gameH.draw.push(f)
+  };
+
   /* 만드는 사람이 콘솔·자동 시험에서 들여다볼 창구 — 게임 규칙은 건드리지 않습니다 */
   NS.Dbg = {
     player, cam,
+    /* 아무 이야기의 아무 날로 — 인물 고르기에서 아직 잠긴 이야기도 엽니다 (만드는 동안 시험용) */
+    start: (id, o) => {
+      const who = Cast.byId(id);
+      if (!who) return false;
+      Title.hide();
+      start(who, Object.assign({ dbg: true }, o || {}));
+      return true;
+    },
     map: () => mapId,
     world: () => world(),
     live: () => live(),

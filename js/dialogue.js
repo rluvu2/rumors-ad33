@@ -306,8 +306,8 @@
     el.list.lastChild.scrollIntoView({ block: 'nearest' });
   }
 
-  /* 소문이 돌지 않는 회차인가 — 요엘의 하루 */
-  const quiet = () => !!(NS.Joel && NS.Joel.isRun());
+  /* 소문이 돌지 않는 회차인가 — 요엘의 하루 · 이야기 틀에서 rumors:'off' 를 단 회차 (js/quest.js 의 addPlan) */
+  const quiet = () => !!(NS.Joel && NS.Joel.isRun()) || !!(NS.Quest && NS.Quest.quiet && NS.Quest.quiet());
 
   /* 아직 못 들은 소문을 쥐고 있는 사람인가 — 머리 위 «!» 표시에 씁니다 */
   const hasNews = npc => !quiet() && !!npc.rumors && npc.rumors.some(id => avail(id) && !has(id));

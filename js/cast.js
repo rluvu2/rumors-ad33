@@ -109,9 +109,11 @@
 
   const all = () => CAST;
   const byId = id => CAST.find(c => c.id === id) || null;
+  /* 이야기 틀(js/story.js) — 이야기 파일이 제 칸을 채웁니다 (brief · span · start · ready …) */
+  const patch = (id, o) => { const c = byId(id); if (c && o) Object.assign(c, o); return c; };
   const first = () => CAST.find(c => c.ready) || CAST[0];
   /* 시작 화면이 떠 있는 동안 미리 받아 둘 그림들 */
   const sprites = () => CAST.filter(c => c.ready && c.sprite).map(c => c.sprite);
 
-  NS.Cast = { all, byId, first, sprites };
+  NS.Cast = { all, byId, first, sprites, patch };
 })();
