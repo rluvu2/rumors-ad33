@@ -106,12 +106,22 @@
     ECL       = (len && len.eclipse) ? [hourAt(len.eclipse[0]), hourAt(len.eclipse[1])] : null;   // 낮 10분이면 [180, 360]
     toldEcl = 0;
     t = 0; ph = 'day'; run = true; toldDusk = false;
+    /* 새벽 — 낮 덩이지만 처음부터 어둡고, lift() 뒤 12초에 걸쳐 걷힙니다 (len.dawn · js/story.js 가 깃발을 보고 부릅니다) */
+    DAWN = len && len.dawn ? 1 : 0; dawnGo = false;
+    /* 밤에서 시작하는 하루 — 낮 덩이가 1초도 안 되면(닛시 8일차) 그 짧은 낮도 밤으로 그립니다.
+       예전에는 첫 화면이 반 초 동안 한낮(☀ 제12시)이었다가 어두워졌습니다 */
+    NIGHT0 = !!(len && len.day != null && len.day <= 1);
   }
+  let NIGHT0 = false;
+  let DAWN = 0, dawnGo = false;
+  const DAWN_FADE = 12;
+  const lift = () => { dawnGo = true; };
   const stop = () => { run = false; };
 
   /* 루프마다 한 번. frozen 이면 시간이 멈춥니다(읽는 화면이 떠 있을 때) */
   function tick(dt, frozen, cap) {
     if (!run || frozen || ph === 'over') return null;
+    if (dawnGo && DAWN > 0) DAWN = Math.max(0, DAWN - dt / DAWN_FADE);
     t += dt;
     if (HOLD) t = Math.min(t, (LEN.day + LEN.night) * HOLD_AT);
     // 아직 남은 할 일이 시각을 붙들면(cap — js/quest.js 의 before) 낮의 그 시 바로 앞에서 기다립니다.
@@ -125,6 +135,13 @@
     if (ECL && ph === 'day' && toldEcl < 2 && t >= ECL[1]) { toldEcl = 2; return 'ninth'; }
     if (ph === 'day' && !toldDusk && t >= LEN.day - DUSK) { toldDusk = true; return 'dusk'; }
     return null;
+  }
+
+  /* 시곗바늘을 낮의 제h시로 — 장면 넘김이 때를 옮길 때 (닛시 9일차: 병영 앞 → 제6시의 성전 뜰).
+     앞으로만 옮깁니다. 한낮의 어둠 · 제9시 같은 알림은 다음 tick 이 여느 때처럼 냅니다 */
+  function jump(h) {
+    if (!run || ph !== 'day') return;
+    t = Math.max(t, Math.min(LEN.day - 0.1, hourAt(h)));
   }
 
   /* 하루를 여기서 끊는다 — 밤 할 일을 일찍 다 끝냈을 때 */
@@ -142,7 +159,7 @@
   const phase = () => ph;
   /* 하루가 끝난 뒤(over)도 밤이던 하루는 밤입니다. 해가 지지 않는 하루(요엘 · 아삽의 6 · 9 · 11일차)는
      끝나도 낮입니다 — 예전에는 마지막 장면이 열리자마자 시계에 ☾ 가 떴습니다 */
-  const isNight = () => ph === 'night' || (ph === 'over' && LEN.night > 0);
+  const isNight = () => ph === 'night' || (ph === 'day' && NIGHT0) || (ph === 'over' && LEN.night > 0);
   const isOver = () => ph === 'over';
   const day = () => dayOf(dn);
 
@@ -169,6 +186,8 @@
 
   /* 유대식 시간 — 낮은 제3시부터 제12시, 밤은 네 경(更) */
   function hourText() {
+    if (ph === 'day' && DAWN > 0.05) return '새벽';
+    if (ph === 'day' && NIGHT0) return WATCH[0];
     if (ph === 'day') return HOURS[Math.min(HOURS.length - 1, (t / (LEN.day / HOURS.length)) | 0)];
     const i = Math.min(WATCH.length - 1, ((t - LEN.day) / (LEN.night / WATCH.length)) | 0);
     return WATCH[i];
@@ -184,8 +203,8 @@
   /* 밤의 짙기 0~1 — 해가 진 뒤 FADE 초에 걸쳐 내려앉습니다.
      낮에는 한낮의 어둠이 있는 하루(len.eclipse)만 — main.js 는 밤과 같은 어둠 · 같은 불빛으로 그립니다 */
   function dark() {
-    if (ph === 'day') return ECL ? eclipse() : 0;
-    return Math.min(1, (t - LEN.day) / FADE);
+    if (ph === 'day') return NIGHT0 ? 1 : Math.max(ECL ? eclipse() : 0, DAWN);
+    return NIGHT0 ? 1 : Math.min(1, (t - LEN.day) / FADE);
   }
   /* 노을의 붉기 0~1 — 해 지기 전에 차올랐다가 밤이 되면 식습니다 */
   function warm() {
@@ -206,7 +225,7 @@
     hasNight: () => LEN.night > 0,
     /* 한낮의 어둠 속인가 — 오른쪽 위 시계가 ☀ 대신 ● 를 띄웁니다 (main.js 의 paintClock) */
     eclipsed: () => eclipse() > 0.05,
-    begin, stop, tick, finish, skip,
+    begin, stop, tick, finish, skip, lift, jump, dawn: () => DAWN > 0.05,
     phase, isNight, isOver, isDusk, day, left, leftText, ratio, dayRatio, hourText, dark, warm,
     elapsed: () => t, dayNo: () => dn
   };

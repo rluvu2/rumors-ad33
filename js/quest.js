@@ -75,6 +75,10 @@
      flag('x:nitssi:bribed')  다른 이야기를 마친 기록(jr.done.<id>)의 깃발. 'x:nitssi' 는 마쳤는가만
      rec(k, d)                날을 건너는 숫자 — 저장에 rec 한 칸으로 (자리를 뜬 횟수 · 들킴 …)
      choice 의 대답이 셋까지 · lock(잠긴 대답 — 고르면 why 한 줄만 뜨고 카드는 그대로)
+     if:'깃발' · unless:'깃발'  그 할 일의 차례가 왔을 때 깃발이 맞지 않으면 소리 없이 건너뜁니다 — 목록에서도 숨습니다
+                               (닛시 9일차: 바라바의 이름을 퍼뜨린 회차에만 «세 사람에게 말한다»)
+     lamp:false                 그날은 주인공이 등불을 들지 않습니다 (밤 어둠 속에서 불을 지키는 날)
+     낮 할 일이 없는 하루(day:[])는 해 질 녘 카드 없이 곧장 밤으로 엽니다 (밤에서 시작)
    ══════════════════════════════════════════ */
 (() => {
   'use strict';
@@ -1067,13 +1071,17 @@
       if (el.bFlow) el.bFlow.hidden = !route.length;
     }
     if (el.bCols) el.bCols.classList.toggle('is-one', !route.length);
-    el.bFirst.textContent = plan.day.length ? plan.day[0].title : '—';
+    /* 밤에서 시작하는 하루(day:[])는 밤 첫 할 일을 — 닛시 8일차 */
+    const first = plan.day.length ? plan.day[0] : (plan.night || [])[0];
+    el.bFirst.textContent = first ? first.title : '—';
     if (el.bClock) el.bClock.textContent = clockNote();
     el.brief.classList.add('is-on');
   }
   /* 시계 한 줄 — 브리핑과 수첩의 «내 몫» 이 같이 씁니다 */
   function clockNote() {
     const L = plan.len || {};
+    if (!plan.day.length && (plan.night || []).length)
+      return '오늘은 해가 진 뒤에서 시작합니다. 밤 할 일을 다 마칠 때까지 하루가 기다려 줍니다.';
     if (L.hold && L.night === 0)
       return '오늘은 해가 지지 않습니다. 할 일을 다 마칠 때까지 하루가 기다려 줍니다 — '
            + '서두를 것도, 틀릴 것도 없습니다.';
@@ -1232,9 +1240,15 @@
      (아삽 8일차 밤 — 증인 고르기 카드보다 공회 장면이 먼저 끝남) */
   const held = () => pend.some(c => c.kind === 'choice' || (c.kind === 'done' && heavy(c.step)));
 
+  /* 깃발이 맞지 않는 할 일 — 차례가 오면 소리 없이 건너뜁니다 (if · unless) */
+  const skips = s => !!s && ((s.if && !flagX(s.if)) || (s.unless && flagX(s.unless)));
+  function skipStep(s) { idx++; prog = 0; stat.set(s, 'skip'); buildList(); }
+  /* 목록에 보이는 할 일 — 건너뛴 것과, 지금 깃발로는 건너뛸 것을 뺍니다 («낮 할 일 3/5» 의 셈) */
+  const shown = L => L.filter(x => stat.get(x) !== 'skip' && !(stat.get(x) == null && skips(x)));
+
   function check() {
     let s = step();
-    while (s && !held() && met(s)) { finish(s); s = step(); }
+    while (s && !held() && (skips(s) || met(s))) { if (skips(s)) skipStep(s); else finish(s); s = step(); }
     paint();
     /* 요엘의 하루는 밤도 장부도 없습니다 — 마지막 할 일이 끝나면 그대로 엔딩입니다 */
     if (!s && !joelDone && NS.Joel && NS.Joel.isRun()) {
@@ -1289,7 +1303,7 @@
     /* 해 지기 직전에 끝낸 일은 접지 않습니다 — 그 혼잣말은 해 질 녘 카드 앞에 카드로 뜹니다(heavy).
        띠에 떠 있던 «✓» 는 해 질 녘 카드를 덮은 뒤 마저 머뭅니다 */
     buildList();
-    pend.push({ kind: 'night', missed });
+    if ((plan.day || []).length) pend.push({ kind: 'night', missed });   // 밤에서 시작하는 하루는 해 질 녘 카드 없이
     paint();
   }
 
@@ -1362,7 +1376,7 @@
   function doneLab(s) {
     /* 해가 진 뒤에 띄우는 낮 일의 카드도 있으므로 지금 마디가 아니라 그 일이 든 목록으로 셉니다 */
     const night = (plan.night || []).includes(s);
-    const L = night ? plan.night : plan.day;
+    const L = shown(night ? plan.night : plan.day);
     return `${night ? '밤' : '낮'} 할 일 ${L.indexOf(s) + 1}/${L.length} 완료`;
   }
 
@@ -1456,9 +1470,9 @@
   function openRecord(R) {
     now = { kind: 'ledger' }; cardT = 0; stamp();
     const d = Clock() ? Clock().day() : null;
-    const all = plan.day.length + plan.night.length;
+    const all = shown(plan.day).length + shown(plan.night).length;
     let done = 0, miss = 0;
-    for (const v of stat.values()) { if (v === 'done') done++; else miss++; }
+    for (const v of stat.values()) { if (v === 'done') done++; else if (v === 'miss') miss++; }
     const L = daysOf(castNow), next = L.length > 1 ? L[dayAt + 1] : null;
     const close = R.close || '기록을 덮는다';
     el.dcLab.textContent = d ? `${plan.dayName ? plan.dayName : d.label} — ${close}` : close;
@@ -1652,18 +1666,18 @@
     /* 방금 끝낸 일 — 띠가 «✓ 끝냈다» 로 머무는 동안(cheer), 그리고 대화가 끝나기를 기다리는 동안에도
        띠는 끝낸 일을 붙들고 있습니다. 말을 거는 사이에 띠가 먼저 다음 일로 넘어가 버리면
        무엇을 끝냈는지 못 보고 지나칩니다 */
-    const shown = cheer || (!over && (pend.find(c => c.kind === 'done' || c.kind === 'choice') || {}).step) || null;
+    const kept = cheer || (!over && (pend.find(c => c.kind === 'done' || c.kind === 'choice') || {}).step) || null;
 
     /* 시계가 기다려 주는 하루 — 마지막 장면이 끝나고 장부를 기다리는 동안도 «하루 끝» 으로 적습니다 */
     const ending = over || (!s && pend.some(c => c.kind === 'ledger'));
 
-    if (shown && !over) {
-      no = `✓ ${doneLab(shown)}`;
-      title = shown.title;
+    if (kept && !over) {
+      no = `✓ ${doneLab(kept)}`;
+      title = kept.title;
       /* 주인공의 혼잣말 — 띠가 «✓» 로 머무는 동안(cheer) 그 밑에 적습니다.
          대화가 끝나기를 기다리는 동안(pend)은 비워 둡니다 — 아직 말하는 사람이 있는데
          혼잣말이 먼저 뜨면 그 대화를 가로챕니다 */
-      how = (shown === cheer && txt(shown.say)) || '';
+      how = (kept === cheer && txt(kept.say)) || '';
       way = '';
     } else if (ending) {
       no = '오늘 몫 · 하루가 끝났습니다';
@@ -1672,16 +1686,18 @@
       way = '';
     } else if (!s) {                            // 이 마디 할 일을 다 했다 — 남은 시간은 소문 몫
       const w = waitText();
-      no = `${ph === 'night' ? '밤' : '낮'} 할 일 ${L.length}/${L.length} — ${w.no}`;
+      const n = shown(L).length;
+      no = `${ph === 'night' ? '밤' : '낮'} 할 일 ${n}/${n} — ${w.no}`;
       title = w.title;
       how = w.how;
       way = w.way;
     } else {
       const n = s.n || (s.npcs && s.goal === 'meetSet' ? s.npcs.length : 1);
       const cur = Math.min(progOf(s), n);
-      no = `${ph === 'night' ? '밤' : '낮'} 할 일 ${idx + 1}/${L.length}`;
+      const V = shown(L);
+      no = `${ph === 'night' ? '밤' : '낮'} 할 일 ${V.indexOf(s) + 1}/${V.length}`;
       title = n > 1 ? `${s.title}  (${cur}/${n})` : s.title;
-      how = (s.waitHow && progOf(s) >= n) ? s.waitHow : (s.how || '');   // 다 채웠는데 아직 끝나지 않았으면 왜인지
+      how = (s.waitHow && progOf(s) >= n) ? txt(s.waitHow) : (txt(s.how) || '');   // how 도 깃발로 갈릴 수 있습니다 (닛시 11일차)   // 다 채웠는데 아직 끝나지 않았으면 왜인지
       way = wayText(s);
     }
 
@@ -1691,7 +1707,7 @@
     sig = line;
     el.goal.classList.add('is-on');
     el.goal.classList.toggle('is-night', ph === 'night');
-    el.goal.classList.toggle('is-cheer', !!(shown && !over));
+    el.goal.classList.toggle('is-cheer', !!(kept && !over));
     const K = NS.keyText || (s => s);           // 손가락 기기에서는 SPACE → «살펴보기» (js/dialogue.js)
     el.no.textContent = no;
     el.title.textContent = title;
@@ -1748,7 +1764,8 @@
 
   /* 다른 장소면 «→ 장소이름» 을 앞에 붙이고, 같은 장소면 길 안내만 보여 준다 */
   function wayText(s) {
-    const far = (s.at && s.at !== here) ? mapName(s.at) : '';
+    /* 장면 넘김(cut)의 at 은 장소가 아니라 칸 자리 [c, r] 입니다 — 좌표를 «→ 14,4» 로 적지 않습니다 */
+    const far = (typeof s.at === 'string' && s.at !== here) ? mapName(s.at) : '';
     if (far) return `→ ${far}${s.way ? ' · ' + s.way : ''}`;
     return s.way ? `→ ${s.way}` : '';
   }
@@ -1778,6 +1795,7 @@
 
   function statusOf(s, key) {
     const v = stat.get(s);
+    if (v === 'skip' || (v == null && skips(s))) return 'is-skip';
     if (v === 'done') return 'is-done';
     if (v === 'miss') return 'is-miss';
     if (!over && key === ph && s === step()) return 'is-now';
@@ -1789,7 +1807,7 @@
     if (!el.count || !plan) return;
     let done = 0;
     for (const v of stat.values()) if (v === 'done') done++;
-    const all = plan.day.length + plan.night.length;
+    const all = shown(plan.day).length + shown(plan.night).length;
     el.count.textContent = `${done}/${all}`;
     if (!el.list) return;
     let i = 0;
@@ -1896,6 +1914,7 @@
   /* 요엘의 하루는 열 분이 통째로 낮이라 «눈 붙이기» 가 없습니다 */
   const canRest = () => !!plan && !(plan.len && plan.len.night === 0)
                      && !over && !brief && !now && idx >= list().length
+                     && !(ph === 'day' && !(plan.day || []).length)   // 밤에서 시작하는 하루의 빈 낮(닛시 8일차) — 잘 것이 없습니다
                      && !pend.some(c => c.kind === 'choice');   // 고를 카드가 줄을 서 있으면 아직 — 고른 뒤에 잔다
 
   /* 새 과제 종류가 받는 손잡이 — 진행 수 · 지금 장소 · 깃발 · 오늘 말을 건 사람 · 날을 건너는 숫자 */
@@ -1909,6 +1928,7 @@
                /* 여러 날 — main.js 가 고리를 겁니다 · 인물 고르기가 어디까지 왔는지 묻습니다 */
                hook: h => { hooks = h || {}; },
                flag: flagX,
+               txt,                                            // 깃발로 갈리는 글 — 이야기 틀의 자막 띠도 같은 셈을 씁니다
                /* 이야기 틀(js/story.js)이 여는 문 — 맨 위 머리글의 «이야기 틀이 여는 문» */
                addPlan: (id, days, meta) => { PLANS[id] = days; META[id] = meta || {}; },
                addGoal: (name, g) => { GOALS[name] = g; },
@@ -1918,6 +1938,9 @@
                quiet: () => !!(META[castNow] && META[castNow].rumors === 'off'),
                cast: () => castNow,
                choiceMove,
+               lamp: () => !(plan && plan.lamp === false),     // 주인공이 등불을 드는 날인가 (main.js 의 밤 그리기)
+               len: () => (plan && plan.len) || null,
+               plan: () => plan,
                gameOpen,
                savedDay, dayStart,
                dayNo: () => (plan ? plan.n : 0),
@@ -1927,6 +1950,8 @@
                /* main.js 의 SPACE · R 은 손으로 닫는 쪽을 씁니다 (막 뜬 카드는 ARM_MS 동안 버팁니다) */
                isBrief: () => brief, closeBrief: userCloseBrief,
                isCard: () => !!now, closeCard: userCloseCard,
+               /* 카드가 떠 있거나 줄을 서 있나 — 이야기 틀은 이때 새 장면을 열지 않습니다 (해 질 녘 카드가 장면 넘김 뒤에 뜨지 않게) */
+               queued: () => !!now || pend.length > 0,
                /* 갈림길 — main.js 의 1 · 2 · W/S · SPACE */
                pick, choiceFocus,
                /* 시계가 알리는 일(제9시)도 벌어진 일로 — main.js 가 'ninth' 때 부릅니다 */

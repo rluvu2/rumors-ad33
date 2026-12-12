@@ -238,6 +238,7 @@ body.play{padding:0;display:grid;place-items:center;background:#0B0F0C;
 .quest li.is-miss{color:#8A6C6C;text-decoration:line-through;text-decoration-color:#5C4444;}
 .quest li.is-miss::before{content:"✕";color:#C8735F;}
 .quest li.is-later{opacity:.55;}
+.quest li.is-skip{display:none;}   /* 깃발이 맞지 않아 건너뛰는 할 일 (js/quest.js 의 if · unless) */
 .quest li.is-later::before{color:#4A554C;}
 
 .check{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#B4BDB5;padding:3px 0;}
@@ -343,6 +344,16 @@ body.is-talk .coach{display:none;}
 body.is-talk .scene{display:none;}
 .well:has(.scene.is-on) .coach{display:none;}
 .well:has(.scene.is-on) .toast{bottom:calc(16px + 92px);}
+
+/* ── 장면 넘김 — 검은 쪽지 한 장 (js/story.js 의 cut). 화면 전체를 덮고, SPACE 나 탭으로 넘깁니다 ── */
+.cut{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;
+     gap:8px;padding:24px;background:#07090A;text-align:center;opacity:0;pointer-events:none;transition:opacity .35s ease;
+     word-break:keep-all;overflow-wrap:break-word;}
+.cut.is-on{opacity:1;pointer-events:auto;cursor:pointer;}
+.cut__lab{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:#8C8A7E;}
+.cut__title{font-size:19px;font-weight:600;color:#ECE6D6;}
+.cut__say{margin:0;max-width:min(86%,520px);font-size:13.5px;line-height:1.7;color:#B9B4A6;}
+.cut__key{margin-top:10px;font-family:var(--mono);font-size:9.5px;color:#5F675F;}
 @media (pointer:coarse){
   .scene{width:min(52%,420px);}
   .scene__text{font-size:12.5px;}
@@ -1162,5 +1173,13 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
   .brief__go,.qcard__go,.mini__go,.book__close{min-height:44px;}
   .book__tab{min-height:44px;}
   .qcard__opt{min-height:44px;}
+  /* 단추가 44px 로 커진 만큼 시계 · 지도를 내립니다 — 시계 첫 줄(«5일차 · D-4 월»)이 단추 줄 밑에 가려졌습니다 */
+  .clock{top:69px;}
+  .mmap{top:109px;}
+}
+/* 가로로 눕힌 휴대폰 — 단추 줄이 15px 에서 시작하고 시계가 작으므로 그만큼 덜 내립니다 */
+@media (pointer:coarse) and (max-width:620px), (pointer:coarse) and (max-height:520px){
+  .clock{top:65px;}
+  .mmap{top:100px;}
 }
 @media (prefers-reduced-motion:reduce){ .plate__dot{animation:none;} .key,.btn{transition:none;} }

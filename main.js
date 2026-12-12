@@ -473,7 +473,8 @@
 
     let npc = null, ns = Infinity;
     for (const n of live(w)) {
-      if (n.ghost && !(n.lines && n.lines.length) && !n.story && !n.act) continue;   // 할 말 없는 자리(초소)는 SPACE 가 닿지 않습니다
+      /* 할 말 없는 자리(초소 · 문빗장)는 SPACE 가 닿지 않습니다 — 길게 누르기(act)는 js/story.js 가 따로 읽습니다 */
+      if (n.ghost && !(n.lines && n.lines.length) && !n.story) continue;
       const nx = n.x + n.w / 2, ny = n.y + n.h / 2;
       const df = Math.hypot(nx - f.x, ny - f.y);
       if (df >= REACH_FRONT && Math.hypot(nx - px, ny - py) >= REACH_BODY) continue;
@@ -735,6 +736,9 @@
     if (!coach.walk) return freeT > 1.2 ? (T ? '왼쪽 아래 조이스틱을 밀어 걷습니다' : 'W A S D 또는 방향키로 걷습니다') : '';
     if (Joel.canShout() && Joel.beatOn() && !coach.shout)
       return `화면 아래 두 고리가 겹치는 순간 ${SP}${T ? '' : ' (또는 H)'} — «호산나!»`;
+    /* 이야기 틀의 손짓 — 길게 누르기 · 잠잠케 하기 자리에서 «말 걸기» 를 알리면 엉뚱한 걸 가르칩니다 */
+    const sl = NS.Story && NS.Story.coachLine ? NS.Story.coachLine(SP) : null;
+    if (sl != null) return sl;
     const n = nearbyNpc();
     if (n && !coach.talk) return `${SP} — ${n.name}에게 말 걸기`;
     const o = n ? null : facingObj();
@@ -1135,6 +1139,7 @@
     glanceTick(dt);
     beatFrame(dt);
     if (lockT > 0) lockT -= dt;                // 장면 효과의 멈춤 (JR.Game.lock — «내가 그니라» · 지진)
+    if (shakeT > 0) shakeT -= dt;
     const free = !Dlg.isOpen() && trans.phase === 'none' && !Quest.busy() && !Mini.isOpen()
                  && !bookOn && !nap.on && !Joel.isEnd() && lockT <= 0;
     const onStick = free && stick.mag > STICK.dead;      // 가운데 언저리는 멈춤으로 친다
@@ -1189,7 +1194,8 @@
     /* 요엘이 아닌 회차에서도 행렬이 지나가는 날은 무리가 «호산나» 를 외칩니다 (박자 판 없이).
        9일차 병영 뜰의 무리는 제 murmur — «십자가에 못 박게 하소서!» — 를 외치다가, 판결이 나면(hush) 그칩니다 */
     if (!Joel.isRun()) {
-      const crowd = npcs.filter(n => n.crowd && !(n.hush && Quest.flag(n.hush)));
+      /* hushed — 닛시가 잠잠케 한 사람 (js/stories/nitssi.js 의 «잠잠케 하기») */
+      const crowd = npcs.filter(n => n.crowd && !n.hushed && !(n.hush && Quest.flag(n.hush)));
       if (crowd.length && (cheerT -= dt) <= 0) {
         cheerT = 1.3; beatNo++;
         crowd.forEach((c, i) => { if ((i + beatNo) % 3 === 0) murmurs.set(c, 0.62); });
@@ -1240,6 +1246,7 @@
   const RUSH = 5;                              // 기다리는 할 일 — 시계가 이만큼 빨리
   let cheerT = 0, flagWait = false;
   let lockT = 0;                               // 장면 효과로 발이 묶인 남은 초 (JR.Game.lock)
+  let shakeT = 0, shakeA = 0;                  // 화면 흔들림 남은 초 · 세기(px) (JR.Game.shake)
   const gameH = { act: [], tick: [], draw: [] };   // 이야기 틀이 건 손 (JR.Game.onAct · onTick · onDraw)
 
   /* ══════════════════════════════════════════
@@ -1543,16 +1550,21 @@
     const torches = [];
     for (const n of live(w)) {
       if (!n.light) continue;
+      if (typeof n.light === 'string' && !Quest.flag(n.light)) continue;   // 그 일이 벌어진 뒤에만 밝은 불
       const lx = n.x + n.w / 2 - ox, ly = n.y - oy - 14;
       if (lx < -120 || ly < -120 || lx > VW + 120 || ly > VH + 120) continue;
-      torches.push({ x: lx, y: ly, r: TORCH_R * (1 + Math.sin(t * 3.1 + n.x * 0.05) * 0.06) });
+      const R = n.lightR != null ? n.lightR : TORCH_R;                       // lightR — 과제가 줄이고 늘리는 불 (닛시의 밤 경비)
+      if (R <= 1) continue;
+      torches.push({ x: lx, y: ly, r: R * (1 + Math.sin(t * 3.1 + n.x * 0.05) * 0.06) });
     }
 
     // 파낼 자리 — 주인공이 든 등불과 성 안의 불들
     nctx.globalCompositeOperation = 'destination-out';
     const px = player.x + player.w / 2 - ox, py = player.y + player.h / 2 - oy - 8;
-    hole(px, py, 92, 0.96);
+    const lamp = Quest.lamp();                         // 등불을 들지 않는 날(lamp:false)은 내 둘레도 어둡다
+    if (lamp) hole(px, py, 92, 0.96);
     for (const o of lightsOf(w)) {
+      if (o.unlit) continue;                           // 아직 불을 붙이지 않은 등잔 (js/story.js 의 unlit)
       const a = A.ATLAS[o.a];
       const lx = o.c * TILE - ox + a.w / 2, ly = o.r * TILE - oy + a.h / 2;
       if (lx < -120 || ly < -120 || lx > VW + 120 || ly > VH + 120) continue;
@@ -1565,6 +1577,7 @@
     // 불빛의 온기 — 파낸 자리에 주황을 얹어 «불» 로 보이게
     ctx.globalCompositeOperation = 'lighter';
     for (const o of lightsOf(w)) {
+      if (o.unlit) continue;
       const a = A.ATLAS[o.a];
       const lx = o.c * TILE - ox + a.w / 2, ly = o.r * TILE - oy + a.h / 2;
       if (lx < -120 || ly < -120 || lx > VW + 120 || ly > VH + 120) continue;
@@ -1572,7 +1585,7 @@
       glow(lx, ly, r, `rgba(240,158,68,${0.20 * k})`);
     }
     for (const f of torches) glow(f.x, f.y, f.r, `rgba(240,158,68,${0.22 * k})`);
-    glow(px, py, 70, `rgba(236,190,110,${0.11 * k})`);
+    if (lamp) glow(px, py, 70, `rgba(236,190,110,${0.11 * k})`);
     ctx.globalCompositeOperation = 'source-over';
   }
 
@@ -1627,7 +1640,9 @@
   }
 
   function render(t) {
-    const w = world(), ox = Math.round(cam.x), oy = Math.round(cam.y);
+    /* 흔들림 (JR.Game.shake — 지진) — 난수 없이 사인으로: 같은 씨앗의 자동 주행이 같은 길을 가게 */
+    const sk = shakeT > 0 ? shakeA * Math.min(1, shakeT / 0.4) : 0;
+    const w = world(), ox = Math.round(cam.x + Math.sin(t * 53) * sk), oy = Math.round(cam.y + Math.cos(t * 47) * sk);
     ctx.fillStyle = '#0E1210'; ctx.fillRect(0, 0, VW, VH);
 
     const c0 = Math.max(0, Math.floor(ox / TILE)), c1 = Math.min(w.w - 1, Math.ceil((ox + VW) / TILE));
@@ -1658,7 +1673,8 @@
     const rc = Dlg.isOpen() ? null : reach();
     const near = rc ? rc.npc : null;
     const nearObj = rc && handsFree ? rc.obj : null;
-    paintPad(handsFree && !!(near || nearObj));
+    /* 길게 누르기 대상 앞에서도 «살펴보기» 단추가 밝아집니다 (js/story.js 의 act) */
+    paintPad(handsFree && !!(near || nearObj || (NS.Story && NS.Story.peek().act)));
     const opt = { heroImg, sheetMode };
     for (const d of draws) {
       if (d.obj) A.draw(ctx, d.obj.a, d.dx, d.dy);
@@ -1793,7 +1809,7 @@
       else if (ev === 'end') Quest.endDay();
       else if (ev === 'dusk') Snd.play('quest', 0.5);
       // 쪽지와 함께 오른쪽 위 시계도 그 자리에서 고쳐 그린다 — 0.35초마다 그리는 차례를 기다리면 «제8시» 가 잠깐 남는다
-      else if (ev === 'eclipse') { toast('제6시', '제육시가 되매 온 땅에 어둠이 임하여 제구시까지 계속하더니'); Snd.play('door', 0.6); paintClock(); }
+      else if (ev === 'eclipse') { Quest.mark('eclipse'); toast('제6시', '제육시가 되매 온 땅에 어둠이 임하여 제구시까지 계속하더니'); Snd.play('door', 0.6); paintClock(); }
       else if (ev === 'ninth') { Quest.mark('ninth'); toast('제9시', '어둠이 걷힌다.'); Snd.play('quest', 0.5); paintClock(); }
       update(dt); render(elapsed);
       // 대화·장소 이동·작은 판·수첩·눈 붙이기 중이면 완료 카드는 끝날 때까지 기다린다
@@ -1998,6 +2014,16 @@
     toast: (head, text, foot) => toast(head == null ? meShort : head, text, foot),
     lock: s => { lockT = Math.max(lockT, s || 0); held.clear(); padClear(); paintCaps(); },
     locked: () => lockT > 0,
+    shake: (s, a) => { shakeT = Math.max(shakeT, s || 0); shakeA = a || 4; },
+    /* 장면 넘김 — 어두워졌다가 그 장소 그 칸에서 밝아집니다 */
+    go: (to, at, dir) => { if (!W.MAPS[to]) return; trans.phase = 'out'; trans.a = 0; trans.dest = { to, at: at || W.MAPS[to].spawn, dir: dir || 'down' }; },
+    /* 그날 아침 그 칸에서 — 덩이의 at:[c, r] (js/story.js). 장소마다 정해진 처음 칸(spawn) 대신 */
+    place: (at, dir) => {
+      player.x = at[0] * TILE + (TILE - player.w) / 2; player.y = at[1] * TILE + TILE - player.h - 6;
+      if (dir) player.dir = dir;
+      arrive.x = player.x; arrive.y = player.y; snapCam();
+    },
+    objAt: (map, c, r) => { const wd = W.get(map); return wd ? wd.objs.find(o => o.c === c && o.r === r) || null : null; },
     talkOpen: () => Dlg.isOpen(),
     onAct: f => gameH.act.push(f), onTick: f => gameH.tick.push(f), onDraw: f => gameH.draw.push(f)
   };

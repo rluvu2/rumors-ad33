@@ -186,7 +186,7 @@
     const s = Q.step ? Q.step() : null;
     const list = Q.targets ? Q.targets() : [];
     /* 표적이 여러 장소에 흩어져 있으면(소문 모으기) — 여기에 있으면 여기, 없으면 가장 가까운 장소 */
-    const at = (s && s.at) || nearestOf(w && w.id, list.map(t => t.map)) || (list[0] && list[0].map) || null;
+    const at = (s && typeof s.at === 'string' && s.at) || nearestOf(w && w.id, list.map(t => t.map)) || (list[0] && list[0].map) || null;
     if (!s && !list.length) return null;
     return { at, list, goal: s ? s.goal : null };
   }

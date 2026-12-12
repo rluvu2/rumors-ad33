@@ -55,7 +55,7 @@
       lead: d.lead || null,                    // lead:"torch8" — 앞사람이 걷기 시작하면 따라 걷는다
       goAfter: d.goAfter || null,              // goAfter:'kidran' — 그 일이 벌어지면 걷기 시작한다 (아삽 4일차의 아이)
       vanish: !!d.vanish,                      // vanish:true — 길 끝에 닿으면 자리를 뜬다
-      light: !!d.light,                        // light:true — 횃불을 든 사람 (main.js 의 밤 그리기)
+      light: d.light || false,                 // light:true — 횃불을 든 사람 (main.js 의 밤 그리기) · light:'깃발' — 그 일 뒤에만 밝다
       hush: d.hush || null,                    // hush:"sentenced" — 그 일이 벌어지면 외치기를 멈추는 무리
       go: !(d.trigger || d.lead || d.goAfter), arrived: false, vanished: false, stuckT: 0,   // 행진 — 걷는가 · 닿았나 · 떴나 · 벽에 걸린 초
       hidden: false, hideT: 0,                 // 한 방향(loop) — 길 끝에서 잠깐 숨어 있는 동안
@@ -280,7 +280,9 @@
   const MARCH_STUCK = 1.2;
   function march(world, n, dt, blockers) {
     if (!n.go) { homeward(world, n, dt, blockers); return; }
-    if (n.arrived || !n.path.length) { n.moving = false; n.animT = 0; n.frame = 0; return; }
+    /* stall — 걷던 길 위에 그대로 서서 기다립니다 (따라가는 사람이 멀어졌을 때 · js/story.js 의 tail).
+       go 를 끄면 제자리로 되돌아 걸어가 버리므로 따로 둡니다 */
+    if (n.arrived || n.stall || !n.path.length) { n.moving = false; n.animT = 0; n.frame = 0; return; }
     const t = n.path[n.pathIdx];
     const dx = t.x - n.x, dy = t.y - n.y;
     if (Math.hypot(dx, dy) < 2.5) {
