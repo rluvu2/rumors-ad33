@@ -74,7 +74,10 @@
 
      eclipse: [6, 9] 를 주면 낮의 제6시부터 제9시까지 해가 빛을 잃습니다 (아삽의 9일차 · 막 15:33).
      밤에 가까운 어둠(ECL_A)이 FADE 초에 걸쳐 내려앉았다가 제9시부터 같은 빠르기로 걷히고,
-     그 두 순간에 tick 이 'eclipse' · 'ninth' 를 한 번씩 알립니다 (main.js 가 «제9시» 를 벌어진 일로 남깁니다) */
+     그 두 순간에 tick 이 'eclipse' · 'ninth' 를 한 번씩 알립니다 (main.js 가 «제9시» 를 벌어진 일로 남깁니다)
+
+     eve: 11 을 주면 낮의 제11시에 이미 저물어 있습니다 (빌라도의 저녁 관정) — 밤 덩이를 따로 두지 않는 하루의
+     마지막 장면을 등잔 불빛으로. 그 시의 12초 앞부터 내려앉고, 밤보다는 옅습니다(EVE_A) */
   const DEF = { day: 360, night: 240, dusk: 45 };
   const LEN = { day: DEF.day, night: DEF.night };   // 밖으로 내보내는 칸이라 통째로 갈지 않고 안을 고칩니다
   let DUSK = DEF.dusk;                    // 해 지기 몇 초 전부터 노을이 지나
@@ -93,6 +96,8 @@
   let toldDusk = false;
   let ECL = null, toldEcl = 0;   // 한낮의 어둠 [시작, 끝](초) · 그 두 순간 가운데 몇째까지 알렸나
   const ECL_A = 0.95;            // 한낮의 어둠이 가장 짙을 때 (밤의 짙기 1 에 견줘서)
+  let EVE = null;                // 낮 덩이의 저물녘(초) — len.eve
+  const EVE_A = 0.8;
   /* 유대식 시 h(제3시 …)가 낮의 몇 초째인가 — 낮을 열 시로 고루 나눕니다 (hourText 와 같은 셈) */
   const hourAt = h => Math.max(0, h - 3) * LEN.day / HOURS.length;
 
@@ -104,6 +109,7 @@
     DUSK      = (len && len.dusk   != null) ? len.dusk  : DEF.dusk;
     HOLD      = !!(len && len.hold);
     ECL       = (len && len.eclipse) ? [hourAt(len.eclipse[0]), hourAt(len.eclipse[1])] : null;   // 낮 10분이면 [180, 360]
+    EVE       = (len && len.eve) ? hourAt(len.eve) - FADE : null;
     toldEcl = 0;
     t = 0; ph = 'day'; run = true; toldDusk = false;
     /* 새벽 — 낮 덩이지만 처음부터 어둡고, lift() 뒤 12초에 걸쳐 걷힙니다 (len.dawn · js/story.js 가 깃발을 보고 부릅니다) */
@@ -146,6 +152,13 @@
     if (!run || ph !== 'day') return;
     DAWN = 0; dawnGo = false;
     t = Math.max(t, Math.min(LEN.day - 0.1, hourAt(h)));
+  }
+
+  /* 낮의 시곗바늘을 몇 초 밀어 준다 — 손을 씻는 동안 시간이 간다 (js/story.js 의 act 할 일의 pass).
+     새벽이 걷히기 전에는 밀리지 않습니다. 한낮의 어둠 · 제9시는 다음 tick 이 여느 때처럼 알립니다 */
+  function push(sec) {
+    if (!run || ph !== 'day' || DAWN > 0) return;
+    t = Math.min(LEN.day - 0.1, t + Math.max(0, sec || 0));
   }
 
   /* 하루를 여기서 끊는다 — 밤 할 일을 일찍 다 끝냈을 때 */
@@ -205,9 +218,12 @@
   }
 
   /* 밤의 짙기 0~1 — 해가 진 뒤 FADE 초에 걸쳐 내려앉습니다.
-     낮에는 한낮의 어둠이 있는 하루(len.eclipse)만 — main.js 는 밤과 같은 어둠 · 같은 불빛으로 그립니다 */
+     낮에는 한낮의 어둠이 있는 하루(len.eclipse)와 저물녘을 적어 둔 하루(len.eve)만 —
+     main.js 는 밤과 같은 어둠 · 같은 불빛으로 그립니다 */
+  const evening = () => (EVE === null ? 0 : Math.max(0, Math.min(1, (t - EVE) / FADE)) * EVE_A);
   function dark() {
-    if (ph === 'day') return NIGHT0 ? 1 : Math.max(ECL ? eclipse() : 0, DAWN);
+    if (ph === 'day') return NIGHT0 ? 1 : Math.max(ECL ? eclipse() : 0, DAWN, evening());
+    if (ph === 'over' && EVE !== null && !LEN.night) return EVE_A;      // 저물고 닫힌 하루 — 마지막 카드 뒤도 그 불빛으로
     return NIGHT0 ? 1 : Math.min(1, (t - LEN.day) / FADE);
   }
   /* 노을의 붉기 0~1 — 해 지기 전에 차올랐다가 밤이 되면 식습니다 */
@@ -229,7 +245,7 @@
     hasNight: () => LEN.night > 0,
     /* 한낮의 어둠 속인가 — 오른쪽 위 시계가 ☀ 대신 ● 를 띄웁니다 (main.js 의 paintClock) */
     eclipsed: () => eclipse() > 0.05,
-    begin, stop, tick, finish, skip, lift, jump, dawn: () => DAWN > 0.05,
+    begin, stop, tick, finish, skip, lift, jump, push, dawn: () => DAWN > 0.05,
     phase, isNight, isOver, isDusk, day, left, leftText, ratio, dayRatio, hourText, dark, warm,
     elapsed: () => t, dayNo: () => dn
   };

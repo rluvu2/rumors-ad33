@@ -1990,7 +1990,7 @@
                   다음 날로 잇고, 이야기를 마치면 jr.done.<id> 의 깃발에도 적힙니다 */
                keep: f => { if (!f) return; chose.add(f); raise(f); if (plan && !over && !brief) check(); },
                /* 기다리는 할 일('wait')이 지금이면 시계를 재촉합니다 (어둠 속 좌판 — 제9시까지) */
-               rush: () => { const s = step(); return !!(s && s.goal === 'wait' && !brief && !now && !over && !cheer); },
+               rush: () => { const s = step(); return !!(s && (s.goal === 'wait' || s.till) && !brief && !now && !over && !cheer); },
                /* 시각을 붙드는 할 일(before: H)이 아직 남았으면 그 H — 낮의 시계가 제H시 바로 앞에서 기다립니다 (js/clock.js 의 tick).
                   9일차: 행렬을 보기 전에 한낮의 어둠이, 좌판을 열기 전에 제9시가 오지 않게 */
                holdHour: () => {
@@ -2001,7 +2001,10 @@
                },
                /* 지금 할 일이 이 장소를 떠나지 못하게 붙드나 — 붙들면 혼잣말 한 줄 (요엘의 가지 넷).
                   main.js 의 checkPortal 이 길목을 밟을 때 묻습니다 */
-               stay: map => {
+               stay: (map, to) => {
+                 /* 덩이의 pen.maps — 그날 걸을 수 있는 장소. 그 밖으로 나가는 길목은 혼잣말과 함께 돌려세웁니다 (빌라도) */
+                 const pen = plan && plan.pen;
+                 if (pen && pen.maps && to && !pen.maps.includes(to)) return txt(pen.say) || '아직 이 자리를 뜰 수 없다.';
                  const s = step();
                  if (!s || !s.stay || brief || over || s.at !== map || met(s)) return null;
                  return txt(s.stay);

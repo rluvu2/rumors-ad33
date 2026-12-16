@@ -46,6 +46,10 @@
   /* 지금 성 안에 나와 있는 사람들.
      js/map.js 에서 only:"day" 를 단 사람은 밤에 들어가고, only:"night" 는 밤에만 나옵니다 */
   const live = (w) => (w || world()).npcs.filter(n => !n.off && !n.hidden);   // hidden — 한 방향 행렬이 길 끝에서 숨은 동안
+  /* 몸이 없는 것 — ghost(그림도 없는 자리) · thru(그려지지만 막지 않는 것 — 재판석) · flat(바닥에 편 것 — 길 위의 겉옷).
+     그 가운데 할 말도 없는 것(mute)은 SPACE 가 닿지 않고 이름표도 달지 않습니다 */
+  const bodiless = n => !!(n.ghost || n.thru || n.flat);
+  const mute = n => bodiless(n) && !(n.lines && n.lines.length) && !n.story;
 
   /* 해가 뜨고 지는 순간에 한 번 — 모든 장소의 사람을 낮 몫 · 밤 몫으로 갈아 끼운다.
 
@@ -64,6 +68,7 @@
     if (Dlg.isOpen()) { flagWait = true; return; }
     const night = Clock.isNight(), dn = Clock.dayNo();
     const flag = f => !!(Quest.flag && Quest.flag(f));
+    const away = (Quest.plan() && Quest.plan().away) || [];    // 덩이의 away — 그날 자리를 비운 사람 (재판 뜰에 문지기 조수가 어슬렁거리지 않게)
     for (const id in W.worlds)
       for (const n of W.worlds[id].npcs) {
         const off = (n.who ? ![].concat(n.who).includes(castId) : false)
@@ -71,6 +76,7 @@
                  || (n.days ? !n.days.includes(dn) : false)
                  || (n.after ? !flag(n.after) : false)
                  || (n.goneAfter ? flag(n.goneAfter) : false)
+                 || away.includes(n.id)
                  || n.vanished;                  // 길 끝에서 자리를 뜬 사람 (새 날 아침에 resetPeople 이 되돌립니다)
         if (off && !n.off) n.busy = false;
         n.off = off;
@@ -474,7 +480,7 @@
     let npc = null, ns = Infinity;
     for (const n of live(w)) {
       /* 할 말 없는 자리(초소 · 문빗장)는 SPACE 가 닿지 않습니다 — 길게 누르기(act)는 js/story.js 가 따로 읽습니다 */
-      if (n.ghost && !(n.lines && n.lines.length) && !n.story) continue;
+      if (mute(n)) continue;
       const nx = n.x + n.w / 2, ny = n.y + n.h / 2;
       const df = Math.hypot(nx - f.x, ny - f.y);
       if (df >= REACH_FRONT && Math.hypot(nx - px, ny - py) >= REACH_BODY) continue;
@@ -682,9 +688,11 @@
   const toastEl = rd('toast'), coachEl = rd('coach');
   const toastQ = [];
   let toastT = 0, toastGap = 0, toastNow = '';
-  function toast(head, text, foot) {
+  /* now — 줄을 서지 않고 곧바로 갈아 끼웁니다 (패를 세 번 쓰는 동안 · 손을 거듭 씻는 동안, 쪽지가 손을 못 따라가지 않게) */
+  function toast(head, text, foot, now) {
     if (!toastEl) return;
     const key = head + '|' + text;
+    if (now) { toastClear(); toastQ.push({ key, head, text, foot }); nextToast(); return; }
     if ((toastT > 0 && toastNow === key) || toastQ.some(q => q.key === key)) return;
     toastQ.push({ key, head, text, foot });
     if (toastQ.length > 4) toastQ.shift();            // 너무 밀리면 오래된 것부터 버린다
@@ -962,7 +970,7 @@
     if (!portalArm) { portalLock = true; return; } // 막 넘어온 참 — 이 칸에서 한 번 내려와야 한다
     if (portalLock || trans.phase !== 'none') return;
     /* 지금 할 일이 이 장소를 붙들면(요엘의 가지 넷) 혼잣말 한 줄과 함께 한 칸 돌려세웁니다 */
-    const stay = Quest.stay(mapId);
+    const stay = Quest.stay(mapId, p.to);
     if (stay) {
       portalLock = true;
       toast(meShort, stay);
@@ -1153,7 +1161,7 @@
       run:   held.has('ShiftLeft') || (onStick && stick.mag >= STICK.run)
     };
     if (onStick) { input.ax = stick.ax; input.ay = stick.ay; }
-    const bodies = npcs.filter(n => !n.ghost);   // ghost — 그림 없는 자리는 몸이 없어 아무도 막지 않습니다
+    const bodies = npcs.filter(n => !bodiless(n));   // 그림 없는 자리 · 바닥에 편 것은 몸이 없어 아무도 막지 않습니다
     Actors.updatePlayer(w, player, dt, input, bodies);
     Snd.step(dt, player.moving, input.run);
     coachTick(dt, free);                       // 화면 아래 한 줄 길잡이 · 그 위 쪽지
@@ -1202,7 +1210,7 @@
       const crowd = npcs.filter(n => n.crowd && !n.hushed && !(n.hush && Quest.flag(n.hush)));
       if (crowd.length && (cheerT -= dt) <= 0) {
         cheerT = 1.3; beatNo++;
-        crowd.forEach((c, i) => { if ((i + beatNo) % 3 === 0) murmurs.set(c, 0.62); });
+        crowd.forEach((c, i) => { if ((i + beatNo) % 3 === 0) murmurs.set(c, c.murmurT || 0.62); });
       }
     }
     if (trans.phase === 'none') { armPortals(); checkPortal(); }
@@ -1215,6 +1223,7 @@
      (처음 하는 사람이 작은 지도에 덮인 성문 길목과 노인의 ▼ 를 못 보고 한참 헤맸습니다) */
   const dodgeEls = ['goal', 'mmap', 'toast'].map(rd).filter(Boolean);
   let dodgeT = 0;
+  let strip = null;                              // «할 일» 띠가 덮는 칸 — 캔버스 좌표 (길게 누르기 고리 곁 글이 그 밑에 깔리지 않게)
   /* 화면 칸(.well) 안에서 잰 자리 — 캔버스와 띠가 같은 .well 에 얹혀 있으므로 offset 값끼리 견줍니다.
      세로 폰에서는 .stage 를 90도 눕혀 두는데, offset 은 눕히기 전 자리라 축이 뒤바뀌지 않습니다
      (getBoundingClientRect 는 눕힌 뒤의 화면 자리라, 엉뚱한 때에 띠가 흐려지고 정작 밑에 있을 땐 안 흐려졌습니다).
@@ -1244,6 +1253,8 @@
       const under = pts.some(([x, y]) => x > r.x - m && x < r.x + r.w + m && y > r.y - m && y < r.y + r.h + m);
       el.classList.toggle('is-under', under);
     }
+    const g = dodgeEls.find(el => el.id === 'goal'), b = g && g.offsetWidth ? boxIn(g) : null;
+    strip = b ? { r: (b.x + b.w - cv.offsetLeft) / kx, b: (b.y + b.h - cv.offsetTop) / ky } : null;
   }
   const SEE_NEAR = 84;                         // 이만큼 다가가면 «봤다» (할 일에 near 를 적으면 그 값)
   const WATCH_NEAR = 170;                      // 지켜보는 할 일 — 이만큼 다가가면 그 사람이 걷기 시작 (near 를 적으면 그 값)
@@ -1251,7 +1262,7 @@
   let cheerT = 0, flagWait = false;
   let lockT = 0;                               // 장면 효과로 발이 묶인 남은 초 (JR.Game.lock)
   let shakeT = 0, shakeA = 0;                  // 화면 흔들림 남은 초 · 세기(px) (JR.Game.shake)
-  const gameH = { act: [], tick: [], draw: [] };   // 이야기 틀이 건 손 (JR.Game.onAct · onTick · onDraw)
+  const gameH = { act: [], tick: [], draw: [], floor: [] };   // 이야기 틀이 건 손 (JR.Game.onAct · onTick · onDraw · onFloor)
 
   /* ══════════════════════════════════════════
      6. 그리기
@@ -1294,7 +1305,7 @@
   function playerTagAlpha() {
     if (Dlg.isOpen()) return 0;
     let near = Infinity;
-    for (const n of live()) near = Math.min(near, distTo(n));
+    for (const n of live()) if (!mute(n)) near = Math.min(near, distTo(n));
     if (near < 44) return 0;
     if (near < 74) return (near - 44) / 30 * 0.75;
     return 0.75;
@@ -1480,7 +1491,7 @@
     const cand = [];
     for (const d of draws) {
       const e = d.ent;
-      if (!e || (e.crowd && e !== near) || tagAlpha(e) <= 0.02) continue;   // drawTags 가 어차피 그리지 않는 것
+      if (!e || mute(e) || (e.crowd && e !== near) || tagAlpha(e) <= 0.02) continue;   // drawTags 가 어차피 그리지 않는 것
       const tw = Math.ceil(ctx.measureText(e.name).width) + 9;
       cand.push({ e, x: e.x - ox + e.w / 2 - tw / 2, y: headTop(e) - oy - 15, w: tw,
                   rank: e === near ? 0 : goal.has(e) ? 1 : e.isPlayer ? 3 : 2, d: e.isPlayer ? 0 : distTo(e) });
@@ -1661,6 +1672,8 @@
         if (d) A.draw(ctx, d, c * TILE - ox, r * TILE - oy);
       }
 
+    for (const h of gameH.floor) h(ctx, ox, oy, t);    // 이야기 틀 — 바닥에 그은 것 (빌라도의 문지방 선). 사람과 물건이 밟고 섭니다
+
     // 규격서의 빨간 기준선으로 앞뒤 정렬
     const draws = [];
     for (const o of w.objs) {
@@ -1669,7 +1682,8 @@
       if (dx > VW || dy > VH || dx + a.w < 0 || dy + a.h < 0) continue;
       draws.push({ base: o.base, obj: o, dx, dy, a });
     }
-    for (const e of [player, ...live(w)]) draws.push({ base: e.y + e.h, ent: e });
+    /* flat — 바닥에 편 것(길 위의 겉옷)은 누구보다 먼저 그려 사람이 밟고 지나갑니다 */
+    for (const e of [player, ...live(w)]) draws.push({ base: e.flat ? -1 : e.y + e.h, ent: e });
     draws.sort((p, q) => (p.base - q.base) || ((p.obj ? 0 : 1) - (q.obj ? 0 : 1)));
 
     /* SPACE 가 지금 닿는 것 — 사람이면 이름표 테두리와 말풍선, 물건이면 물건 위 말풍선 */
@@ -1700,7 +1714,7 @@
     const room = tagRoom(draws, w, ox, oy, near);
     /* 할 말 없는 자리(초소)는 이름표를 달지 않습니다 — 그 위에 서면 주인공 머리를 덮습니다. ▼ 와 길 안내가 가리킵니다 */
     for (const d of draws)
-      if (d.ent && room.has(d.ent) && !(d.ent.ghost && !(d.ent.lines && d.ent.lines.length))) drawTags(d.ent, ox, oy, d.ent === near, t);
+      if (d.ent && room.has(d.ent)) drawTags(d.ent, ox, oy, d.ent === near, t);
     if (nearObj) drawObjBubble(nearObj, ox, oy, t);
 
     // 지나가며 들린 말 · 무리의 «호산나!» — 대사창을 열지 않고 머리 위에 잠깐 떴다 사라집니다
@@ -2008,14 +2022,15 @@
      이야기 틀(js/story.js)이 플레이어 · 사람 · 화면에 닿는 길
      onAct  — SPACE 를 눌렀을 때 먼저 묻습니다. 참을 돌려주면 말 걸기 · 살펴보기는 건너뜁니다
      onTick — 매 걸음 (dt, free) · free 는 발이 풀려 있는가(대사창 · 카드 · 작은 판 · 수첩이 없음)
-     onDraw — 캔버스에 덧그리기 (ctx, ox, oy, t) — 머리 위 표시와 같은 자리
+     onDraw — 캔버스에 덧그리기 (ctx, ox, oy, t) — 머리 위 표시와 같은 자리 · onFloor — 같은 손, 사람과 물건 아래의 바닥
      ══════════════════════════════════════════ */
   NS.Game = {
     player, distTo, live: w => live(w), world: () => world(), map: () => mapId, cast: () => castId, me: () => meShort,
     cell: () => ({ c: Math.floor((player.x + player.w / 2) / TILE), r: Math.floor((player.y + player.h / 2) / TILE) }),
+    near: () => nearbyNpc(),                   // 지금 SPACE 가 닿을 사람 (없으면 null)
     held: k => held.has(k),                    // 화면의 «살펴보기» 단추도 press('Space') 로 들어와 같은 자리에 적힙니다
     moving: () => player.moving,
-    toast: (head, text, foot) => toast(head == null ? meShort : head, text, foot),
+    toast: (head, text, foot, now) => toast(head == null ? meShort : head, text, foot, now),
     lock: s => { lockT = Math.max(lockT, s || 0); held.clear(); padClear(); paintCaps(); },
     locked: () => lockT > 0,
     shake: (s, a) => { shakeT = Math.max(shakeT, s || 0); shakeA = a || 4; },
@@ -2027,12 +2042,15 @@
       if (dir) player.dir = dir;
       arrive.x = player.x; arrive.y = player.y; snapCam();
     },
+    /* 머리 위 말풍선 한 마디 — 대사창을 열지 않습니다 (빌라도 곁의 창 든 병사 «물러서라.») */
+    bark: (n, text, s) => { if (n) barks.set(n, { text, left: s || BARK_HOLD }); },
     objAt: (map, c, r) => { const wd = W.get(map); return wd ? wd.objs.find(o => o.c === c && o.r === r) || null : null; },
     talkOpen: () => Dlg.isOpen(),
     /* 작은 판을 연다 — 이야기의 할 일(goal:'mini')이 부릅니다 (js/story.js). 발이 묶이고 열쇠는 판이 받습니다 */
     openMini: (name, opts, cb) => openMini(name, opts, cb),
     miniOpen: () => Mini.isOpen(),
-    onAct: f => gameH.act.push(f), onTick: f => gameH.tick.push(f), onDraw: f => gameH.draw.push(f)
+    strip: () => strip,                        // 왼쪽 위 «할 일» 띠의 오른쪽 · 아래 끝 (캔버스 좌표, 없으면 null)
+    onAct: f => gameH.act.push(f), onTick: f => gameH.tick.push(f), onDraw: f => gameH.draw.push(f), onFloor: f => gameH.floor.push(f)
   };
 
   /* 만드는 사람이 콘솔·자동 시험에서 들여다볼 창구 — 게임 규칙은 건드리지 않습니다 */

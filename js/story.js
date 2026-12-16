@@ -27,7 +27,7 @@
      post    자리 지키기 — npc(자리) 곁 r 칸(기본 1) 안에 서 있는 동안 scene 이 흐르고, 다 흐르면 끝.
              자리를 뜨면 멈추고, 뜬 횟수가 rec.left 에 남습니다 (leave — 뜰 때의 혼잣말)
      listen  엿듣기 — npc 곁 r 칸(기본 3.5) 안에 머무는 동안 scene 이 흐르고, 다 흐르면 끝
-     decide  판결 카드 — 차례가 오면 곧바로 choice 카드가 뜹니다 (대답 셋까지 · lock · why)
+     decide  판결 카드 — 차례가 오면 곧바로 choice 카드가 뜹니다 (대답 넷까지 · lock · why · note · move)
      scene   장면만 흐르는 할 일 — 차례가 오면 곧바로 띠가 흐르고, 다 흐르면 끝
      act     길게 누르기 — 대상 앞에서 SPACE 를 누르고 있으면 고리가 차오르고, 다 차면 일이 됩니다
      tail    따라가기 — 걷는 사람을 far 칸 안에서 따라갑니다. 멀어지면 서서 기다리고, 놓치면 rec.lost
@@ -38,6 +38,8 @@
    장치  줄의 fx:'flash'|'shake'|'quake' · lock:초 (장면 효과) · 덩이의 unlit (꺼진 등잔) · len.dawn.until (새벽)
          cut 의 hour (시계를 그 시로) · coach(f) (화면 아래 안내 한 줄 — main.js 의 coachText 가 먼저 묻습니다)
          act 의 mid (고리가 반쯤 찼을 때 깃발 · 끊김) · scene · 사람의 rename (이름표 바꾸기) · play 의 still (넘길 수 없는 띠)
+         할 일의 times (같은 대상에 여러 번 길게 누르기) · 덩이의 escort (함께 걷는 사람들) · pen (그날 걸을 수 있는 칸)
+         사람의 flat (바닥에 편 것) · thru (그려지지만 막지 않는 것) — main.js 의 bodiless
          카드가 떠 있거나 줄을 서 있으면 새 장면 · 장면 넘김을 열지 않습니다 (Quest.queued)
    ══════════════════════════════════════════ */
 (() => {
@@ -69,7 +71,8 @@
       for (const p of def.spots[k])
         M.npcs.push(person(id, Object.assign({ mode: 'idle', speed: 0, dir: 'down', ghost: true, lines: null }, p), ns));
     }
-    for (const day of def.plan || [])
+    for (const day of def.plan || []) {
+      for (const k in day.escort || {}) day.escort[k] = day.escort[k].map(ns);
       for (const s of [...(day.day || []), ...(day.night || [])]) {
         if (s.npc) s.npc = ns(s.npc);
         if (s.npcs) s.npcs = s.npcs.map(ns);
@@ -78,7 +81,9 @@
         /* 여럿을 하는 할 일은 «(1/3)» 처럼 셈을 띄웁니다 */
         if (s.npcs && s.n == null && (s.goal === 'act' || s.goal === 'tell')) s.n = s.npcs.length;
         if (s.legs && s.n == null) s.n = s.legs.length;
+        if (s.times && s.n == null) s.n = s.times;       // 같은 대상에 여러 번 — «(1/3)»
       }
+    }
     Q.addPlan(id, def.plan || [], { record: def.record || null, last: def.final ? def.final.last : null,
                                     rumors: def.rumors || null });
     if (def.cast && NS.Cast) NS.Cast.patch(id, def.cast);
@@ -301,18 +306,25 @@
                 mark 깃발 (이름표 바꾸기 rename 이 이것을 봅니다) · hour 낮의 시계를 그 시로(js/clock.js 의 jump) ·
                 stop 이면 거기서 끊기고 그 대상은 끝난 것으로 셉니다 (셋째 제비 — 어둠이 내려 끊깁니다)
        끝낸 대상은 할 일마다 따로 셉니다 — 같은 모닥불을 경(更)마다 다시 살릴 수 있게
+       할 일에 times:3 을 달면 한 대상을 세 번 눌러야 끝납니다. 그때 대상의 label · say 는 차례마다 한 칸씩 [ … ] 로 적습니다
+         (빌라도의 패 — 히브리 · 로마 · 헬라 말). 지금 몇 번째인지는 peek().turn
+       할 일에 till:'깃발' 을 달면 그 일이 벌어질 때까지 몇 번이든 누를 수 있고, 그동안 시계는 빨리 갑니다 (어둠 속 대야 — 제9시까지)
+       할 일에 rec:'이름' 을 달면 다 채울 때마다 그 숫자가 하나 오르고 (손을 씻은 횟수), pass:초 를 달면 그만큼 시계가 갑니다
      ══════════════════════════════════════════ */
   const ACT_REACH = 46, ACT_DRAIN = 0.4;
-  const act = { fill: 0, n: null, last: null, done: new Map(), mid: new Set() };   // 할 일 → 끝낸 대상 id · 중간 깃발을 낸 대상
+  const act = { fill: 0, n: null, last: null, done: new Map(), mid: new Set(), turn: new Map() };   // 할 일 → 끝낸 대상 id · 중간 깃발을 낸 대상 · 할 일 → 누른 번수(times)
   const ACT_SAY = {};                            // act 가 흘리는 자막 띠의 임자 — 이 띠가 흐르는 동안은 다음 고리를 채우지 않습니다
   const actSaying = () => scene.on && scene.owner === ACT_SAY;
   const actAll = s => s.npcs || (s.npc ? [s.npc] : []);
   const actGot = s => act.done.get(s) || new Set();
-  const actLeft = s => (actGot(s).size >= (s.n || actAll(s).length) ? [] : actAll(s).filter(id => !actGot(s).has(id)));
+  const actNeed = s => (s.till ? Infinity : s.times ? 1 : s.n || actAll(s).length);
+  const actTurn = s => act.turn.get(s) || 0;
+  const actPart = (s, v) => (Array.isArray(v) ? v[Math.min(v.length - 1, actTurn(s))] : v);   // 차례마다 다른 글
+  const actLeft = s => (actGot(s).size >= actNeed(s) ? [] : actAll(s).filter(id => !actGot(s).has(id)));
   Q.addGoal('act', {
     /* 다 채웠어도 그 일이 부른 말(act.scene)이 흐르는 동안은 끝나지 않습니다 — 혼잣말(say)이 말씀보다 먼저 뜨지 않게 */
-    met: s => actGot(s).size >= (s.n || actAll(s).length) && !actSaying(),
-    prog: s => actGot(s).size,
+    met: s => (s.till ? Q.flag(s.till) : actGot(s).size >= actNeed(s)) && !actSaying(),
+    prog: s => (s.times ? actTurn(s) : actGot(s).size),
     /* 손이 닿는 대상 위에는 ▼ 대신 고리가 뜹니다 */
     targets: s => actLeft(s).filter(id => !(act.n && act.n.id === id)).map(id => ({ map: s.at, npc: id }))
   });
@@ -349,13 +361,25 @@
   /* cut — 중간에서 끊겼다(mid.stop): 그 대상은 끝난 것으로 세되, 다 찼을 때의 말(say · scene)은 건너뜁니다 */
   function actDone(s, n, cut) {
     const g = Game(), a = n.act || {};
+    const say = Q.txt(actPart(s, a.say));
     act.fill = 0; act.last = null; act.n = null;
+    if (s.rec && !cut) Q.rec(s.rec, 1);
+    if (s.pass && NS.Clock && NS.Clock.push) NS.Clock.push(s.pass);
+    if (s.times || s.till) {
+      act.turn.set(s, actTurn(s) + 1);
+      if (s.till || actTurn(s) < s.times) {      // 아직 남았다 — 손을 떼지 않으면 그대로 다음 것으로 이어집니다
+        if (NS.Audio) NS.Audio.play('quest', 0.35);
+        if (say) g.toast(null, say, null, true);
+        Q.on('act', n.id);
+        return;
+      }
+    }
     if (!act.done.has(s)) act.done.set(s, new Set());
     act.done.get(s).add(n.id);
     if (a.lit) { const o = g.objAt(a.lit[0], a.lit[1], a.lit[2]); if (o) o.unlit = false; }
     if (a.lightR != null) { touch(n); n.lightR = a.lightR; }
     if (NS.Audio) NS.Audio.play(cut ? 'door' : 'quest', 0.5);
-    if (a.say && !cut) g.toast(null, a.say);
+    if (say && !cut) g.toast(null, say, null, !!s.times);
     if (a.scene && !cut && !scene.on) play(a.scene, { owner: ACT_SAY });
     if (a.mark) Q.mark(a.mark); else Q.on('act', n.id);
   }
@@ -373,7 +397,7 @@
     const n = act.n;
     if (!n) return;
     const cx = Math.round(n.x + n.w / 2 - ox), cy = Math.round(n.y - oy - (n.ghost ? 8 : 34));
-    const lab = K(((n.act && n.act.label) || n.name || '') + ' — SPACE 길게');
+    const lab = K((actPart(Q.step() || {}, n.act && n.act.label) || n.name || '') + ' — SPACE 길게');
     ctx.save();
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(10,14,11,.8)';
@@ -507,12 +531,7 @@
     if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 3) trail.push({ x: p.x, y: p.y });
     if (trail.length > 400) trail.shift();
     /* 내 발자국을 거슬러 FOLLOW_GAP 만큼 뒤의 점 */
-    let need = FOLLOW_GAP, at = null;
-    for (let i = trail.length - 1; i > 0; i--) {
-      const a = trail[i], b = trail[i - 1], d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (need <= d) { const k = need / d; at = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; break; }
-      need -= d;
-    }
+    const at = trailAt(trail, FOLLOW_GAP);
     if (!at) { n.moving = false; n.animT = 0; n.frame = 0; return; }
     const dx = at.x - n.x, dy = at.y - n.y, dist = Math.hypot(dx, dy);
     if (dist < 1) { n.moving = false; n.animT = 0; n.frame = 0; return; }
@@ -520,6 +539,66 @@
     n.x += dx / dist * step; n.y += dy / dist * step;
     n.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
     n.moving = true; n.animT += dt * 6; n.frame = Math.floor(n.animT) % 4;
+  }
+
+  /* ══════════════════════════════════════════
+     함께 걷는 사람들 (덩이의 escort) — { 장소:[사람, 사람] }. 그 장소에 있는 동안 내 발자국을 밟아 뒤따릅니다.
+     앞을 막아섰던 사람도 내가 지나가면 뒤로 붙습니다 (빌라도 4일차 — 창을 든 열). 장소를 넘으면 그곳의 사람들이 이어 걷습니다.
+     해 지거나 다른 할 일(follow)에 매인 동안에는 저절로 쉽니다
+     ══════════════════════════════════════════ */
+  const ESC_GAP = [1.5 * TILE, 2.6 * TILE, 3.7 * TILE];
+  const esc = { map: null, trail: [] };
+  function trailAt(list, back) {                 // 발자국을 거슬러 back 만큼 뒤의 점
+    for (let i = list.length - 1; i > 0; i--) {
+      const a = list[i], b = list[i - 1], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (back <= d) { const k = back / d; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; }
+      back -= d;
+    }
+    return null;
+  }
+  function tread(n, at, dt, slow) {              // 그 점까지 — 멀수록 빠르게
+    const dx = at.x - n.x, dy = at.y - n.y, dist = Math.hypot(dx, dy);
+    if (dist < 1) { n.moving = false; n.animT = 0; n.frame = 0; return; }
+    const step = Math.min(dist, Math.max(slow, dist * 5) * dt);
+    n.x += dx / dist * step; n.y += dy / dist * step;
+    if (dist > 2) n.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    n.moving = true; n.animT += dt * 6; n.frame = Math.floor(n.animT) % 4;
+  }
+  function escortTick(dt) {
+    const P = Q.plan(), g = Game(), E = P && P.escort;
+    if (!E || !g) { esc.map = null; esc.trail.length = 0; return; }
+    if (esc.map !== g.map()) { esc.map = g.map(); esc.trail.length = 0; }
+    const ids = E[esc.map];
+    if (!ids) return;
+    const p = g.player, last = esc.trail[esc.trail.length - 1];
+    if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 3) esc.trail.push({ x: p.x, y: p.y });
+    if (esc.trail.length > 300) esc.trail.shift();
+    ids.forEach((id, i) => {
+      const n = npcOf(id), at = n && trailAt(esc.trail, ESC_GAP[i] || ESC_GAP[ESC_GAP.length - 1]);
+      if (!n) return;
+      if (!at) { if (n.tiedBy) { n.moving = false; n.animT = 0; n.frame = 0; } return; }
+      touch(n); n.tied = true; n.tiedBy = true;
+      tread(n, at, dt, 40);
+    });
+  }
+
+  /* ══════════════════════════════════════════
+     걸을 수 있는 칸 (덩이의 pen) — { maps:[장소, …], 장소:[c0, r0, c1, r1], say }.
+     장소를 넘는 길목은 js/quest.js 의 stay 가 막고, 여기서는 그 장소 안의 칸을 지킵니다 (재판 뜰의 선 — 빌라도 9일차).
+     선에 닿으면 선을 따라 미끄러지고, 왜인지 한 줄이 이따금 뜹니다
+     ══════════════════════════════════════════ */
+  const PEN_SAY = 5;
+  let penT = 0;
+  function penTick(dt) {
+    if (penT > 0) penT -= dt;
+    const P = Q.plan(), g = Game(), pen = P && P.pen, r = pen && g && pen[g.map()];
+    if (!Array.isArray(r) || cut.s || cut.out > 0) return;
+    const p = g.player;
+    const x = Math.max(r[0] * TILE + 2, Math.min((r[2] + 1) * TILE - p.w - 2, p.x));
+    const y = Math.max(r[1] * TILE + 2, Math.min((r[3] + 1) * TILE - p.h - 2, p.y));
+    if (x === p.x && y === p.y) return;
+    p.x = x; p.y = y;
+    if (penT <= 0 && pen.say && !scene.on) { penT = PEN_SAY; g.toast(null, Q.txt(pen.say)); }
   }
 
   /* ══════════════════════════════════════════
@@ -549,7 +628,7 @@
     if (el.cut) {
       el.cutLab.textContent = s.lab || '';
       el.cutT.textContent = s.name || s.title || '';   // name — 큰 글(장소 이름). 없으면 할 일 제목
-      el.cutS.textContent = s.say || '';
+      el.cutS.textContent = T(s.say);
       el.cutKey.textContent = K('SPACE');
       el.cut.classList.add('is-on');
     }
@@ -617,7 +696,8 @@
   /* 새 날 · 회차를 접을 때 — 어제의 띠와 과제 상태를 걷습니다 */
   Q.sub((kind, plan) => {
     done.clear(); stop();
-    act.done.clear(); act.mid.clear(); act.fill = 0; act.n = null; act.last = null;
+    act.done.clear(); act.mid.clear(); act.turn.clear(); act.fill = 0; act.n = null; act.last = null;
+    esc.map = null; esc.trail.length = 0; penT = 0;
     miniDone.clear(); mini.s = null;
     tailDone.clear(); followDone.clear(); cutDone.clear(); trail.length = 0;
     tail.away = 0; tail.told = false; tail.seen = null;
@@ -640,7 +720,7 @@
     g.onTick((dt, free) => {
       cutTick(dt, free);
       goalTick(); sceneTick(free);
-      followTick(dt); tailTick(dt, free); actTick(dt, free); miniTick(dt, free);
+      followTick(dt); escortTick(dt); penTick(dt); tailTick(dt, free); actTick(dt, free); miniTick(dt, free);
       renameTick();
       tickScene(dt, free);
       fxTick(dt); dawnTick();
@@ -661,7 +741,7 @@
       return Object.assign({ i: scene.i, n: scene.lines.length, paused: scene.paused }, l, { w: T(l.w), t: T(l.t) });
     },
     /* 자동 시험(하네스)이 들여다보는 창구 — 게임 규칙은 건드리지 않습니다 */
-    peek: () => ({ act: act.n ? act.n.id : null, fill: act.fill, cut: !!cut.s, tailAway: tail.away }),
+    peek: () => ({ act: act.n ? act.n.id : null, fill: act.fill, turn: actTurn(Q.step() || {}), cut: !!cut.s, tailAway: tail.away }),
     coach: f => { coaches.push(f); }, coachLine,
     npcAt, findNpc,
     all: () => Object.keys(stories)
