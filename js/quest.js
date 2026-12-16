@@ -65,6 +65,7 @@
      고른 대답의 key 는 벌어진 일(flags)로 남고, 저장(chose)에도 적혀 다음 날로 이어집니다.
    갈리는 글 — say · end · final · gap · dusk · aim · role · lost 를 { lied:'…', else:'…' } 로 적으면
      그 일이 벌어졌을 때와 아닐 때 글이 갈립니다 (txt). 사람의 대사도 한 줄씩 그렇게 갈립니다 (js/dialogue.js)
+     글을 함수로 적으면 { rec, flag } 를 받아 짓습니다 — 숫자가 드는 맺음 글 («손을 씻은 횟수: n»)
 
    이야기 틀(js/story.js)이 여는 문 — 요엘 · 아삽은 이 문을 쓰지 않으므로 두 회차는 그대로 돕니다
      addPlan(id, days, meta)  밖의 파일이 날짜 계획을 등록. meta = { record, last, rumors }
@@ -74,7 +75,11 @@
      addGoal(name, { on, prog, met, targets })  새 과제 종류 — 아래의 닫힌 판정보다 먼저 묻습니다
      flag('x:nitssi:bribed')  다른 이야기를 마친 기록(jr.done.<id>)의 깃발. 'x:nitssi' 는 마쳤는가만
      rec(k, d)                날을 건너는 숫자 — 저장에 rec 한 칸으로 (자리를 뜬 횟수 · 들킴 …)
-     choice 의 대답이 셋까지 · lock(잠긴 대답 — 고르면 why 한 줄만 뜨고 카드는 그대로)
+     choice 의 대답이 넷까지 · lock(잠긴 대답 — 고르면 why 한 줄만 뜨고 카드는 그대로. 깃발 · 여러 깃발 · «!깃발»)
+                               · note(글 밑의 작은 한 줄) · move(저울을 움직임 — js/meters.js)
+     key                       한 일차를 여러 덩이로 나눌 때 덩이의 이름 (빌라도의 9일차 — 같은 n 이 셋)
+     away:[id, …]              그 덩이에 자리를 비우는 사람들 (늘 서 있던 문지기 조수 …)
+     pen:{ maps, say, 장소:[c0, r0, c1, r1] }  그 덩이에 걸을 수 있는 장소와 칸 (칸은 js/story.js 가 봅니다)
      if:'깃발' · unless:'깃발'  그 할 일의 차례가 왔을 때 깃발이 맞지 않으면 소리 없이 건너뜁니다 — 목록에서도 숨습니다
                                (닛시 9일차: 바라바의 이름을 퍼뜨린 회차에만 «세 사람에게 말한다»)
      lamp:false                 그날은 주인공이 등불을 들지 않습니다 (밤 어둠 속에서 불을 지키는 날)
@@ -903,19 +908,25 @@
   function raise(f) {
     if (!f || flags.has(f)) return;
     flags.add(f);
+    if (NS.Meters) NS.Meters.raise(f);         // 그 일이 움직이는 눈금 (js/meters.js)
     if (hooks.onFlag) hooks.onFlag(f);
   }
   /* 벌어진 일에 따라 갈리는 글 — { lied:'…', else:'…' } 꼴이면 flags 에 든 첫 열쇠의 글, 없으면 else.
      그냥 글이면 그대로 돌려줍니다 (8일차 밤의 갈림길 뒤로 9 · 10 · 11일차의 글이 이렇게 갈립니다) */
   function txt(v) {
+    if (typeof v === 'function') return v({ rec: Object.assign({}, rec), flag: flagX });   // 숫자가 드는 글 («손을 씻은 횟수: n»)
     if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
     for (const k in v) if (k !== 'else' && flagX(k)) return v[k];
     return v.else != null ? v.else : '';
   }
   /* 다른 이야기의 깃발 — 'x:<id>' 는 그 이야기를 마쳤나, 'x:<id>:<깃발>' 은 마지막으로 마친 회차에 그 깃발이 섰나.
      다시 하는 중인 회차의 저장(jr.story)은 읽지 않고 마친 기록(jr.done)만 읽습니다 */
+  const PRE = {};           // 'm' → 물음 — 깃발처럼 묻지만 다른 곳이 대답하는 것 (js/meters.js 의 저울 m:riot)
   function flagX(id) {
-    if (typeof id !== 'string' || id.slice(0, 2) !== 'x:') return flags.has(id);
+    if (typeof id !== 'string') return flags.has(id);
+    const at = id.indexOf(':');
+    if (at > 0 && PRE[id.slice(0, at)]) return !!PRE[id.slice(0, at)](id.slice(at + 1));
+    if (id.slice(0, 2) !== 'x:') return flags.has(id);
     const [, who, f] = id.split(':');
     const d = loadDone(who);
     return !!d && (!f || (Array.isArray(d.flags) && d.flags.includes(f)));
@@ -956,9 +967,11 @@
     return cleared ? { day: L[L.length - 1].n, done: true, cleared } : null;
   }
   /* 이 회차를 열면 아침에 서 있을 장소 */
+  /* 한 일차를 여러 덩이로 나눈 날(빌라도의 9일차)은 덩이의 key 로도 부릅니다 — JR.Dbg.start('pilate', { day:'9c' }) */
+  const dayIdx = (L, day) => (day == null ? -1 : L.findIndex(p => (p.key != null && p.key === String(day)) || p.n === +day));
   function dayStart(id, day) {
     const L = daysOf(id);
-    const at = day != null ? L.findIndex(p => p.n === +day) : -1;
+    const at = dayIdx(L, day);
     return L.length ? (L[at >= 0 ? at : resumeAt(id)].start || null) : null;
   }
 
@@ -978,7 +991,7 @@
       about: rd('questAbout'), aRole: rd('aboutRole'), aRoute: rd('aboutRoute'), aClock: rd('aboutClock'),
       bw: rd('betweenCard'), bwLab: rd('bwLab'), bwT: rd('bwT'), bwS: rd('bwS'), bwGo: rd('bwGo'),
       ch: rd('choiceCard'), chLab: rd('chLab'), chT: rd('chT'), chQ: rd('chQ'),
-      chOpts: [rd('chA'), rd('chB'), rd('chC')].filter(Boolean),
+      chOpts: [rd('chA'), rd('chB'), rd('chC'), rd('chD')].filter(Boolean),
       chHint: document.querySelector('#choiceCard .qcard__hint .k')
     };
     if (el.brief) el.brief.addEventListener('click', userCloseBrief);
@@ -995,7 +1008,7 @@
     castNow = castId || null;
     const L = daysOf(castId);
     /* opt.day — 아무 날로 시작 (debug 의 JR.Dbg.start). 저장은 읽지 않고, opt.chose 로 고른 것을 줍니다 */
-    const pickDay = opt && opt.day != null ? L.findIndex(p => p.n === +opt.day) : -1;
+    const pickDay = dayIdx(L, opt && opt.day);
     dayAt = pickDay >= 0 ? pickDay : resumeAt(castId);
     /* 건너온 날들에 벌어진 일은 이미 벌어진 것으로 — 이어서 열었을 때 소문·사람이 그날에 맞게 */
     flags.clear(); chose.clear();
@@ -1562,11 +1575,12 @@
                          say: '이 사람의 이야기는 여기서 잠시 멈춥니다.\n그다음 날들은 아직 준비 중입니다.' })
       : (c.next.gap || {});
     now = { kind: c.kind }; cardT = 0; stamp();  // 저절로 닫히지 않습니다
-    const label = c.kind === 'between' && Clock() ? Clock().dayOf(c.next.n).label : '';
+    const same = c.kind === 'between' && plan && c.next.n === plan.n;         // 같은 날의 다음 덩이 (빌라도의 9일차)
+    const label = same ? (c.next.dayName || '') : c.kind === 'between' && Clock() ? Clock().dayOf(c.next.n).label : '';
     el.bwLab.textContent = txt(g.lab) || label || '';
     el.bwT.textContent = txt(g.title) || label || '';
     el.bwS.textContent = txt(g.say) || '';
-    goText(el.bwGo, c.kind === 'final' ? '인물 고르기로' : '그날 아침으로');
+    goText(el.bwGo, c.kind === 'final' ? '인물 고르기로' : same ? '이어서' : '그날 아침으로');
     el.bw.classList.toggle('is-final', c.kind === 'final');
     el.bw.classList.add('is-on');
     if (NS.Audio) NS.Audio.play(c.kind === 'final' ? 'quest' : 'door', 0.8);
@@ -1601,10 +1615,23 @@
       b.classList.remove('is-at');
       b.classList.toggle('is-lock', !!(o && locked(o)));
       const t = b.querySelector('.qcard__optT');
-      if (o && t) t.textContent = o.label;
+      if (!o || !t) return;
+      t.textContent = '';
+      const lab = document.createElement('span');
+      lab.className = 'qcard__optL'; lab.textContent = txt(o.label);
+      t.appendChild(lab);
+      /* 글 밑의 작은 한 줄 — 대답의 note(덧붙이는 말) · 저울을 움직이는 대답이면 «민란 ▲ · 가이사 ▼» (js/meters.js) */
+      const mv = NS.Meters && NS.Meters.hint(o), note = txt(o.note);
+      if (!mv && !note) return;
+      const sm = document.createElement('small');
+      sm.className = 'qcard__optN';
+      if (note) sm.append(note);
+      if (mv) sm.append(mv);
+      t.appendChild(sm);
     });
     /* 대답이 셋이면 «1 · 2 · 3» — 둘이면 예전 글 그대로 */
     if (el.chHint) el.chHint.textContent = `${s.choice.opts.map((_, i) => i + 1).join(' · ')} 를 누르거나 W/S 로 짚고 SPACE, 또는 `;
+    el.ch.classList.toggle('is-four', s.choice.opts.length > 3);      // 낮은 화면에서 두 줄로 (style.css)
     el.ch.classList.add('is-on');
     if (NS.Audio) NS.Audio.play('door', 0.8);
   }
@@ -1621,9 +1648,10 @@
     if (chAt < 0) return choiceFocus(d < 0 ? 0 : (n === 2 ? 1 : 0));
     choiceFocus(Math.max(0, Math.min(n - 1, chAt + d)));
   }
-  /* 잠긴 대답 — lock:true · lock:'깃발'(그 일이 벌어졌으면 잠김) · lock:'!깃발'(벌어지기 전까지 잠김) */
-  const locked = o => !!o.lock && (o.lock === true ||
-    (typeof o.lock === 'string' && (o.lock[0] === '!' ? !flagX(o.lock.slice(1)) : flagX(o.lock))));
+  /* 잠긴 대답 — lock:true · lock:'깃발'(그 일이 벌어졌으면 잠김) · lock:'!깃발'(벌어지기 전까지 잠김) ·
+     lock:[…](하나라도 걸리면 잠김) · 저울을 넘치게 할 대답(js/meters.js 의 cap) */
+  const bars = k => k === true || (typeof k === 'string' && (k[0] === '!' ? !flagX(k.slice(1)) : flagX(k)));
+  const locked = o => (!!o.lock && [].concat(o.lock).some(bars)) || !!(NS.Meters && NS.Meters.over(o));
   /* i 를 주지 않으면 짚어 둔 대답으로. 골랐으면 true */
   function pick(i) {
     if (!now || now.kind !== 'choice' || !armed()) return false;
@@ -1632,16 +1660,17 @@
     if (!o) return false;
     /* 잠긴 대답은 짚이되, 고르면 그 자리에 왜인지 한 줄만 — 카드는 닫히지 않습니다 */
     if (locked(o)) {
-      el.chQ.textContent = txt(o.why) || '그럴 수 없다.';
+      el.chQ.textContent = txt(o.why) || (NS.Meters && NS.Meters.why(o)) || '그럴 수 없다.';
       const b = el.chOpts[i];
       if (b) { b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake'); }
       if (NS.Audio) NS.Audio.play('talk', 0.6);
       return false;
     }
     if (o.key) { chose.add(o.key); raise(o.key); }
+    if (o.move && NS.Meters) NS.Meters.move(o.move);
     now = null;
     el.ch.classList.remove('is-on');
-    openDoneCard({ lab: s.lab || doneLab(s), title: o.label, say: o.say });
+    openDoneCard({ lab: s.lab || doneLab(s), title: txt(o.label), say: o.say });
     return true;
   }
 
@@ -1932,6 +1961,7 @@
                /* 이야기 틀(js/story.js)이 여는 문 — 맨 위 머리글의 «이야기 틀이 여는 문» */
                addPlan: (id, days, meta) => { PLANS[id] = days; META[id] = meta || {}; },
                addGoal: (name, g) => { GOALS[name] = g; },
+               addFlag: (pre, f) => { PRE[pre] = f; },         // 'm:riot' 처럼 앞머리를 단 물음 (js/meters.js)
                sub: f => { subs.push(f); },
                rec: gapi.rec,
                done: loadDone,

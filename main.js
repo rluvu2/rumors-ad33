@@ -100,7 +100,7 @@
       /* 갈림길 — 1 · 2 로 바로 고르거나, W/S(↑↓)로 짚고 SPACE. 짚기 전의 SPACE 는 아무것도 고르지 않습니다
          (대사를 넘기던 손가락이 엉뚱한 대답을 고르면 안 되니까요) */
       if (Quest.cardKind() === 'choice') {
-        const i = { Digit1: 0, Numpad1: 0, Digit2: 1, Numpad2: 1, Digit3: 2, Numpad3: 2 }[code];
+        const i = { Digit1: 0, Numpad1: 0, Digit2: 1, Numpad2: 1, Digit3: 2, Numpad3: 2, Digit4: 3, Numpad4: 3 }[code];
         if (i != null) { Quest.choiceFocus(i); Quest.pick(i); }
         else if (k === 'KeyW') Quest.choiceMove(-1);
         else if (k === 'KeyS') Quest.choiceMove(1);

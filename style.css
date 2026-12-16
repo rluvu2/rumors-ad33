@@ -302,6 +302,29 @@ body.play{padding:0;display:grid;place-items:center;background:#0B0F0C;
 .goal__pips i.is-given{background:transparent;border-color:var(--gold);}
 .goal__bag em{font-style:normal;font-family:var(--mono);font-size:9.5px;color:var(--data-dim);margin-left:auto;}
 
+/* 저울 — 눈금 다섯 칸 (js/meters.js). «할 일» 띠 아래 · 갈림길 카드 · 대답 카드에 같은 모양으로 섭니다.
+   새로 찬 칸은 한 번 밝아지고(is-new), 빠진 칸은 테두리만 남았다 식습니다(is-gone). 다 차면 숨 쉬듯 붉어집니다(is-full) */
+.meters{display:flex;flex-wrap:wrap;gap:4px 13px;margin-top:6px;padding-top:5px;border-top:1px dashed rgba(233,228,214,.16);}
+.meters[hidden]{display:none;}
+.meter{display:flex;align-items:center;gap:6px;}
+.meter b{font-size:9.5px;font-weight:600;color:#B9B4A6;}
+.meter__p{display:flex;gap:2px;}
+.meter__p i{display:block;width:10px;height:7px;border-radius:1px;background:#1D2420;border:1px solid #46524A;}
+.meter--riot .is-on{background:#C8735F;border-color:#E39A86;}
+.meter--caesar .is-on{background:#8E79C4;border-color:#B7A5E2;}
+.meter__p .is-new{animation:mvIn .7s ease;}
+.meter__p .is-gone{animation:mvOut 1.2s ease;}
+.meter.is-full b{color:#F0907A;}
+.meter.is-full .meter__p i{animation:mvFull 1.5s ease-in-out infinite;}
+@keyframes mvIn{0%{background:#FFF3D6;transform:scaleY(1.7)}100%{transform:none}}
+@keyframes mvOut{0%{border-color:#FFF3D6;background:rgba(255,243,214,.5)}100%{border-color:#46524A}}
+@keyframes mvFull{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){ .meter__p i,.meter.is-full .meter__p i{animation:none;} }
+/* 갈림길의 대답 밑 — 이 대답이 움직일 눈금 «민란 ▲ 가이사 ▼» */
+.mv{font-style:normal;margin-right:10px;white-space:nowrap;}
+.mv--riot{color:#E39A86;}
+.mv--caesar{color:#B7A5E2;}
+
 /* ── 쪽지 — 화면 아래 가운데, 길잡이 바로 위. 수첩에 새로 적힌 한 줄 따위를 잠깐 (main.js 의 toast).
      위쪽은 «할 일» 띠·시계·지도가 차지하므로 아래에 둡니다. 대사창이 열려 있으면 숨습니다 ── */
 .toast{position:absolute;left:50%;bottom:60px;z-index:3;transform:translateX(-50%);
@@ -522,7 +545,10 @@ body.is-joel #btnNotes,
 .qcard__opt[hidden]{display:none;}
 /* 잠긴 대답 — 짚이되, 고르면 왜인지 한 줄만 뜨고 카드는 그대로 (js/quest.js 의 locked) */
 .qcard__opt.is-lock{color:#9AA39B;border-style:dashed;}
-.qcard__opt.is-lock .qcard__optT::after{content:'  🔒';font-size:10px;}
+.qcard__opt.is-lock .qcard__optL::after{content:'  🔒';font-size:10px;}
+/* 대답 밑의 작은 한 줄 (js/quest.js 의 note · js/meters.js 의 move) */
+.qcard__optT{flex:1 1 auto;min-width:0;}
+.qcard__optN{display:block;margin-top:2px;font-size:10px;line-height:1.5;color:#93A197;}
 .qcard__opt.is-shake{animation:optShake .32s ease;}
 @keyframes optShake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .qcard__hint{margin:9px 0 0;font-size:10px;line-height:1.5;color:#8A948B;}
@@ -1158,6 +1184,14 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
   .qcard__opt{padding:7px 9px;font-size:11px;line-height:1.5;}
   .qcard__opt .k{width:16px;height:16px;font-size:9px;}
   .qcard__hint{margin-top:7px;font-size:9px;}
+  .qcard__optN{font-size:9px;margin-top:1px;}
+  /* 대답이 넷이면 두 줄로 세웁니다 — 눕힌 폰의 높이(390px)에 네 칸을 쌓으면 물음이 밀려 올라갑니다 */
+  .qcard--choice.is-four .qcard__box{width:min(600px,100%);}
+  .is-four .qcard__opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+  .meters{margin-top:4px;padding-top:4px;gap:2px 10px;}
+  .meter{gap:5px;}
+  .meter b{font-size:9px;}
+  .meter__p i{width:8px;height:6px;}
   .ledger{font-size:10.5px;padding:7px 9px;gap:4px 10px;margin-top:9px;}
   .ledger dt{font-size:9px;}
   .brief__clock{font-size:9.5px;margin-top:7px;}
