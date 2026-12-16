@@ -672,6 +672,67 @@ body.is-joel #btnNotes,
 .mini__hint{margin-top:8px;font-size:9.5px;line-height:1.5;color:#7F8B82;}
 .mini__hint:empty{display:none;}
 
+/* ══════════════════════════════════════════
+   작은 판 «보고서 쓰기» — js/stories/longinus.js (롱기누스의 4 · 6 · 9일차 밤)
+   목판에 적힌 줄(rep__card)을 칸 셋(9일차는 넷)으로 보냅니다. 적는 동안 칸 안의 줄은 한 줄씩 접어 두고,
+   다 적은 뒤(is-review)에 펼쳐서 붉은 표와 한 마디를 보입니다
+   ══════════════════════════════════════════ */
+.rep{position:absolute;inset:9px;z-index:4;display:none;place-items:center;padding:10px;
+     background:rgba(6,9,7,.9);border-radius:2px;}
+.rep.is-on{display:grid;animation:qcFade .16s ease;}
+.rep__box{width:min(620px,100%);max-height:100%;overflow-y:auto;
+          background:rgba(14,19,15,.98);border:1px solid #6E4E30;border-radius:5px;
+          padding:11px 13px 12px;box-shadow:0 12px 38px rgba(0,0,0,.6);}
+.rep__top{display:flex;align-items:baseline;gap:9px;padding-bottom:8px;border-bottom:1px solid #2E3831;}
+.rep__ttl{font-family:var(--pixel);font-size:10px;font-weight:400;color:var(--gold);letter-spacing:.04em;}
+.rep__day,.rep__n{font-family:var(--mono);font-size:10px;color:var(--data-dim);letter-spacing:.08em;}
+.rep__n{margin-left:auto;}
+
+/* 목판의 한 줄 — 성문에서 금을 긋던 그 나무판 색 */
+.rep__card{margin-top:10px;padding:9px 12px 10px;min-height:58px;border-radius:3px;
+           background:#3A2818;border:1px solid #9B6D43;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);}
+.rep__lab{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:#C9A27A;}
+.rep__text{margin:5px 0 0;font-size:13px;line-height:1.6;color:#F0E4C6;word-break:keep-all;}
+
+.rep__cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px;align-items:start;}
+.rep.is-four .rep__cols{grid-template-columns:repeat(4,minmax(0,1fr));}
+.rep__col{min-width:0;}
+.rep__col[hidden]{display:none;}
+.rep__b{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 7px;width:100%;min-height:36px;
+        padding:6px 6px;cursor:pointer;font-family:inherit;color:#C7CFC6;
+        background:#1A211C;border:1px solid #4A574E;border-radius:3px;}
+.rep__b i{display:grid;place-items:center;width:15px;height:15px;border-radius:2px;flex:none;
+          font-family:var(--mono);font-size:9.5px;font-style:normal;background:#6FA388;color:#0E1210;}
+.rep__b b{font-size:12.5px;font-weight:600;}
+.rep__b small{font-size:9.5px;color:#93A197;}
+.rep__b:hover:not(:disabled){background:#232C26;}
+.rep__b.is-sel{border-color:var(--gold);background:#1D2419;box-shadow:0 0 0 1px rgba(242,200,107,.3);}
+.rep__b:disabled{cursor:default;opacity:.85;}
+.rep__col.is-lock .rep__b{border-style:dashed;color:#8A948B;}
+.rep__col.is-lock .rep__b i{background:#59645C;}
+.rep__list{list-style:none;margin:5px 0 0;padding:0;min-height:20px;}
+.rep__list li{padding:3px 7px;margin-top:3px;font-size:10.5px;line-height:1.5;color:#AEB8AF;
+              background:rgba(142,205,174,.06);border-left:2px solid #4A574E;border-radius:0 2px 2px 0;
+              white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rep__list li.is-empty{background:none;border-left-color:transparent;padding-left:2px;color:#6F7A72;white-space:normal;text-align:center;}
+.rep.is-review .rep__list li{white-space:normal;word-break:keep-all;}
+.rep.is-review .rep__b{min-height:26px;padding:3px 4px;}                 /* 다 적은 뒤의 칸 머리는 누르지 않습니다 — 낮춰서 자리를 줄에 내줍니다 */
+.rep__list li.is-ok{border-left-color:var(--data);color:#C6D8CC;}
+.rep__list li.is-bad{border-left-color:#E05C5C;background:rgba(224,92,92,.1);color:#E3BDB3;}
+.rep__list li small{display:block;margin-top:2px;font-size:9.5px;line-height:1.5;color:#F0907A;}
+.rep__res{display:none;margin:8px 0 0;padding:6px 10px;border-radius:3px;font-size:11px;line-height:1.6;
+          color:#D9C79A;background:rgba(242,200,107,.08);border-left:2px solid var(--gold);}
+.rep__res.is-on{display:block;}
+/* 줄이 길어 판 안에서 굴려야 할 때에도 올리는 단추는 늘 보이게 */
+.rep__go{display:block;position:sticky;bottom:0;width:100%;margin-top:10px;padding:8px 0;cursor:pointer;
+         font-family:var(--pixel);font-size:9.5px;letter-spacing:.04em;color:#12170F;
+         background:var(--gold);border:0;border-radius:3px;
+         box-shadow:0 14px 0 2px #0E130F,0 -10px 12px rgba(14,19,15,.97);}   /* 단추 위아래로 줄이 비치지 않게 */
+.rep__go.is-off{display:none;}
+.rep__go:hover{background:#F7D688;}
+.rep__hint{margin-top:8px;font-size:9.5px;line-height:1.5;color:#7F8B82;}
+.rep__hint:empty{display:none;}
+
 /* ── 시작 브리핑 ── */
 .brief{position:absolute;inset:9px;z-index:4;display:none;place-items:center;padding:14px;
        background:rgba(6,9,7,.88);border-radius:2px;}
@@ -1114,6 +1175,18 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
   .mini__b{font-size:11px;padding:8px 0;}
   .mini__go{margin-top:8px;padding:7px 0;font-size:9px;}
   .mini__hint{font-size:9px;margin-top:6px;}
+  .rep{padding:6px;}
+  .rep__box{padding:8px 10px 9px;}
+  .rep__top{padding-bottom:6px;}
+  .rep__card{margin-top:7px;padding:7px 10px 8px;min-height:50px;}
+  .rep__text{font-size:12px;line-height:1.5;margin-top:3px;}
+  .rep__cols{gap:5px;margin-top:7px;}
+  .rep__b{padding:5px 4px;}
+  .rep__b b{font-size:12px;}
+  .rep__list li{font-size:10px;line-height:1.45;padding:2px 6px;}
+  .rep__list li small{font-size:9px;}
+  .rep__go{margin-top:8px;font-size:9px;}
+  .rep__hint{font-size:9px;margin-top:6px;}
   .brief{padding:10px;}
   .brief__card{padding:12px 13px 13px;}
   .brief__who{font-size:12px;}
@@ -1171,7 +1244,10 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
   #titleMenu .menu__item{min-height:0;position:relative;}
   #titleMenu .menu__item::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,44px);
                                 transform:translateY(-50%);}
-  .brief__go,.qcard__go,.mini__go,.book__close{min-height:44px;}
+  .brief__go,.qcard__go,.mini__go,.rep__go,.book__close{min-height:44px;}
+  .rep__b{min-height:44px;}
+  .rep__b i,.rep__go .k{display:none;}                 /* 숫자 열쇠는 손가락 기기에 없습니다 */
+  .rep__b.is-sel{border-color:#4A574E;background:#1A211C;box-shadow:none;}   /* 짚어 둔 칸은 열쇠판에서만 */
   .book__tab{min-height:44px;}
   .qcard__opt{min-height:44px;}
   /* 단추가 44px 로 커진 만큼 시계 · 지도를 내립니다 — 시계 첫 줄(«5일차 · D-4 월»)이 단추 줄 밑에 가려졌습니다 */
