@@ -494,6 +494,11 @@ body.is-talk .mmap{visibility:hidden;}
 /* 요엘의 하루에는 소문이 돌지 않습니다 — 소문 단추와 소문 수첩 칸을 감춥니다 (js/joel.js 의 begin) */
 body.is-joel #btnNotes,
 .book.is-joel .book__tab[data-tab="notes"]{display:none;}
+/* 소문을 모으지 않는 이야기(닛시 · 롱기누스 · 빌라도 — rumors:'off')도 같습니다 (js/quest.js 의 begin) */
+body.is-quiet #btnNotes,
+body.is-quiet .book__tab[data-tab="notes"],
+body.is-quiet .brief__k--rumor,
+body.is-quiet .mmap__l--news{display:none;}
 .met{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;}
 .met li{padding:6px 8px 7px;border-radius:3px;background:#141A17;border-left:2px solid #333D36;}
 .met li b{display:block;font-size:11px;font-weight:600;color:#8C978E;}

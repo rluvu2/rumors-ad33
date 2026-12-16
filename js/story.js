@@ -407,10 +407,17 @@
     ctx.font = '600 9px "IBM Plex Sans KR", sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const w = Math.ceil(ctx.measureText(lab).width) + 10;
+    /* 왼쪽 위 «할 일» 띠 밑에 깔리면 — 띠 오른쪽으로 비키고, 너무 멀어지면 고리 아래에 적습니다 */
+    let lx = cx, ly = cy - 20;
+    const H = Game().strip(), over = H && ly - 7 < H.b && lx - w / 2 < H.r + 4 ? H.r + 4 + w / 2 - lx : 0;
+    if (over > 0 && over <= 80) lx += over;
+    else if (over > 80) ly = cy + 20;
+    const vw = ctx.canvas.width / (ctx.getTransform().a || 1);
+    lx = Math.round(Math.max(w / 2 + 3, Math.min(vw - w / 2 - 3, lx)));
     ctx.fillStyle = 'rgba(10,14,11,.86)';
-    ctx.fillRect(cx - w / 2, cy - 27, w, 13);
+    ctx.fillRect(lx - w / 2, ly - 7, w, 13);
     ctx.fillStyle = '#ECEEE8';
-    ctx.fillText(lab, cx, cy - 20);
+    ctx.fillText(lab, lx, ly);
     ctx.restore();
   }
 

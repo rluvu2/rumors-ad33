@@ -342,6 +342,7 @@
       go = '';
       act = (NS.Quest && NS.Quest.isOver())
         ? '하루가 끝났습니다'
+        : (NS.Quest && NS.Quest.quiet()) ? ''               // 소문이 돌지 않는 이야기 — 할 일만 따라갑니다
         : '노란 « ! » 인 사람에게 말을 걸어 소문을 줍습니다';
     } else if (far && next) {
       // 두 장소 건너에 있으면 바로 앞 길목부터 짚어 준다

@@ -422,7 +422,7 @@
   function openBook(tab) {
     if (!book || Title.isOpen() || Mini.isOpen() || Quest.busy()) return;
     bookOn = true;
-    setBookTab(tab || 'tasks');
+    setBookTab(tab === 'notes' && Quest.quiet() ? 'tasks' : tab || 'tasks');    // 소문이 돌지 않는 이야기에는 소문 쪽이 없습니다
     book.classList.add('is-on');
     held.clear(); padClear(); paintCaps();     // 펼쳐 보는 동안 발이 묶인다
   }
@@ -946,6 +946,9 @@
      4. 장소 넘나들기
      ══════════════════════════════════════════ */
   function enterDoor(d) {
+    /* 문도 길목과 같은 규칙 — 그날 걸을 수 없는 곳(덩이의 pen)이나 아직 뜰 수 없는 자리(stay)면 혼잣말만 */
+    const stay = Quest.stay(mapId, d.to);
+    if (stay) { toast(meShort, stay); return; }
     trans.phase = 'out'; trans.a = 0;
     trans.dest = { to: d.to, at: d.at, dir: d.dir };
     Snd.play('door', 0.9);

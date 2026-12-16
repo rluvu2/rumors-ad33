@@ -1006,6 +1006,7 @@
      여러 날짜리 회차는 남겨 둔 자리(이어서 할 날)부터 엽니다 */
   function begin(castId, mapId, opt) {
     castNow = castId || null;
+    document.body.classList.toggle('is-quiet', quietRun());       // 소문 단추 · 소문 쪽 · 지도의 «소문» 표를 감춥니다 (style.css)
     const L = daysOf(castId);
     /* opt.day — 아무 날로 시작 (debug 의 JR.Dbg.start). 저장은 읽지 않고, opt.chose 로 고른 것을 줍니다 */
     const pickDay = dayIdx(L, opt && opt.day);
@@ -1033,6 +1034,9 @@
     }
     beginDay(L[dayAt] || null, mapId);
   }
+
+  /* 소문이 돌지 않는 이야기인가 — 이야기 틀에서 rumors:'off' 를 단 회차 */
+  const quietRun = () => !!(META[castNow] && META[castNow].rumors === 'off');
 
   /* 하루를 연다 — 첫날이든, 장부를 덮고 넘어온 다음 날이든 */
   function beginDay(p, mapId) {
@@ -1965,7 +1969,7 @@
                sub: f => { subs.push(f); },
                rec: gapi.rec,
                done: loadDone,
-               quiet: () => !!(META[castNow] && META[castNow].rumors === 'off'),
+               quiet: quietRun,
                cast: () => castNow,
                choiceMove,
                lamp: () => !(plan && plan.lamp === false),     // 주인공이 등불을 드는 날인가 (main.js 의 밤 그리기)
