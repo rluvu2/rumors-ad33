@@ -312,10 +312,31 @@
     if (k === 'Space' || k === 'Digit1' || k === 'Digit2') next();
   }
 
+  /* ══════════════════════════════════════════
+     작은 판 등록 — 이야기 파일이 제 판을 더합니다 (롱기누스의 «보고서 쓰기»)
+       Mini.add(name, { open(opts, done), key(k), close(), isOpen(), earn })
+         open   판을 펼칩니다. 다 마치면 done(결과) — 도중에 닫히면(close) 부르지 않습니다
+         earn   true 일 때만 결과의 coin 이 하루 셈(세겔)에 얹힙니다 (main.js 의 openMini)
+       판은 제 화면(DOM)을 들고 옵니다. «흠 검사» 는 이 등록을 거치지 않고 예전 그대로 둡니다
+     ══════════════════════════════════════════ */
+  const games = {};
+  let cur = null;                              // 지금 펼친 등록 판의 이름
+  const live = () => (cur && games[cur] && games[cur].isOpen() ? cur : null);
+
   NS.Mini = {
-    init, key, close,
-    has: name => name === 'blemish',
-    open: (name, onDone) => { if (name === 'blemish') start(onDone); },
-    isOpen: () => open
+    init, add: (name, g) => { games[name] = g; },
+    key: k => { const c = live(); if (c) games[c].key(k); else key(k); },
+    close: f => { const c = live(); if (c) games[c].close(f); else close(f); },
+    has: name => name === 'blemish' || !!games[name],
+    earns: name => name === 'blemish' || !!(games[name] && games[name].earn),
+    open: (name, onDone, opts) => {
+      if (name === 'blemish') { start(onDone); return; }
+      const g = games[name];
+      if (!g) return;
+      cur = name;
+      g.open(opts || {}, res => { if (onDone) onDone(res); });
+    },
+    isOpen: () => open || !!live(),
+    current: () => (open ? 'blemish' : live())
   };
 })();

@@ -1956,6 +1956,9 @@
                pick, choiceFocus,
                /* 시계가 알리는 일(제9시)도 벌어진 일로 — main.js 가 'ninth' 때 부릅니다 */
                mark: f => { raise(f); if (plan && !over && !brief) check(); },
+               /* 갈림길의 대답처럼 저장에 남는 깃발 — 작은 판에서 고른 것 (롱기누스의 보고서 [misfiled]).
+                  다음 날로 잇고, 이야기를 마치면 jr.done.<id> 의 깃발에도 적힙니다 */
+               keep: f => { if (!f) return; chose.add(f); raise(f); if (plan && !over && !brief) check(); },
                /* 기다리는 할 일('wait')이 지금이면 시계를 재촉합니다 (어둠 속 좌판 — 제9시까지) */
                rush: () => { const s = step(); return !!(s && s.goal === 'wait' && !brief && !now && !over && !cheer); },
                /* 시각을 붙드는 할 일(before: H)이 아직 남았으면 그 H — 낮의 시계가 제H시 바로 앞에서 기다립니다 (js/clock.js 의 tick).

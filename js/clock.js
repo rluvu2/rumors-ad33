@@ -121,7 +121,9 @@
   /* 루프마다 한 번. frozen 이면 시간이 멈춥니다(읽는 화면이 떠 있을 때) */
   function tick(dt, frozen, cap) {
     if (!run || frozen || ph === 'over') return null;
-    if (dawnGo && DAWN > 0) DAWN = Math.max(0, DAWN - dt / DAWN_FADE);
+    /* 새벽이 걷히기 전에는 시곗바늘이 제3시 앞에서 기다립니다 — 새벽에 오래 머물러도 낮의 시가 앞서 가지 않게 */
+    if (DAWN > 0 && !dawnGo) return null;
+    if (DAWN > 0) DAWN = Math.max(0, DAWN - dt / DAWN_FADE);
     t += dt;
     if (HOLD) t = Math.min(t, (LEN.day + LEN.night) * HOLD_AT);
     // 아직 남은 할 일이 시각을 붙들면(cap — js/quest.js 의 before) 낮의 그 시 바로 앞에서 기다립니다.
@@ -138,9 +140,11 @@
   }
 
   /* 시곗바늘을 낮의 제h시로 — 장면 넘김이 때를 옮길 때 (닛시 9일차: 병영 앞 → 제6시의 성전 뜰).
-     앞으로만 옮깁니다. 한낮의 어둠 · 제9시 같은 알림은 다음 tick 이 여느 때처럼 냅니다 */
+     앞으로만 옮깁니다. 한낮의 어둠 · 제9시 같은 알림은 다음 tick 이 여느 때처럼 냅니다.
+     때를 «제h시» 로 못 박으면 새벽(len.dawn)도 거기서 끝납니다 — 언덕에 올랐는데 시계가 아직 «새벽» 이지 않게 */
   function jump(h) {
     if (!run || ph !== 'day') return;
+    DAWN = 0; dawnGo = false;
     t = Math.max(t, Math.min(LEN.day - 0.1, hourAt(h)));
   }
 

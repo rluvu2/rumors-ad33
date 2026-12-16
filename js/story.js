@@ -34,8 +34,10 @@
      follow  데리고 가기 — 사람이 내 발자국을 밟아 뒤따르고, dest 자리에 닿으면 끝
      cut     장면 넘김 — 검은 쪽지 한 장으로 자리와 때를 옮깁니다
      tell    여럿에게 말하기 — 장소가 달라도 되는 meetSet
+     mini    작은 판 — 차례가 오면 그 판(js/mini.js 의 Mini.add)이 펼쳐지고, 다 마치면 끝
    장치  줄의 fx:'flash'|'shake'|'quake' · lock:초 (장면 효과) · 덩이의 unlit (꺼진 등잔) · len.dawn.until (새벽)
          cut 의 hour (시계를 그 시로) · coach(f) (화면 아래 안내 한 줄 — main.js 의 coachText 가 먼저 묻습니다)
+         act 의 mid (고리가 반쯤 찼을 때 깃발 · 끊김) · scene · 사람의 rename (이름표 바꾸기) · play 의 still (넘길 수 없는 띠)
          카드가 떠 있거나 줄을 서 있으면 새 장면 · 장면 넘김을 열지 않습니다 (Quest.queued)
    ══════════════════════════════════════════ */
 (() => {
@@ -129,10 +131,11 @@
   const T = v => (Q.txt ? Q.txt(v) : v) || '';
   const lineDur = l => Math.min(7, 2.2 + String(T(l.t)).length * 0.06) * (l.hold || 1);
 
+  /* o.still — SPACE 로 당겨 넘기지 못하는 띠 (롱기누스 4일차: SPACE 가 금 긋기라 아이에게 대꾸할 손이 없습니다) */
   function play(lines, o) {
     o = o || {};
     Object.assign(scene, { on: true, lines: lines || [], i: 0, paused: false, owner: o.owner || null,
-                           ok: o.ok || null, onEnd: o.onEnd || null, onLeave: o.onLeave || null,
+                           ok: o.ok || null, onEnd: o.onEnd || null, onLeave: o.onLeave || null, still: !!o.still,
                            away: o.away || '자리를 떴다 — 돌아가면 이어집니다' });
     if (!scene.lines.length) return end();
     scene.t = lineDur(scene.lines[0]);
@@ -155,7 +158,7 @@
   function paintNote() {
     if (!el.root) return;
     el.root.classList.toggle('is-away', scene.paused);
-    el.note.textContent = scene.paused ? scene.away : K(scene.i < scene.lines.length - 1 ? 'SPACE 넘기기' : 'SPACE 닫기');
+    el.note.textContent = scene.paused ? scene.away : scene.still ? '' : K(scene.i < scene.lines.length - 1 ? 'SPACE 넘기기' : 'SPACE 닫기');
   }
   function next() {
     scene.i++;
@@ -169,7 +172,7 @@
     if (f) f();
   }
   function stop() {
-    Object.assign(scene, { on: false, lines: [], i: 0, owner: null, ok: null, onEnd: null, onLeave: null, paused: false });
+    Object.assign(scene, { on: false, lines: [], i: 0, owner: null, ok: null, onEnd: null, onLeave: null, paused: false, still: false });
     if (el.root) el.root.classList.remove('is-on', 'is-away', 'is-me');
   }
   function tickScene(dt, free) {
@@ -186,7 +189,7 @@
   }
   /* SPACE — 흐르는 띠는 한 줄 당겨 넘깁니다. 멈춘 띠(자리를 떴다)는 여느 SPACE 에 양보합니다 */
   function pull() {
-    if (!scene.on || scene.paused) return false;
+    if (!scene.on || scene.paused || scene.still) return false;
     const g = Game();
     if (g && g.locked()) return true;            // 효과로 멎은 동안은 넘기지 않습니다 («내가 그니라» 를 건너뛰지 않게)
     next();
@@ -287,27 +290,35 @@
      키를 누른 순간이 아니라 «누르고 있음» 을 읽습니다. 손을 떼면 고리가 천천히 빠집니다
      (휴대폰에서 엄지가 미끄러져도 처음부터가 아니게). 한 번에 1.5초를 넘기지 않습니다.
        할 일 { goal:'act', at, npc | npcs, n(그 가운데 몇, 기본 모두), hold(초) }
-       대상(사람 · 자리)의 act:{ mark, say, lit:[장소, c, r], lightR, label }
+       대상(사람 · 자리)의 act:{ mark, say, lit:[장소, c, r], lightR, label, scene, mid }
          mark   다 찼을 때 세우는 깃발 (사람을 들이고 내보냅니다 — after · goneAfter)
          say    그때 띄우는 혼잣말 쪽지      lit  불을 붙일 등잔 (덩이의 unlit)
          lightR 그 사람(모닥불)의 불빛 반지름을 이만큼으로 되살립니다 (닛시 10일차 밤 경비)
-         label  고리 곁 글 (없으면 그 대상의 이름)
+         label  고리 곁 글 (없으면 그 대상의 이름 — 이름표가 바뀌면 고리 곁 글도 따라 바뀝니다)
+         scene  다 찼을 때 흘릴 자막 띠 (제비를 뽑자 들려오는 말 · 창 뒤의 말씀).
+                그 띠가 흐르는 동안은 다음 고리가 차지 않고, 할 일도 띠가 다 흐른 뒤에 끝납니다
+         mid    고리가 at(0~1)만큼 찼을 때 한 번 — { at, mark, say, hour, stop }
+                mark 깃발 (이름표 바꾸기 rename 이 이것을 봅니다) · hour 낮의 시계를 그 시로(js/clock.js 의 jump) ·
+                stop 이면 거기서 끊기고 그 대상은 끝난 것으로 셉니다 (셋째 제비 — 어둠이 내려 끊깁니다)
        끝낸 대상은 할 일마다 따로 셉니다 — 같은 모닥불을 경(更)마다 다시 살릴 수 있게
      ══════════════════════════════════════════ */
   const ACT_REACH = 46, ACT_DRAIN = 0.4;
-  const act = { fill: 0, n: null, last: null, done: new Map() };   // 할 일 → 끝낸 대상 id
+  const act = { fill: 0, n: null, last: null, done: new Map(), mid: new Set() };   // 할 일 → 끝낸 대상 id · 중간 깃발을 낸 대상
+  const ACT_SAY = {};                            // act 가 흘리는 자막 띠의 임자 — 이 띠가 흐르는 동안은 다음 고리를 채우지 않습니다
+  const actSaying = () => scene.on && scene.owner === ACT_SAY;
   const actAll = s => s.npcs || (s.npc ? [s.npc] : []);
   const actGot = s => act.done.get(s) || new Set();
   const actLeft = s => (actGot(s).size >= (s.n || actAll(s).length) ? [] : actAll(s).filter(id => !actGot(s).has(id)));
   Q.addGoal('act', {
-    met: s => actGot(s).size >= (s.n || actAll(s).length),
+    /* 다 채웠어도 그 일이 부른 말(act.scene)이 흐르는 동안은 끝나지 않습니다 — 혼잣말(say)이 말씀보다 먼저 뜨지 않게 */
+    met: s => actGot(s).size >= (s.n || actAll(s).length) && !actSaying(),
     prog: s => actGot(s).size,
     /* 손이 닿는 대상 위에는 ▼ 대신 고리가 뜹니다 */
     targets: s => actLeft(s).filter(id => !(act.n && act.n.id === id)).map(id => ({ map: s.at, npc: id }))
   });
   function actNear(s) {
     const g = Game();
-    if (!g || g.map() !== s.at) return null;
+    if (!g || g.map() !== s.at || actSaying()) return null;
     let best = null, bd = ACT_REACH;
     for (const id of actLeft(s)) {
       const n = npcOf(id);
@@ -325,17 +336,27 @@
     if (n !== act.last) { act.last = n; act.fill = 0; }   // 다른 대상으로 옮기면 처음부터
     if (g.held('Space')) act.fill = Math.min(1, act.fill + dt / Math.min(1.5, s.hold || 1.5));
     else act.fill = Math.max(0, act.fill - ACT_DRAIN * dt);
+    const m = n.act && n.act.mid;
+    if (m && act.fill >= (m.at || 0.5) && !act.mid.has(n.id)) {
+      act.mid.add(n.id);
+      if (m.mark) Q.mark(m.mark);
+      if (m.say) g.toast(null, m.say);
+      if (m.hour != null && NS.Clock && NS.Clock.jump) NS.Clock.jump(m.hour);
+      if (m.stop) { actDone(s, n, true); return; }
+    }
     if (act.fill >= 1) actDone(s, n);
   }
-  function actDone(s, n) {
+  /* cut — 중간에서 끊겼다(mid.stop): 그 대상은 끝난 것으로 세되, 다 찼을 때의 말(say · scene)은 건너뜁니다 */
+  function actDone(s, n, cut) {
     const g = Game(), a = n.act || {};
     act.fill = 0; act.last = null; act.n = null;
     if (!act.done.has(s)) act.done.set(s, new Set());
     act.done.get(s).add(n.id);
     if (a.lit) { const o = g.objAt(a.lit[0], a.lit[1], a.lit[2]); if (o) o.unlit = false; }
     if (a.lightR != null) { touch(n); n.lightR = a.lightR; }
-    if (NS.Audio) NS.Audio.play('quest', 0.5);
-    if (a.say) g.toast(null, a.say);
+    if (NS.Audio) NS.Audio.play(cut ? 'door' : 'quest', 0.5);
+    if (a.say && !cut) g.toast(null, a.say);
+    if (a.scene && !cut && !scene.on) play(a.scene, { owner: ACT_SAY });
     if (a.mark) Q.mark(a.mark); else Q.on('act', n.id);
   }
   /* 아래 안내 한 줄 (main.js 의 coachText) — 처음 하는 사람에게 «말 걸기» 대신 이 자리의 손짓을 알립니다.
@@ -370,14 +391,47 @@
   }
 
   /* ══════════════════════════════════════════
+     작은 판 (mini) — 차례가 오면 곧바로 그 판이 펼쳐집니다 (롱기누스의 «보고서 쓰기» — js/mini.js 의 Mini.add).
+       할 일 { goal:'mini', mini:'판 이름', opts:{ … } } — 판을 다 마치면 끝. 판은 opts 에 { day, step } 을 더 받습니다.
+       도중에 닫으면(ESC) 3초 뒤 다시 펼칩니다 — 하루를 닫으려면 써야 하는 판이니까요
+     ══════════════════════════════════════════ */
+  const miniDone = new Set();
+  const mini = { s: null, wait: 0 };
+  Q.addGoal('mini', { met: s => miniDone.has(s), prog: s => (miniDone.has(s) ? 1 : 0), targets: () => [] });
+  function miniTick(dt, free) {
+    const s = Q.step(), g = Game();
+    if (!g || !g.openMini || !s || s.goal !== 'mini' || miniDone.has(s)) { mini.s = null; return; }
+    if (g.miniOpen()) return;
+    if (mini.s === s && (mini.wait -= dt) > 0) return;    // 한 번 펼쳤다가 닫았다 — 잠깐 쉬었다가
+    if (!free || scene.on || cut.s || !calm()) return;
+    mini.s = s; mini.wait = 3;
+    g.openMini(s.mini, Object.assign({}, s.opts || {}, { day: Q.dayNo(), step: s }), () => { miniDone.add(s); });
+  }
+
+  /* ══════════════════════════════════════════
+     이름표 바꾸기 (rename) — 사람의 rename:{ after:'깃발', to:'…' }. 그 일이 벌어지면 머리 위 이름표가 바뀝니다
+     (롱기누스 9일차: 창의 고리가 반쯤 찼을 때 «감시 대상» → «나사렛 예수»). 새 회차는 처음 이름(name0)으로
+     ══════════════════════════════════════════ */
+  function renameTick() {
+    const g = Game(), w = g && g.world();
+    if (!w) return;
+    for (const n of w.npcs) {
+      if (!n.rename) continue;
+      const want = Q.flag(n.rename.after) ? n.rename.to : n.name0;
+      if (n.name !== want) n.name = want;
+    }
+  }
+
+  /* ══════════════════════════════════════════
      따라가기 (tail) — 걸어가는 사람을 far 칸 안에서 따라갑니다. 지도 한 장 안의 한 구간이 단위이고,
      한 과제는 두 구간까지(legs) — 표적이 길목에서 자리를 뜨면(vanish), 내가 길목을 넘어 다음 지도의 다음 표적을 따릅니다.
      표적(mode:'march' · trigger)은 내가 far 안에 있을 때만 걷고, 멀어지면 그 자리에 서서 기다립니다(stall).
      far 를 넘어 lose 초(기본 4)가 지나면 «놓침» 이 rec.lost 에 하나 붙습니다 — 되찾으면 그대로 이어집니다.
+     한 번은 곁에 섰던 뒤부터 셉니다 — 할 일을 막 받고 걸어가는 사이를 «놓쳤다» 로 적지 않게.
      마지막 표적이 길 끝에 닿으면 끝. 표적을 lead 로 따르는 사람들도 같이 서고 같이 걷습니다.
        할 일 { goal:'tail', at, npc | legs:[{ at, npc }, …], far(칸, 기본 5), lose(초), lost:'놓쳤을 때 혼잣말' }
      ══════════════════════════════════════════ */
-  const tail = { away: 0, told: false };
+  const tail = { away: 0, told: false, seen: null };     // seen — 이 할 일에서 한 번은 곁에 섰다
   const tailDone = new Set();
   const legsOf = s => s.legs || [{ at: s.at, npc: s.npc }];
   /* 지금 따르는 구간 — 아직 길 끝에 닿지 않은 첫 표적 */
@@ -405,7 +459,8 @@
     const here = g.map() === L.at;
     const near = here && !n.off && g.distTo(n) <= (s.far || 5) * TILE;
     for (const x of crew) { touch(x); x.go = true; x.stall = !(near && free); }
-    if (!here || near) { tail.away = 0; tail.told = false; return; }
+    if (near) tail.seen = s;
+    if (!here || near || tail.seen !== s) { tail.away = 0; tail.told = false; return; }
     tail.away += dt;
     if (!tail.told && tail.away > (s.lose || 4)) {
       tail.told = true;
@@ -562,9 +617,10 @@
   /* 새 날 · 회차를 접을 때 — 어제의 띠와 과제 상태를 걷습니다 */
   Q.sub((kind, plan) => {
     done.clear(); stop();
-    act.done.clear(); act.fill = 0; act.n = null; act.last = null;
+    act.done.clear(); act.mid.clear(); act.fill = 0; act.n = null; act.last = null;
+    miniDone.clear(); mini.s = null;
     tailDone.clear(); followDone.clear(); cutDone.clear(); trail.length = 0;
-    tail.away = 0; tail.told = false;
+    tail.away = 0; tail.told = false; tail.seen = null;
     cut.s = null; cut.out = 0; if (el.cut) el.cut.classList.remove('is-on');
     fx.flash = 0;
     untouch();
@@ -584,7 +640,8 @@
     g.onTick((dt, free) => {
       cutTick(dt, free);
       goalTick(); sceneTick(free);
-      followTick(dt); tailTick(dt, free); actTick(dt, free);
+      followTick(dt); tailTick(dt, free); actTick(dt, free); miniTick(dt, free);
+      renameTick();
       tickScene(dt, free);
       fxTick(dt); dawnTick();
     });

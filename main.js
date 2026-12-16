@@ -611,7 +611,10 @@
   function startNap() {
     if (!canRest()) return;
     nap.on = true; nap.t = 0; nap.done = false;
-    nap.say = Clock.isNight() ? '잠자리에 든다…' : '좌판 그늘에서 눈을 붙인다…';
+    /* 덩이의 nap — 그날 쉬는 자리의 글 (성 밖 언덕에는 좌판이 없습니다). 소문을 모으지 않는 이야기(군인 · 경비병)는 «그늘» 로 */
+    const P = Quest.plan();
+    nap.say = Clock.isNight() ? '잠자리에 든다…'
+            : (P && P.nap) || (Quest.quiet() ? '그늘에서 눈을 붙인다…' : '좌판 그늘에서 눈을 붙인다…');
     held.clear(); padClear(); paintCaps();
     Snd.play('door', 0.5);
     paintRest();
@@ -924,10 +927,11 @@
   }
 
   /* 작은 판을 연다 — 판이 도는 동안 주인공의 발이 묶이고 열쇠는 그쪽이 받는다 (사람들은 그대로 걷습니다) */
-  function openMini(name) {
+  function openMini(name, opts, cb) {
     held.clear(); padClear(); paintCaps();
     Snd.play('door', 0.6);
-    Mini.open(name, res => { Quest.earn(res); Quest.on('game', name); });   // 번 세겔은 하루 장부로
+    /* 번 세겔은 하루 장부로 — 셈이 있는 판(earn)만. 이야기의 판(보고서)은 cb 로 결과를 받습니다 */
+    Mini.open(name, res => { if (Mini.earns(name)) Quest.earn(res); if (cb) cb(res); Quest.on('game', name); }, opts);
   }
 
   /* ══════════════════════════════════════════
@@ -2025,6 +2029,9 @@
     },
     objAt: (map, c, r) => { const wd = W.get(map); return wd ? wd.objs.find(o => o.c === c && o.r === r) || null : null; },
     talkOpen: () => Dlg.isOpen(),
+    /* 작은 판을 연다 — 이야기의 할 일(goal:'mini')이 부릅니다 (js/story.js). 발이 묶이고 열쇠는 판이 받습니다 */
+    openMini: (name, opts, cb) => openMini(name, opts, cb),
+    miniOpen: () => Mini.isOpen(),
     onAct: f => gameH.act.push(f), onTick: f => gameH.tick.push(f), onDraw: f => gameH.draw.push(f)
   };
 
