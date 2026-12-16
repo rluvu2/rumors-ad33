@@ -420,14 +420,11 @@
           id, name:'따르는 사람', char, at:[c, 6], mode:'march', dir:'down', speed: 36 + (i % 3) * 2,
           path:[[c, 6], [c, 21]], trigger:'count', vanish:true, days:[4], crowd:true, murmur:'호산나!',
           lines:['호산나!'] })),
-        /* 나귀 탄 사람 — 셈의 끝. 셈이 닫히면 같은 걸음으로 미행(tail)의 첫 구간이 됩니다 */
-        { id:'rider4', name:'감시 대상', char:'b01_jesus', at:[15, 6], mode:'march', dir:'down', speed:30, firm:true,
-          path:[[15, 6], [15, 21]], trigger:'count', vanish:true, days:[4],
+        /* 나귀 탄 사람 — 셈의 끝. 셈이 닫히면 같은 걸음으로 미행(tail)의 첫 구간이 됩니다.
+           나귀의 몸은 한 칸 반이 넘습니다 — 세 칸 너비 길목(13~15열)을 지나려면 가운데 줄이어야 합니다 */
+        { id:'rider4', name:'감시 대상', char:'b01_jesus', mount:'x15_donkey', at:[14, 6], mode:'march', dir:'down', speed:30, firm:true,
+          path:[[14, 6], [14, 21]], trigger:'count', vanish:true, days:[4],
           lines:['(무리 사이로 천천히 나아간다)'] },
-        /* 나귀의 몸은 한 칸 반이 넘습니다 — 세 칸 너비 길목(13~15열)을 지나려면 가운데 줄이어야 합니다 */
-        { id:'donkey4', name:'나귀', sprite:'x15_donkey', at:[14, 7], mode:'march', dir:'down', speed:30, firm:true,
-          path:[[14, 7], [14, 21]], lead:'rider4', vanish:true, days:[4],
-          lines:['히힝—'] },
         /* 아이 — 셈 도중에 뛰어와 곁에 섭니다. 요엘의 회차와 한 글자도 다르지 않은 말, 이름은 모릅니다 */
         { id:'kid4', name:'가지 든 아이', char:'p0_joel', at:[19, 14], mode:'march', dir:'left', speed:70,
           path:[[19, 14], [11, 14]], after:'l4kid', goAfter:'l4kid', goneAfter:'l4kidgo', days:[4],
@@ -508,12 +505,10 @@
 
       lower: [
         /* ══ 4일차 — 미행의 둘째 구간. 성문에서 내려온 행렬이 골목을 지나 시장 쪽 길에서 멈춥니다 ══ */
-        { id:'rider4l', name:'감시 대상', char:'b01_jesus', at:[15, 7], mode:'march', dir:'down', speed:30, firm:true,
-          path:[[15, 7], [15, 12], [18, 12]], trigger:'tail', days:[4],
+        /* 두 칸 너비 골목(14 · 15열)의 한가운데로 — 나귀의 몸이 벽에 걸리지 않게 */
+        { id:'rider4l', name:'감시 대상', char:'b01_jesus', mount:'x15_donkey', at:[14.5, 7], mode:'march', dir:'down', speed:30, firm:true,
+          path:[[14.5, 7], [14.5, 12], [18, 12]], trigger:'tail', days:[4],
           lines:['(나귀 위에서 무리를 본다)'] },
-        { id:'donkey4l', name:'나귀', sprite:'x15_donkey', at:[14, 8], mode:'march', dir:'down', speed:30, firm:true,
-          path:[[14, 8], [14, 13], [17, 13]], lead:'rider4l', days:[4],
-          lines:['히힝—'] },
         ...[
           ['c4a', 'g29_pilgrim_father', [20, 11], 'down'], ['c4b', 'g30_pilgrim_mother', [21, 11], 'down'], ['c4c', 'g08_boy', [21, 12], 'left'],
           ['c4d', 'g01_laborer', [22, 13], 'left'], ['c4e', 'g09_girl', [16, 15], 'up'], ['c4f', 'g32_diaspora_pilgrim', [18, 15], 'up'],
@@ -628,7 +623,7 @@
      ══════════════════════════════════════════ */
   const PASS = [[0, 'f1'], [3, 'f2'], [5.5, 'f3'], [5.5, 'f4'], [9, 'f5'], [12, 'f6'], [12, 'f7'], [12, 'f8'],
                 [16.5, 'f9'], [19, 'f10'], [22.5, 'f11'], [22.5, 'f12']].map(([t, id]) => [t, 'longinus.' + id]);
-  const RIDER = 'longinus.rider4', DONKEY = 'longinus.donkey4', RIDER_AT = 27, KID = 'longinus.kid4', KID_AT = 7.5;
+  const RIDER = 'longinus.rider4', RIDER_AT = 27, KID = 'longinus.kid4', KID_AT = 7.5;
   const WIN = 1.1 * TILE;
   const KID_LINES = [
     { w:'아이', t:'아저씨, 이거…' },
@@ -666,7 +661,7 @@
       /* 셈이 지난 뒤 — 아직 내려오지 않은 사람은 «이미 지나간 것» 으로.
          아침 카드가 떠 있는 동안에도 할 일(step)은 비어 있으므로, 그때는 숨겨만 둡니다 */
       const past = !!s || cnt.done;
-      for (const id of [...PASS.map(p => p[1]), ...(past ? [] : [RIDER, DONKEY])]) {
+      for (const id of [...PASS.map(p => p[1]), ...(past ? [] : [RIDER])]) {
         const n = gateN(id);
         if (!n || n.go || n.vanished) continue;
         if (past) { n.vanished = true; n.off = true; } else n.hidden = true;
@@ -678,8 +673,7 @@
     if (post) cnt.line = post.y + post.h / 2;
     const here = atPost(s);
     if (!cnt.on) {
-      for (const [, id] of PASS) { const n = gateN(id); if (n) n.hidden = true; }
-      for (const id of [RIDER, DONKEY]) { const n = gateN(id); if (n) n.hidden = true; }
+      for (const id of [RIDER, ...PASS.map(p => p[1])]) { const n = gateN(id); if (n) n.hidden = true; }
       if (!(here && free && !Q.queued())) return;
       cnt.on = true;
     }
@@ -698,8 +692,6 @@
       const n = gateN(id);
       if (n && n.go) { S.touch(n); n.stall = !run; }
     }
-    const d = gateN(DONKEY);
-    if (d) { S.touch(d); d.stall = !run; d.hidden = !!(r && r.hidden); }
     /* 아이 */
     if (!cnt.kid && cnt.t >= KID_AT) { cnt.kid = true; Q.mark('l4kid'); }
     const k = gateN(KID);
@@ -713,7 +705,7 @@
     /* 나귀 탄 사람이 줄을 지나면 셈을 닫습니다 */
     if (r && r.go && cy(r) > cnt.line + WIN * 0.5) {
       cnt.done = true;
-      for (const id of [RIDER, DONKEY, ...PASS.map(p => p[1])]) { const n = gateN(id); if (n) n.stall = false; }
+      for (const id of [RIDER, ...PASS.map(p => p[1])]) { const n = gateN(id); if (n) n.stall = false; }
       Q.rec('tally', cnt.counted + cnt.extra);
       Q.rec('extra', cnt.extra);
       Q.rec('missed', cnt.missed);

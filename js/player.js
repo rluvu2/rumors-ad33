@@ -26,7 +26,7 @@
   }
 
   function createNpc(d, mapKey) {
-    const sp = d.sprite ? A.ATLAS[d.sprite] : null;
+    const sp = A.ATLAS[d.sprite || d.mount] || null;      // 짐승을 탄 사람(mount)의 몸은 그 짐승의 몸입니다
     const w = sp ? Math.max(12, sp.fw * TILE - 8) : 16;   // 짐승은 그림 발판만큼 자리를 먹는다
     const h = 12;
     const x = d.at[0] * TILE + (TILE - w) / 2;
@@ -46,7 +46,9 @@
       reveals: d.reveals || null,              // 이 사람을 만나면 저 사람의 이름이 드러난다 (병사 → 빌라도)
       crowd: !!d.crowd,                        // 박자에 맞춰 «호산나» 를 외치는 무리
       firm: !!d.firm,                          // firm:true — 비켜 주지 않고 벽처럼 막는 사람 (창 든 열)
-      with: d.with || null,                    // with:"donkeyj" — 함께 서는 짐승 (행렬의 나귀 — main.js 의 glance)
+      mount: d.mount || null,                  // mount:"x15_donkey" — 타고 있는 짐승 (종려주일의 나귀 탄 사람)
+      carry: d.carry || null,                  // carry:"x27_small_jar" — 머리에 인 짐 (물 한 동이를 가지고 가는 사람)
+      sit: !!d.sit,                            // sit:true — 바닥에 앉은 사람 (걷는 동안에는 일어섭니다)
       days: d.days || null,                    // days:[5,6] — 그 일차에만 나오는 사람 (아삽의 여러 날)
       story: d.story || null,                  // story:{ asaph:{ 5:{ say, lines } } } — 회차·일차마다 다른 대사
       after: d.after || null,                  // after:'cleansed' — 그 일이 벌어진 뒤에야 나오는 사람
@@ -59,7 +61,7 @@
       hush: d.hush || null,                    // hush:"sentenced" — 그 일이 벌어지면 외치기를 멈추는 무리
       go: !(d.trigger || d.lead || d.goAfter), arrived: false, vanished: false, stuckT: 0,   // 행진 — 걷는가 · 닿았나 · 떴나 · 벽에 걸린 초
       hidden: false, hideT: 0,                 // 한 방향(loop) — 길 끝에서 잠깐 숨어 있는 동안
-      tied: false,                             // 남의 with 로 묶인 짐승 — 제 발로 걷지 않고 앞사람의 걸음을 씁니다 (main.js 의 tie)
+      tied: false,                             // 묶인 사람 — 제 발로 걷지 않고 앞사람의 발자국을 밟습니다 (js/story.js 의 follow · escort)
       dir0: d.dir || 'down',                   // 비켜 섰다 돌아온 뒤 다시 볼 쪽
       pushT: 0,
       mode: d.mode || 'wander', char: d.char || null, sprite: d.sprite || null,
@@ -341,7 +343,7 @@
   }
 
   function updateNpc(world, n, dt, blockers) {
-    if (n.tied) return;                                                  // 앞사람의 걸음을 씁니다 (main.js 의 tie)
+    if (n.tied) return;                                                  // 앞사람의 발자국을 밟습니다 (js/story.js)
     if (n.busy) { n.moving = false; n.animT = 0; n.frame = 0; return; }   // 말 거는 동안은 멈춘다
     if (n.mode === 'idle') { homeward(world, n, dt, blockers); return; }
     if (n.pushT > 0) { n.pushT -= dt; n.moving = false; n.animT = 0; n.frame = 0; return; }   // 비켜 선 참이다
@@ -394,6 +396,33 @@
   /* 걸을 때 한 픽셀 들썩임 */
   const bobOf = e => (e.moving && (e.frame === 1 || e.frame === 3)) ? 1 : 0;
 
+  /* ── 앉은 사람 · 탄 사람 · 인 사람 ──
+     인물 그림은 선 모습 한 벌뿐입니다. 그래서 무릎 아래를 자르고 그만큼 내려 얹어
+     바닥에 앉은 모습(sit)과 짐승 등에 오른 모습(mount)을 냅니다 — 새 그림을 그리지 않습니다 */
+  const SIT = 15;                              // 앉으면 이만큼 내려앉는다 (px)
+  const RIDE = { cut: 38, up: 10, back: 4 };   // 등 위로 보이는 윗몸 · 짐승 그림 꼭대기보다 높이 · 꼬리 쪽으로
+  const LOAD = { over: 3, h: 13 };             // 머리에 인 짐 — 머리와 겹치는 깊이 · 짐의 키
+  const sunk = e => (e.sit && !e.moving ? SIT : 0);
+
+  /* 그림의 키 — 이름표와 말풍선을 얹을 높이 (main.js 의 headTop) */
+  function tall(e) {
+    if (e.char) return (e.mount ? A.ATLAS[e.mount].h + RIDE.up : A.CHARS[e.char].h - sunk(e)) + (e.carry ? LOAD.h - LOAD.over : 0);
+    return e.sprite ? A.ATLAS[e.sprite].h : 29;
+  }
+  /* 위에서 cut 픽셀까지만 */
+  function bust(ctx, e, dx, dy, cut) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(dx, dy, A.CHARS[e.char].w, cut); ctx.clip();
+    A.drawChar(ctx, e.char, e.dir, dx, dy);
+    ctx.restore();
+  }
+  /* 옆모습은 머리가 가운데에서 한 픽셀 뒤에 있습니다 */
+  function load(ctx, e, dx, dy) {
+    if (!e.carry) return;
+    const m = A.ATLAS[e.carry], k = e.dir === 'right' ? -1 : e.dir === 'left' ? 1 : 0;
+    A.draw(ctx, e.carry, dx + k, dy + LOAD.over - m.h);
+  }
+
   function draw(ctx, e, sx, sy, opt) {
     const footX = sx + e.w / 2, footY = sy + e.h;
     const bob = bobOf(e);
@@ -417,10 +446,20 @@
     // assets 의 인물 그림 (32×48, 발치 중앙 기준)
     // 보는 방향에 따라 정면·측면·후면 중 한 장을 골라 준다
     if (e.char) {
-      shadow(ctx, footX, footY, e.w);
-      const m = A.CHARS[e.char];
+      const m = A.CHARS[e.char], k = sunk(e);
       const dx = Math.round(footX - m.w / 2), dy = Math.round(footY - m.h + 2 - bob);
-      A.drawChar(ctx, e.char, e.dir, dx, dy);
+      if (e.mount) {                             // 짐승을 발치에, 사람은 그 등 위에
+        const b = A.ATLAS[e.mount], left = e.dir === 'left';
+        const bx = Math.round(footX - b.w / 2), by = Math.round(footY - b.h + 2 - bob);
+        if (left) A.drawFlipped(ctx, e.mount, bx, by); else A.draw(ctx, e.mount, bx, by);
+        const rx = dx + (left ? RIDE.back : -RIDE.back), ry = by - RIDE.up;
+        bust(ctx, e, rx, ry, RIDE.cut);
+        load(ctx, e, rx, ry);
+        return;
+      }
+      shadow(ctx, footX, footY, e.w + (k ? 4 : 0));
+      if (k) bust(ctx, e, dx, dy + k, m.h - k); else A.drawChar(ctx, e.char, e.dir, dx, dy);
+      load(ctx, e, dx, dy + k);
       return;
     }
 
@@ -450,5 +489,5 @@
     else if (e.dir === 'right') ctx.fillRect(x + 11, y + 7, 2, 2);
   }
 
-  NS.Actors = { createPlayer, createNpc, moveEntity, updatePlayer, updateNpc, draw, DIR_ROW, touching };
+  NS.Actors = { createPlayer, createNpc, moveEntity, updatePlayer, updateNpc, draw, tall, DIR_ROW, touching };
 })();

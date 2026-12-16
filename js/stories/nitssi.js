@@ -665,20 +665,13 @@
         { id:'crowd4d', name:'외치는 사람', char:'g31_traveler', at:[16, 10], mode:'idle', dir:'left', speed:0, days:[4], crowd:true,
           lines:['호산나!'] },
         /* 나귀 탄 사람 — 가지를 받고 나면(n4branch) 문루에서 내려와 문 앞에 섭니다.
-           바리새인들의 청과 대답이 끝나면(n4stones) 다른 사람(rider4b)이 그 자리에서 성 안으로 걸어 들어갑니다.
-           나귀는 탄 사람을 따라 걷습니다(lead) — 길 끝에서 함께 자리를 뜨도록 with 로 묶지 않습니다 */
-        { id:'rider4a', name:'넷째 줄', char:'b01_jesus', at:[14, 5], mode:'march', dir:'down', speed:16, firm:true,
+           바리새인들의 청과 대답이 끝나면(n4stones) 다른 사람(rider4b)이 그 자리에서 성 안으로 걸어 들어갑니다 */
+        { id:'rider4a', name:'넷째 줄', char:'b01_jesus', mount:'x15_donkey', at:[14, 5], mode:'march', dir:'down', speed:16, firm:true,
           path:[[14, 5], [14, 11]], goAfter:'n4branch', goneAfter:'n4stones', days:[4],
           lines:['(무리 사이로 천천히 나아간다)'] },
-        { id:'donkey4a', name:'나귀', sprite:'x15_donkey', at:[13, 6], mode:'march', dir:'down', speed:16, firm:true,
-          path:[[13, 6], [13, 12]], lead:'rider4a', goneAfter:'n4stones', days:[4],
-          lines:['히힝—'] },
-        { id:'rider4b', name:'넷째 줄', char:'b01_jesus', at:[14, 11], mode:'march', dir:'down', speed:18, firm:true,
+        { id:'rider4b', name:'넷째 줄', char:'b01_jesus', mount:'x15_donkey', at:[14, 11], mode:'march', dir:'down', speed:18, firm:true,
           path:[[14, 11], [14, 20]], after:'n4stones', vanish:true, days:[4],
           lines:['…'] },
-        { id:'donkey4b', name:'나귀', sprite:'x15_donkey', at:[13, 12], mode:'march', dir:'down', speed:18, firm:true,
-          path:[[13, 12], [13, 21]], after:'n4stones', lead:'rider4b', vanish:true, days:[4],
-          lines:['히힝—'] },
 
         /* ══ 8일차 밤 — 성문을 나서는 무리 (요 18:3). 대장을 따라가는 동안만 걷습니다 (js/story.js 의 tail) ══ */
         { id:'captain8a', name:'경비대장', char:'g20_levite', at:[14, 13], mode:'march', dir:'up', speed:30, light:true,

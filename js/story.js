@@ -95,7 +95,6 @@
     const d = Object.assign({ timer: 0 }, p);
     d.id = `${id}.${p.id}`;
     if (d.who === undefined) d.who = id;
-    if (d.with) d.with = ns(d.with);
     if (d.lead) d.lead = ns(d.lead);
     if (d.story && !d.story[id] && Object.keys(d.story).every(k => /^\d+$/.test(k))) d.story = { [id]: d.story };
     return d;

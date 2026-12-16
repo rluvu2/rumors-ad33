@@ -152,7 +152,7 @@
            시스템이 있다는 사실조차 알려 주지 않는 첫 노출입니다 (murmur, js/main.js 가 띄웁니다).
            셋은 옥상 계단에서 내려와 성문으로 올라가는 길목(7행 → 14·15열 골목)에 서 있습니다.
            찾아다닐 것 없이 성문으로 가는 길에 저절로 들리게 — 어느 쪽 줄로 걸어도 닿는 자리입니다 */
-        { id:"gossip1", name:"물동이 인 여인", char:"g30_pilgrim_mother", at:[13, 8], mode:"idle", dir:"up", speed:18, who:"joel",
+        { id:"gossip1", name:"물동이 인 여인", char:"g30_pilgrim_mother", carry:"x27_small_jar", at:[13, 8], mode:"idle", dir:"up", speed:18, who:"joel",
           murmur:"감람산 쪽에서 무리가 온대.",
           lines:["감람산 쪽에서 무리가 온다지 뭐예요."] },
         { id:"gossip2", name:"빵 굽는 아낙", char:"g10_bread_seller", at:[16, 7], mode:"idle", dir:"left", speed:16, who:"joel",
@@ -220,7 +220,7 @@
         /* ══ 아삽의 8일차 — 물 한 동이를 가지고 가는 사람 (막 14:13–16) ══
              사내가 앞서고 두 사람이 뒤따라 다세대 주택(옥상에 다락방이 있는 집) 문으로 듭니다.
              사내 곁에 다가가면 걷기 시작하고(trigger), 둘은 그를 따라 걷습니다(lead). 문 앞에 닿으면 자리를 뜹니다 */
-        { id:"water8", name:"물동이를 진 사내", char:"g01_laborer", at:[21, 12], mode:"march", dir:"left", speed:30,
+        { id:"water8", name:"물동이를 진 사내", char:"g01_laborer", carry:"x27_small_jar", at:[21, 12], mode:"march", dir:"left", speed:30,
           path:[[21, 12], [15, 12], [15, 7], [12, 7]], trigger:"see", vanish:true,
           who:"asaph", days:[8], only:"day",
           lines:["(물동이를 지고 말없이 걷는다)"] },
@@ -371,17 +371,12 @@
         /* ⑥ 그 사람 — 대사 없음. 지나가며 본다, 1.5초.
            줌인도 음악 정지도 없습니다 (기획안 «입성 컷 과장 연출 금지»).
            이름표는 끝까지 «나귀 탄 사람» 입니다 — 요엘은 이름을 모릅니다.
-           행렬은 7 · 8줄로 지나갑니다 — 9줄에는 좌판 소품(바구니 · 밀 자루 · 등잔대 · 환전 탁자 · 짐수레)이
-           늘어서 있어서, 예전처럼 나귀를 9줄에 세우면 첫 바구니에 막혀 제자리에 선 채
-           나귀 탄 사람 혼자 대로를 걸어갔습니다 */
-        /* 한 방향으로 걷습니다(loop) — 길 끝에서 숨었다가 처음 자리에서 다시 들어옵니다. 뒤로 걷지 않습니다.
-           나귀는 제 발로 걷지 않고 탄 사람의 걸음을 씁니다(with — main.js 의 tie) */
-        { id:"jesus", name:"나귀 탄 사람", char:"b01_jesus", at:[6, 7], mode:"loop", dir:"right", speed:15,
-          path:[[6, 7], [28, 7]], who:["joel", "asaph"], days:[4], only:"day", firm:true, with:"donkeyj",
+           나귀는 8줄을 밟고 지나갑니다 — 9줄에는 좌판 소품(바구니 · 밀 자루 · 등잔대 · 환전 탁자 · 짐수레)이
+           늘어서 있습니다. 한 방향으로 걷습니다(loop) — 길 끝에서 숨었다가 처음 자리에서 다시 들어옵니다.
+           나귀와 한 몸입니다(mount — js/player.js). 뒤로 걷지 않습니다 */
+        { id:"jesus", name:"나귀 탄 사람", char:"b01_jesus", mount:"x15_donkey", at:[6, 8], mode:"loop", dir:"right", speed:15,
+          path:[[6, 8], [28, 8]], who:["joel", "asaph"], days:[4], only:"day", firm:true,
           lines:["…"] },
-        { id:"donkeyj", name:"나귀", sprite:"x15_donkey", at:[5, 8], mode:"idle", dir:"right", speed:15,
-          who:["joel", "asaph"], days:[4], only:"day", firm:true,
-          lines:["히힝—"] },
 
         /* ── 대로에 모인 사람들 — 앞줄에 늘어서서 박자에 맞춰 «호산나» 를 외칩니다.
              crowd 를 단 사람은 js/joel.js 의 박자에 맞춰 머리 위로 한 마디씩 터집니다.
@@ -1448,7 +1443,7 @@
       m.fpal.forEach(k => keys.add(k));
       m.dpal.forEach(k => keys.add(k));
       m.objs.forEach(o => keys.add(o.a));
-      m.npcs.forEach(n => { if (n.char) keys.add(n.char); if (n.sprite) keys.add(n.sprite); });
+      m.npcs.forEach(n => { for (const k of [n.char, n.sprite, n.mount, n.carry]) if (k) keys.add(k); });
     }
     return [...keys];
   }

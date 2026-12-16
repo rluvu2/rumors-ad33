@@ -882,11 +882,11 @@
      3-e. 지나가며 본다 — 요엘의 마지막 «호산나»
 
      여섯 번을 채운 뒤, 나귀 탄 사람이 앞(가로 두 칸 안)을 지날 때 그 할 일이 끝납니다 (js/quest.js 의 by).
-     그 순간 그 사람이 1.5초 멈춰 서서 이쪽을 봅니다 — 나귀도 함께 섭니다(with).
+     그 순간 그 사람이 1.5초 멈춰 서서 이쪽을 봅니다.
      줌인도 음악 정지도 없고 말도 없습니다. 카드는 그 1.5초가 지난 뒤에 뜹니다 (js/quest.js 의 wait)
      ══════════════════════════════════════════ */
   const GLANCE = 1.5, PASS_NEAR = 2 * TILE;
-  let glanceT = 0, glanceWho = [];
+  let glanceT = 0, glancer = null;
   /* 그 사람이 눈앞을 지날 때만 «지나갔다» 로 칩니다 — 이 장소에 없거나 길 끝에서 숨어 있으면 기다립니다.
      행렬은 한 방향으로 돌고 돌아 다시 들어오므로(js/player.js 의 loop) 기다림이 끝나지 않는 일은 없습니다.
      예전에는 없으면 지나간 것으로 쳐서, 대로를 벗어나 있으면 눈길 없이 하루가 끝날 수 있었습니다 */
@@ -899,26 +899,17 @@
   function glance(id) {
     const n = live().find(x => x.id === id);
     if (!n) return 0;
-    glanceWho = live().filter(x => x === n || (n.with && x.id === n.with));
-    for (const x of glanceWho) x.busy = true;
+    if (glancer) glancer.busy = false;
+    glancer = n;
+    n.busy = true;
     n.dir = player.y > n.y ? 'down' : 'up';    // 이쪽을 본다
     glanceT = GLANCE;
     return GLANCE;
   }
-  /* with 로 묶인 짐승 — 제 발로 걷지 않고 앞사람과 같은 걸음을 씁니다 (처음 선 자리만큼 떨어져서).
-     예전에는 둘이 따로 순찰해서 한 바퀴마다 서로 벌어졌습니다 */
-  function tie(w, n) {
-    const p = w.npcs.find(x => x.id === n.with);
-    if (!p || p.off) return;
-    p.tied = true;
-    p.x = n.x + (p.homeX - n.homeX); p.y = n.y + (p.homeY - n.homeY);
-    p.dir = n.dir; p.moving = n.moving; p.animT = n.animT; p.frame = n.frame;
-    p.hidden = n.hidden;
-  }
   function glanceTick(dt) {
     if (glanceT <= 0) return;
     glanceT -= dt;
-    if (glanceT <= 0) { for (const x of glanceWho) x.busy = false; glanceWho = []; }
+    if (glanceT <= 0 && glancer) { glancer.busy = false; glancer = null; }
   }
 
   /* 요엘이 대로에서 외치는 동안은 카메라를 LIFT 만큼 들어 올립니다 — 행렬이 지나는 길(7·8줄)이
@@ -1051,7 +1042,7 @@
     Joel.begin(castId);                            // 요엘의 회차면 가지·수첩을 새로 깝니다
     resetPeople();
     toastClear();                                  // 지난 회차의 혼잣말이 새 회차 첫 화면에 뜨지 않게
-    glanceT = 0; glanceWho = []; lift = 0;         // 지난 회차의 «지나가며 본다» · 들어 올린 카메라
+    glanceT = 0; glancer = null; lift = 0;           // 지난 회차의 «지나가며 본다» · 들어 올린 카메라
     /* 여러 날짜리 회차는 남겨 둔 날의 아침 장소에서 엽니다 (js/quest.js 의 dayStart) */
     /* opt.day — 아무 날로 시작 (debug 의 JR.Dbg.start) */
     const day = opt && opt.day != null ? opt.day : null;
@@ -1172,7 +1163,6 @@
     const all = [player, ...bodies];
     for (const n of npcs) Actors.updateNpc(w, n, dt, all);
     for (const n of w.npcs) if (n.hidden && !n.off) Actors.updateNpc(w, n, dt, all);   // 숨은 동안에도 다시 나올 때를 셉니다
-    for (const n of w.npcs) if (n.with && !n.off) tie(w, n);
     hearAround(npcs, dt);                      // 골목에서 지나가며 들리는 말 (요엘)
     if (shoutT > 0) shoutT -= dt;
 
@@ -1285,10 +1275,7 @@
 
   /* 그림 꼭대기 — 이름표를 얹을 높이 */
   function headTop(e) {
-    if (e.isPlayer && heroImg) return e.y + e.h - e.drawH + 2;
-    if (e.char) return e.y + e.h - A.CHARS[e.char].h + 2;
-    if (e.sprite) return e.y + e.h - A.ATLAS[e.sprite].h + 2;
-    return e.y + e.h - 27;
+    return e.y + e.h - (e.isPlayer && heroImg ? e.drawH : Actors.tall(e)) + 2;
   }
 
   const distTo = e => Math.hypot(e.x + e.w / 2 - (player.x + player.w / 2),
