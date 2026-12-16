@@ -138,6 +138,16 @@
     "x22_placard": { name:"글 쓴 패", kind:"sprite", cols:1, rows:1, fw:1, fh:1, front:[], note:"희게 칠한 널에 세 줄" },
     "x23_cloak_palm": { name:"길에 편 겉옷", kind:"sprite", cols:1, rows:1, fw:0, fh:0, front:[], note:"종려주일의 길 (막 11:8). 납작해서 사람이 밟고 지나갑니다 (사람의 flat)" },
     "x24_cloak_road": { name:"길에 편 겉옷", kind:"sprite", cols:1, rows:1, fw:0, fh:0, front:[], note:"종려주일의 길 — 아마포 빛" },
+    "x25_palm_branch": { name:"종려 가지", kind:"sprite", cols:1, rows:1, fw:0, fh:0, front:[], note:"길에 떨어진 가지 (사람의 flat)" },
+    "x26_dry_branch": { name:"마른 종려 가지", kind:"sprite", cols:1, rows:1, fw:0, fh:0, front:[], note:"며칠 지난 가지 (사람의 flat)" },
+    "x27_small_jar": { name:"물동이", kind:"sprite", cols:1, rows:1, fw:0, fh:0, front:[], note:"머리에 인 짐 — 사람의 carry (js/player.js)" },
+    "x28_low_table": { name:"낮은 상", kind:"sprite", cols:10, rows:2, fw:10, fh:1, front:[], note:"큰 다락방의 긴 상. 사람들은 바닥에 둘러앉습니다(sit)" },
+    "x29_bread_cup": { name:"떡과 잔", kind:"sprite", cols:1, rows:1, fw:0, fh:0, front:[], note:"상 위에 놓입니다 — 그림은 칸의 위쪽" },
+    "x30_coals_fish": { name:"숯불 위의 생선과 떡", kind:"sprite", cols:1, rows:1, fw:1, fh:1, front:[], note:"호숫가의 아침 (요 21:9). 화톳불과 같은 불" },
+    "x31_boat": { name:"배", kind:"sprite", cols:8, rows:4, fw:0, fh:0, front:[], note:"갑판과 먼 뱃전 — 바닥처럼 깔립니다(flat). 뱃머리는 오른쪽" },
+    "x32_boat_side": { name:"배의 앞 뱃전", kind:"sprite", cols:8, rows:3, fw:0, fh:0, front:[], note:"갑판에 선 사람의 발을 덮습니다 — x31 과 한 벌" },
+    "x33_net_fish": { name:"고기 든 그물", kind:"sprite", cols:1, rows:1, fw:0, fh:0, front:[], note:"들 수 없이 찬 그물 (요 21:6)" },
+    "x34_mat": { name:"편 자리", kind:"sprite", cols:1, rows:1, fw:0, fh:0, front:[], note:"자리를 펴고 준비한 다락방 (막 14:15) — 바닥 장식" },
   };
   /* 돌벽 두 벌 — 로마 병영의 회색(w_r_) · 다듬은 석회암(w_s_). 조각 이름도 규격도 흙벽(w_m_)과 같아 표를 베껴 둡니다 */
   for (const k of Object.keys(ATLAS))
