@@ -412,7 +412,7 @@
     if (!el.cast || !c) return;
     for (const b of el.cast.children) b.classList.toggle('is-on', +b.dataset.i === castSel);
     el.castName.firstChild.nodeValue = c.ready ? c.name : '???';
-    el.castRole.textContent = c.ready ? `${c.role} · ${c.age}세 · ${c.tag}` : `${c.tag}`;
+    el.castRole.textContent = c.ready ? [c.role, c.age ? `${c.age}세` : '', c.tag].filter(Boolean).join(' · ') : c.tag;   // 나이를 모르는 사람은 나이를 적지 않습니다
     /* 요엘의 한 줄이 있으면 그 아이 말을 먼저 얹습니다 — 이 사람을 아이가 어떻게 봤는지 */
     const sub = (NS.Joel && castSel > 0) ? NS.Joel.subtitleFor(castSel) : null;
     el.castLine.textContent = sub ? `요엘의 수첩 — ${sub.line}` : (c.line || '');

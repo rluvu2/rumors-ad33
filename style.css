@@ -709,7 +709,8 @@ body.is-joel #btnNotes,
                  border-top:1px dashed rgba(142,205,174,.14);}
 .brief__route li:first-child{border-top:0;}
 .brief__route li::before{content:counter(rt);font-family:var(--mono);font-size:9.5px;color:var(--gold);}
-.brief__route b{font-weight:600;color:var(--parch);white-space:nowrap;}
+/* 장소 이름이 길면(성전 뜰 (해 질 녘)) 두 줄로 — 한 줄로 묶어 두면 옆 글자 위로 넘칩니다 */
+.brief__route b{font-weight:600;color:var(--parch);word-break:keep-all;overflow-wrap:anywhere;}
 .brief__route span{color:#A7B1A8;}
 .brief__clock{margin:8px 0 0;font-size:10.5px;line-height:1.6;color:var(--data);}
 /* 열쇠는 한두 줄로 — 나머지는 그 순간이 오면 화면 아래 길잡이가 알려 줍니다 */
