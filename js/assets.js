@@ -129,6 +129,8 @@
     "x15_donkey": { name:"당나귀", kind:"sprite", cols:2, rows:2, fw:2, fh:1, front:[], note:"짐 나르는 가축. 골목·성문 앞" },
     "x16_sheep": { name:"양", kind:"sprite", cols:1, rows:1, fw:1, fh:1, front:[], note:"제물·목축. 무리로 배치" },
     "x17_goat": { name:"염소", kind:"sprite", cols:1, rows:1, fw:1, fh:1, front:[], note:"제물·목축. 양과 섞어 배치" },
+    /* 새 그림은 이 하나뿐입니다 (README «새 장소 넷») — 나무 기둥 둘. 그 위의 몸 · 못 · 상처는 그리지 않습니다 */
+    "x18_cross": { name:"나무 십자가", kind:"sprite", cols:1, rows:2, fw:1, fh:1, front:[], note:"성 밖 언덕(js/places.js)의 9일차. 수레와 같은 나무 색" },
   };
 
   /* ── 인물 규격표 ── */
