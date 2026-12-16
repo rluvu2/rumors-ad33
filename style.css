@@ -764,6 +764,30 @@ body.is-quiet .mmap__l--news{display:none;}
 .rep__hint{margin-top:8px;font-size:9.5px;line-height:1.5;color:#7F8B82;}
 .rep__hint:empty{display:none;}
 
+/* 맞대어 보기 — 빌라도의 작은 판 (js/stories/pilate.js 의 case). 보고서 판과 같은 틀에,
+   위에는 따질 말 하나, 아래에는 쪽지를 두 줄로. 지워진 말에는 붉은 줄이 그어지고, 지워지지 않는 말은 금빛으로 남습니다 */
+.case__claim{position:relative;font-size:15px;transition:color .25s;}
+.case__claim.is-struck{color:#A99B86;text-decoration:line-through;text-decoration-color:#E0705C;text-decoration-thickness:2px;}
+.case .rep__card{min-height:54px;transition:border-color .3s,box-shadow .3s;}
+.case .rep__card.is-kept{border-color:#F2C86B;box-shadow:0 0 0 1px rgba(242,200,107,.35),0 0 22px rgba(242,200,107,.18) inset;}
+.case .rep__card.is-kept .case__claim{color:#FBE7B4;}
+.case__slips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px;}
+.case__s{position:relative;display:flex;flex-direction:column;justify-content:flex-start;min-height:52px;padding:7px 10px 8px 32px;text-align:left;cursor:pointer;
+  border:1px solid #3A463E;border-radius:3px;background:#161C18;color:#DCE2DA;font:inherit;}
+.case__s i{position:absolute;left:9px;top:9px;display:grid;place-items:center;width:15px;height:15px;border-radius:2px;
+  background:#E3C273;color:#1A1508;font:700 9px/1 var(--mono);font-style:normal;}
+.case__s small{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;color:#93A197;}
+.case__s span{display:block;margin-top:2px;font-size:12px;line-height:1.5;word-break:keep-all;}
+.case__s:hover:not(:disabled){background:#1E2621;}
+.case__s.is-sel{border-color:var(--gold);background:#1D2419;box-shadow:0 0 0 1px rgba(242,200,107,.3);}
+.case__s:disabled{cursor:default;}
+.case__s.is-used{opacity:.42;border-style:dashed;}
+.case__s.is-hit{border-color:#E0705C;background:#2A1B17;box-shadow:0 0 0 1px rgba(224,112,92,.35);}
+.case .rep__res{min-height:38px;margin-top:8px;}
+.case .rep__res.is-hit{border-left-color:#E0705C;}
+.case .rep__res.is-new{animation:qcFade .22s ease;}
+.case.is-fin .case__slips{display:none;}
+
 /* ── 시작 브리핑 ── */
 .brief{position:absolute;inset:9px;z-index:4;display:none;place-items:center;padding:14px;
        background:rgba(6,9,7,.88);border-radius:2px;}
@@ -1226,6 +1250,13 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
   .rep__list li small{font-size:9px;}
   .rep__go{margin-top:8px;font-size:9px;}
   .rep__hint{font-size:9px;margin-top:6px;}
+  .case .rep__card{min-height:46px;}
+  .case__claim{font-size:13px;}
+  .case .rep__res{min-height:0;margin-top:6px;padding:5px 9px;font-size:10.5px;line-height:1.5;}
+  .case__slips{gap:5px;margin-top:6px;}
+  .case__s{min-height:42px;padding:5px 9px 6px 28px;}
+  .case__s i{left:7px;top:7px;}
+  .case__s span{font-size:11px;line-height:1.42;margin-top:1px;}
   .brief{padding:10px;}
   .brief__card{padding:12px 13px 13px;}
   .brief__who{font-size:12px;}
@@ -1287,6 +1318,9 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
   .rep__b{min-height:44px;}
   .rep__b i,.rep__go .k{display:none;}                 /* 숫자 열쇠는 손가락 기기에 없습니다 */
   .rep__b.is-sel{border-color:#4A574E;background:#1A211C;box-shadow:none;}   /* 짚어 둔 칸은 열쇠판에서만 */
+  .case__s{min-height:44px;padding-left:10px;}
+  .case__s i{display:none;}
+  .case__s.is-sel{border-color:#3A453D;background:#19201B;box-shadow:none;}
   .book__tab{min-height:44px;}
   .qcard__opt{min-height:44px;}
   /* 단추가 44px 로 커진 만큼 시계 · 지도를 내립니다 — 시계 첫 줄(«5일차 · D-4 월»)이 단추 줄 밑에 가려졌습니다 */
