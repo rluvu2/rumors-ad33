@@ -27,6 +27,8 @@
                   그날에만 있는 물건(화톳불 · 굴려진 돌)은 objs 가 아니라 sprite 를 단 사람으로 세웁니다 —
                     objs 에는 days · after 를 달 수 없으니까요
      portals    : 밟으면 넘어가는 칸. {c, r, to, at:[칸x,칸y], dir}
+                  who · days 를 단 길목은 그 회차 · 그 일차에만 열립니다 — 다른 회차에는 그냥 바닥입니다
+                  (병영 문은 빌라도에게만 · 아래 opens)
      (물건의 talk 은 회차마다 갈 수도 있습니다 — talk:{ joel:[…], else:[…] }. 요엘의 회차에는 아이의 눈으로 본 글을)
 
    장소를 하나 더 만들려면 MAPS 에 같은 모양으로 한 덩이 더 붙이면 됩니다.
@@ -851,7 +853,8 @@
 
       objs: [
         { a:"x01_city_gate", c:12, r:0, talk:["이중 문루가 성벽을 뚫고 서 있다.", "문 밖은 올리브 뜰이다."], to:"grove", at:[16, 3], dir:"down" },
-        { a:"08_roman_barracks", c:2, r:6, talk:["병사들의 숙소다. 함부로 들어갈 수 없다."] },
+        { a:"08_roman_barracks", c:2, r:6, talk:{ pilate:["관정으로 드는 문이다. 이 문은 나에게 열려 있다."],
+                                                  else:["병사들의 숙소다. 함부로 들어갈 수 없다."] } },
         { a:"09_watchtower", c:7, r:5, talk:["망루 위에서 성문을 내려다본다."] },
         { a:"01_basic_mudbrick_house", c:24, r:6, talk:["성문 옆 문지기의 집이다."] },
         { a:"03_awning_house", c:26, r:6 },
@@ -1062,6 +1065,9 @@
         { c:13, r:5, to:"grove", at:[16, 3], dir:"down" },
         { c:14, r:5, to:"grove", at:[16, 3], dir:"down" },
         { c:15, r:5, to:"grove", at:[16, 3], dir:"down" },
+        /* 병영 문 앞 두 칸 — 빌라도의 회차에만 관정(js/places.js 의 hall)으로 이어집니다 */
+        { c:3, r:9, to:"hall", at:[7, 9], dir:"up", who:"pilate" },
+        { c:4, r:9, to:"hall", at:[8, 9], dir:"up", who:"pilate" },
       ]
     },
 
@@ -1423,7 +1429,16 @@
   /* ══════════════════════════════════════════
      포털 — 밟은 칸이 출구인지 본다
      ══════════════════════════════════════════ */
-  const portalAt = (w, c, r) => w.def.portals.find(p => p.c === c && p.r === r) || null;
+  const portalAt = (w, c, r) => w.def.portals.find(p => p.c === c && p.r === r && opens(p)) || null;
+
+  /* 사람별 길목 — who(그 회차) · days(그 일차)가 맞아야 열립니다. 아무것도 적지 않은 길목은 늘 열려 있습니다.
+     작은 지도의 길 안내(js/minimap.js)도 같은 물음을 씁니다 */
+  function opens(p) {
+    if (!p.who && !p.days) return true;
+    const Q = NS.Quest;
+    if (p.who && !(Q && [].concat(p.who).includes(Q.cast()))) return false;
+    return !p.days || !!(NS.Clock && p.days.includes(NS.Clock.dayNo()));
+  }
 
   /* 맵들이 쓰는 그림 키를 모아 준다 — 로더가 이 목록만 받으면 된다 */
   function usedKeys() {
@@ -1440,6 +1455,6 @@
 
   NS.World = {
     MAPS, worlds, buildAll, get, footOf, usedKeys,
-    isSolid, solidPt, solidRect, inBounds, interactAt, isWet, floorAt, portalAt
+    isSolid, solidPt, solidRect, inBounds, interactAt, isWet, floorAt, portalAt, opens
   };
 })();

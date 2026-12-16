@@ -4,11 +4,14 @@
    요엘과 아삽이 걷는 다섯 장소(js/map.js)는 그대로 두고, 뒤의 이야기들이 쓰는 장소를 여기에 더합니다.
    모양은 js/map.js 의 MAPS 와 같습니다 — { name, w, h, dark, spawn, fpal, floor, dpal, deco, wet, objs, npcs, portals }.
    사람과 자리는 이야기 파일이 Story.add 로 얹습니다(js/story.js). 그래서 이 파일은 이야기 파일들보다 먼저 들어갑니다.
-   그림은 이미 있는 바닥 · 물건 그림만 씁니다. 새 그림은 십자가 하나뿐입니다(x18_cross — 이야기 파일이 사람처럼 세웁니다).
+   바닥과 벽은 이미 있는 그림만 씁니다. 이야기를 만들며 새로 그린 물건은 js/assets.js 의 x18 부터입니다
+   (x18 십자가 · x19 재판석 · x20 대야 · x21 기록 책상 · x22 패 · x23–24 길에 편 겉옷).
 
    지금 있는 장소
      hill   성 밖 언덕 (26×18) — 롱기누스 9일차. 장면 넘김(cut)으로만 들어옵니다.
             올리브 뜰과 잇는 길목(who · days)은 마리아의 이야기와 함께 놓습니다
+     hall   관정 (16×12) — 빌라도의 이야기. 성문의 병영 문(js/map.js 의 gate)과 걸어서 오갑니다.
+            그 문은 빌라도의 회차에만 열립니다(길목의 who)
    ══════════════════════════════════════════ */
 (() => {
   'use strict';
@@ -69,4 +72,65 @@
     npcs: [],
     portals: []
   };
+
+  /* ── 관정 — 병영 안, 총독이 명절에 머무는 방. 문이 아래쪽에 하나뿐이라, 밖에 있는 사람들과 이야기하려면 걸어 나가야 합니다
+       (요 18:28 «관정에 들어가지 아니하더라»). 벽은 병영과 같은 회색 돌벽(w_r_), 등잔 넷이 새벽에 방을 밝힙니다.
+       책상 뒤(3행)가 총독의 자리입니다 ── */
+  MAPS.hall = {
+    name: "관정", w: 16, h: 12, dark: 0.3, spawn: [7, 8],
+
+    fpal: ["f10_roman_flagstone", "f11_marble_checker", "f12_mosaic_geometric", "f15_stone_step"],
+    floor: [
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000012222100000",
+      "0000012222100000",
+      "0000012222100000",
+      "0000000110000000",
+      "0000000110000000",
+      "0000000330000000",
+      "0000000330000000",
+    ],
+
+    dpal: ["w_r_cap_left", "w_r_cap_mid", "w_r_cap_right", "w_r_side_cap_l", "w_r_side_cap_r",
+           "w_r_wall_mid", "w_r_window", "w_r_base_mid", "w_r_door"],
+    deco: walls(16, 10, [7, 8], { 4: 6, 11: 6 }, { 13: 8 }),
+    wet: [],
+
+    objs: [
+      { a:"x21_desk", c:7, r:4, talk:["기록 책상이다. 이름과 죄목과 판결이 이 위에서 적힌다."] },
+      { a:"x14_scroll_shelf", c:2, r:3, talk:["올라온 보고서들이다. 봉한 채로 쌓인 것이 더 많다."] },
+      { a:"x14_scroll_shelf", c:3, r:3, talk:["가이사랴에서 싣고 온 두루마리다."] },
+      { a:"x08_oil_lamp_stand", c:5, r:3 },
+      { a:"x08_oil_lamp_stand", c:10, r:3 },
+      { a:"x08_oil_lamp_stand", c:1, r:9 },
+      { a:"x08_oil_lamp_stand", c:14, r:9 },
+      { a:"x20_basin", c:12, r:5, talk:["손 씻는 대야다. 물은 아침저녁으로 새로 떠 온다."] },
+    ],
+
+    npcs: [],
+    portals: [
+      { c:7, r:11, to:"gate", at:[3, 10], dir:"down" },
+      { c:8, r:11, to:"gate", at:[4, 10], dir:"down" },
+    ]
+  };
+
+  /* 방의 벽 — 뒤쪽 세 줄(난간 · 벽면 · 밑단), 양옆 난간, 앞쪽 난간 한 줄(foot 행, gap 칸은 문 자리).
+     위의 dpal 차례대로: 0–2 난간 왼 · 가운데 · 오른쪽, 3–4 옆 난간, 5 벽면, 7 밑단. face · base 는 그 칸만 다른 조각으로 (창 · 문) */
+  function walls(w, foot, gap, face, base) {
+    const d = [], end = w - 1;
+    for (let c = 0; c < w; c++) {
+      d.push([c, 0, c === 0 ? 0 : c === end ? 2 : 1, 1]);
+      if (c > 0 && c < end) d.push([c, 1, face[c] || 5, 1], [c, 2, base[c] || 7, 1]);
+    }
+    for (let r = 1; r < foot; r++) d.push([0, r, 3, 1], [end, r, 4, 1]);
+    for (let c = 0; c < w; c++) {
+      if (gap.includes(c)) continue;
+      d.push([c, foot, c === 0 || c - 1 === gap[gap.length - 1] ? 0 : c === end || c + 1 === gap[0] ? 2 : 1, 1]);
+    }
+    return d;
+  }
 })();

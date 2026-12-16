@@ -27,7 +27,8 @@
     temple: 'bgm_temple.mp3',
     gate:   'bgm_gate.mp3',
     grove:  'bgm_grove.mp3',
-    roof:   'bgm_roof.mp3'
+    roof:   'bgm_roof.mp3',
+    hall:   'bgm_gate.mp3'            // 관정 — 성문의 곡을 그대로 (안팎을 오가도 곡이 처음부터 다시 흐르지 않습니다)
   };
   const SFX = { step: 'sfx_step.wav', talk: 'sfx_talk.wav', door: 'sfx_door.wav',
                 quest: 'sfx_quest.wav' };     // 할 일 하나를 끝냈을 때

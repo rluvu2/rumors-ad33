@@ -129,9 +129,23 @@
     "x15_donkey": { name:"당나귀", kind:"sprite", cols:2, rows:2, fw:2, fh:1, front:[], note:"짐 나르는 가축. 골목·성문 앞" },
     "x16_sheep": { name:"양", kind:"sprite", cols:1, rows:1, fw:1, fh:1, front:[], note:"제물·목축. 무리로 배치" },
     "x17_goat": { name:"염소", kind:"sprite", cols:1, rows:1, fw:1, fh:1, front:[], note:"제물·목축. 양과 섞어 배치" },
-    /* 새 그림은 이 하나뿐입니다 (README «새 장소 넷») — 나무 기둥 둘. 그 위의 몸 · 못 · 상처는 그리지 않습니다 */
+    /* ── 이야기를 만들며 새로 그린 것 (README «새 장소 넷») ──
+       십자가는 나무 기둥 둘뿐입니다 — 그 위의 몸 · 못 · 상처는 그리지 않습니다 */
     "x18_cross": { name:"나무 십자가", kind:"sprite", cols:1, rows:2, fw:1, fh:1, front:[], note:"성 밖 언덕(js/places.js)의 9일차. 수레와 같은 나무 색" },
+    "x19_judge_seat": { name:"재판석", kind:"sprite", cols:1, rows:2, fw:1, fh:1, front:[], note:"돌 단 위의 돌의자. 병영 벽과 같은 회색 · 총독의 망토와 같은 붉은 천" },
+    "x20_basin": { name:"대야", kind:"sprite", cols:1, rows:1, fw:1, fh:1, front:[], note:"손 씻는 물과 수건" },
+    "x21_desk": { name:"기록 책상", kind:"sprite", cols:2, rows:1, fw:2, fh:1, front:[], note:"펼친 두루마리와 먹. 환전상 탁자와 같은 짜임" },
+    "x22_placard": { name:"글 쓴 패", kind:"sprite", cols:1, rows:1, fw:1, fh:1, front:[], note:"희게 칠한 널에 세 줄" },
+    "x23_cloak_palm": { name:"길에 편 겉옷", kind:"sprite", cols:1, rows:1, fw:0, fh:0, front:[], note:"종려주일의 길 (막 11:8). 납작해서 사람이 밟고 지나갑니다 (사람의 flat)" },
+    "x24_cloak_road": { name:"길에 편 겉옷", kind:"sprite", cols:1, rows:1, fw:0, fh:0, front:[], note:"종려주일의 길 — 아마포 빛" },
   };
+  /* 돌벽 두 벌 — 로마 병영의 회색(w_r_) · 다듬은 석회암(w_s_). 조각 이름도 규격도 흙벽(w_m_)과 같아 표를 베껴 둡니다 */
+  for (const k of Object.keys(ATLAS))
+    if (k.slice(0, 4) === 'w_m_')
+      for (const s of ['r', 's']) {
+        const k2 = `w_${s}_${k.slice(4)}`;
+        ATLAS[k2] = Object.assign({}, ATLAS[k], { note: k2 + '.png' });
+      }
 
   /* ── 인물 규격표 ── */
   const CHARS = {

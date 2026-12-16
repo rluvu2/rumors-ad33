@@ -99,12 +99,20 @@
      문은 그림 한복판이 아니라 «앞에 서는 칸»(발판의 앞줄)을 자리로 씁니다
      ══════════════════════════════════════════ */
   const exitCache = new Map();
+  /* 회차 · 일차에 따라 열리고 닫히는 길목(js/map.js 의 opens)이 있어, 길 기억도 회차 · 일차마다 따로 둡니다 */
+  let exitFor = '';
+  function freshExits() {
+    const Q = NS.Quest, key = `${(Q && Q.cast && Q.cast()) || ''}/${NS.Clock ? NS.Clock.dayNo() : ''}`;
+    if (key === exitFor) return;
+    exitFor = key; exitCache.clear(); routeCache.clear();
+  }
 
   function exitsOf(id) {
+    freshExits();
     if (exitCache.has(id)) return exitCache.get(id);
     const m = W().MAPS[id], out = [];
     if (m) {
-      for (const p of m.portals) out.push({ to: p.to, kind: 'walk', c: p.c, r: p.r });
+      for (const p of m.portals) if (W().opens(p)) out.push({ to: p.to, kind: 'walk', c: p.c, r: p.r });
       for (const o of m.objs) {
         if (!o.to) continue;
         const f = W().footOf(o);
@@ -121,6 +129,7 @@
 
   function route(from, to) {
     if (!from || !to || from === to) return null;
+    freshExits();
     const key = from + '>' + to;
     if (routeCache.has(key)) return routeCache.get(key);
 
