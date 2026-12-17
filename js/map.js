@@ -1333,7 +1333,7 @@
       portals: [
         { c:7, r:11, to:"lower", at:[11, 7], dir:"down" },
         { c:8, r:11, to:"lower", at:[12, 7], dir:"down" },
-        { c:12, r:3, to:"upper", at:[7, 9], dir:"up", who:["peter"], days:[8, 9, 11] },   // 다락방 문 앞 (js/places.js 의 upper)
+        { c:12, r:3, to:"upper", at:[7, 9], dir:"up", who:["peter"], days:[8, 9, 11], after:"pt8room" },   // 다락방 문 앞 (js/places.js 의 upper) — 집주인이 열어 준 뒤로
       ]
     }
   };

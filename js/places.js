@@ -154,8 +154,8 @@
       { a:"x28_low_table", c:3, r:5, talk:["긴 상이다. 열셋이 둘러앉을 만하다."] },
       { a:"x08_oil_lamp_stand", c:1, r:3 },
       { a:"x08_oil_lamp_stand", c:14, r:3 },
-      { a:"x06_water_jar", c:2, r:9, talk:["물을 가득 채워 둔 항아리다."] },
-      { a:"x05_basket_pile", c:14, r:9 },
+      { a:"x06_water_jar", c:14, r:9, talk:["물을 가득 채워 둔 항아리다."] },
+      { a:"x05_basket_pile", c:2, r:9 },
     ],
 
     npcs: [],
