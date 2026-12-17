@@ -278,7 +278,7 @@
     el.n.textContent = `${Math.min(round, ROUNDS)} / ${ROUNDS} 마리`;
     el.coin.textContent = `${coin >= 0 ? '+' : ''}${coin} 세겔`;
     el.coin.className = 'mini__coin ' + (coin < 0 ? 'is-bad' : 'is-ok');
-    if (side) { el.n.textContent = `${round} 번째 양`; el.coin.textContent = sent ? `물린 양 ${sent}` : ''; el.coin.className = 'mini__coin is-bad'; }
+    if (side) { el.n.textContent = `${round} 번째 양`; el.coin.textContent = sent ? `돌려보낸 양 ${sent}` : ''; el.coin.className = 'mini__coin is-bad'; }
     el.beast.textContent = beast ? beast.name : '';
     el.looks.textContent = res || end ? '' : `살펴보기 ${looks}번 남음`;
     if (el.tip) {

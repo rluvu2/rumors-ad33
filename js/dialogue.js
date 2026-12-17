@@ -137,6 +137,7 @@
   const isTouch = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
   const keyText = s => (!s || !isTouch()) ? s
     : String(s).replace(/\s*\(H 도 됩니다\)/g, ' («호산나» 단추도 됩니다)')
+               .replace(/SHIFT 로 달립니다/g, '조이스틱을 끝까지 밀면 달립니다')     // 휴대폰에는 SHIFT 가 없습니다
                .replace(/SPACE/g, '«살펴보기»');
   NS.keyText = keyText;
 
