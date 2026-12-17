@@ -376,6 +376,7 @@
     const g = Game(), a = n.act || {};
     const say = Q.txt(actPart(s, a.say)), step = a.marks && a.marks[actTurn(s)];
     act.fill = 0; act.last = null; act.n = null;
+    if (!cut && NS.Audio && NS.Audio.tok) NS.Audio.tok();     // 고리가 다 찼다 — 나무를 두드리는 «톡» (손맛 J6)
     if (step && !cut) Q.mark(step);
     if (s.rec && !cut) Q.rec(s.rec, 1);
     if (s.pass && NS.Clock && NS.Clock.push) NS.Clock.push(s.pass);
@@ -733,7 +734,7 @@
     const y = Math.max(r[1] * TILE + 2, Math.min((r[3] + 1) * TILE - p.h - 2, p.y));
     if (x === p.x && y === p.y) return;
     p.x = x; p.y = y;
-    if (penT <= 0 && pen.say && !scene.on) { penT = PEN_SAY; g.toast(null, Q.txt(pen.say)); }
+    if (penT <= 0 && pen.say && !scene.on) { penT = PEN_SAY; g.toast(null, Q.txt(pen.say)); if (g.refuse) g.refuse(); }
   }
 
   /* ══════════════════════════════════════════

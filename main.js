@@ -941,7 +941,7 @@
   function enterDoor(d) {
     /* 문도 길목과 같은 규칙 — 그날 걸을 수 없는 곳(덩이의 pen)이나 아직 뜰 수 없는 자리(stay)면 혼잣말만 */
     const stay = Quest.stay(mapId, d.to);
-    if (stay) { toast(meShort, stay); return; }
+    if (stay) { toast(meShort, stay); refuse(); return; }
     trans.phase = 'out'; trans.a = 0;
     trans.dest = { to: d.to, at: d.at, dir: d.dir };
     Snd.play('door', 0.9);
@@ -970,6 +970,7 @@
     if (stay) {
       portalLock = true;
       toast(meShort, stay);
+      refuse();
       const back = { up: [0, 1], down: [0, -1], left: [1, 0], right: [-1, 0] }[p.dir] || [0, 1];
       const x = (c + back[0]) * TILE + (TILE - player.w) / 2;
       const y = (r + back[1]) * TILE + TILE - player.h - 6;
@@ -1129,6 +1130,63 @@
     cam.y = w.H <= VH ? (w.H - VH) / 2 : Math.max(0, Math.min(w.H - VH, player.y + player.h / 2 - VH / 2 - lift));
   }
 
+  /* ══════════════════════════════════════════
+     손맛 — 발밑 먼지 (J2) · 막혔다는 손맛 (J6). README «손맛 · 읽힘 · 마찰»
+     ══════════════════════════════════════════ */
+  const calmMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  /* 발밑 먼지 — 흙 · 자갈 · 거친 돌바닥 · 옥상 흙을 걸을 때만, 주인공만. 물 · 젖은 모래 · 매끈한 돌 · 실내(어두운 장소)에서는 일지 않습니다.
+     난수 없이 걸음 번호로 흩뿌립니다 — 같은 씨앗의 자동 주행이 같은 길을 가게 */
+  const DUSTY = /^f(0[124568]|1[689])_/;
+  const dust = [];
+  const dustAt = { x: 0, y: 0, d: 0, n: 0, map: null };
+  const hash01 = i => { const s = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
+  function dustTick(dt, w, run) {
+    for (let i = dust.length - 1; i >= 0; i--) {
+      const p = dust[i];
+      p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 30 * dt;
+      if (p.t >= p.max) dust.splice(i, 1);
+    }
+    if (dustAt.map !== mapId) { dustAt.map = mapId; dust.length = 0; dustAt.d = 0; dustAt.x = player.x; dustAt.y = player.y; return; }
+    const moved = Math.hypot(player.x - dustAt.x, player.y - dustAt.y);
+    dustAt.x = player.x; dustAt.y = player.y;
+    if (!player.moving || moved > TILE) return;                  // 한 번에 크게 옮겨진 것(장면 넘김 · 돌려세움)은 걸음이 아닙니다
+    if (w.def.dark || (player.dip || 0) > 0.5) return;
+    const fx = player.x + player.w / 2, fy = player.y + player.h - 1;
+    const row = w.floor[Math.floor(fy / TILE)], key = row && row[Math.floor(fx / TILE)];
+    if (!key || !DUSTY.test(key)) return;
+    dustAt.d += moved;
+    const every = run ? 7 : 10;
+    while (dustAt.d >= every) {
+      dustAt.d -= every;
+      const n = ++dustAt.n, side = n % 2 ? -1 : 1;
+      const dir = player.dir;
+      /* 걷는 반대쪽으로 흩어집니다. 앞으로(아래로) 걸을 때는 등 뒤가 가려지므로 양옆으로 */
+      const bx = dir === 'left' ? 4 : dir === 'right' ? -4 : side * 6;
+      const by = dir === 'up' ? 1 : 0;
+      const vx0 = dir === 'left' ? 12 : dir === 'right' ? -12 : side * 9;
+      const vy0 = dir === 'up' ? 4 : -5;
+      for (let j = 0; j < (run ? 3 : 2); j++) {
+        const h1 = hash01(n * 3 + j), h2 = hash01(n * 7 + j * 13 + 1);
+        dust.push({ x: fx + bx + (h1 - 0.5) * 4, y: fy + by - h2 * 2, vx: vx0 + (h1 - 0.5) * 12, vy: vy0 - h2 * 7,
+                    t: 0, max: 0.26 + h2 * 0.14 });
+      }
+    }
+    if (dust.length > 60) dust.splice(0, dust.length - 60);
+  }
+  /* 2px 로 일었다가 1px 로 잦아들며 옅어집니다 — 흙바닥의 밝은 반점 사이에서도 보이게 바닥보다 한 톤 밝게 */
+  function drawDust(ox, oy) {
+    for (const p of dust) {
+      const k = p.t / p.max, s = k < 0.45 ? 2 : 1;
+      ctx.fillStyle = `rgba(240,231,208,${(0.9 * (1 - k)).toFixed(3)})`;
+      ctx.fillRect(Math.round(p.x - ox), Math.round(p.y - oy), s, s);
+    }
+  }
+  /* 막혔다는 손맛 — 걸을 범위 · 닫힌 길목 · 아직 뜰 수 없는 문에서 돌려세울 때. 벽에 부딪힐 때는 소리를 내지 않습니다 */
+  function refuse() {
+    if (Snd.thud) Snd.thud();
+    if (!calmMotion() && shakeT <= 0) { shakeT = 0.15; shakeA = 2.6; }
+  }
+
   function update(dt) {
     if (trans.phase === 'out') {
       trans.a += dt / 0.2;
@@ -1160,6 +1218,7 @@
     const bodies = npcs.filter(n => !bodiless(n));   // 그림 없는 자리 · 바닥에 편 것은 몸이 없어 아무도 막지 않습니다
     Actors.updatePlayer(w, player, dt, input, bodies);
     Snd.step(dt, player.moving, input.run);
+    dustTick(dt, w, input.run);                // 발밑 먼지 (손맛 J2)
     coachTick(dt, free);                       // 화면 아래 한 줄 길잡이 · 그 위 쪽지
 
     const all = [player, ...bodies];
@@ -1665,6 +1724,7 @@
       }
 
     for (const h of gameH.floor) h(ctx, ox, oy, t);    // 이야기 틀 — 바닥에 그은 것 (빌라도의 문지방 선). 사람과 물건이 밟고 섭니다
+    drawDust(ox, oy);                                  // 발밑 먼지 — 사람 밑에 깔립니다
 
     // 규격서의 빨간 기준선으로 앞뒤 정렬
     const draws = [];
@@ -2029,6 +2089,7 @@
     lock: s => { lockT = Math.max(lockT, s || 0); held.clear(); padClear(); paintCaps(); },
     locked: () => lockT > 0,
     shake: (s, a) => { shakeT = Math.max(shakeT, s || 0); shakeA = a || 4; },
+    refuse: () => refuse(),                    // 돌려세울 때의 «툭» 과 작은 흔들림 (손맛 J6 — 걸을 범위 pen)
     /* 장면 넘김 — 어두워졌다가 그 장소 그 칸에서 밝아집니다 */
     go: (to, at, dir) => { if (!W.MAPS[to]) return; trans.phase = 'out'; trans.a = 0; trans.dest = { to, at: at || W.MAPS[to].spawn, dir: dir || 'down' }; },
     /* 그날 아침 그 칸에서 — 덩이의 at:[c, r] (js/story.js). 장소마다 정해진 처음 칸(spawn) 대신 */
