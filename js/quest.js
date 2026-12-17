@@ -77,7 +77,9 @@
      rec(k, d)                날을 건너는 숫자 — 저장에 rec 한 칸으로 (자리를 뜬 횟수 · 들킴 …)
      choice 의 대답이 넷까지 · lock(잠긴 대답 — 고르면 why 한 줄만 뜨고 카드는 그대로. 깃발 · 여러 깃발 · «!깃발»)
                                · note(글 밑의 작은 한 줄) · move(저울을 움직임 — js/meters.js)
-     key                       한 일차를 여러 덩이로 나눌 때 덩이의 이름 (빌라도의 9일차 — 같은 n 이 셋)
+                               · miss(빗나간 대답 — 잠긴 티는 나지 않고, 고르면 why 한 줄만. 베드로의 «어느 말씀이었나»)
+     key                       한 일차를 여러 덩이로 나눌 때 덩이의 이름 (빌라도의 9일차 — 같은 n 이 셋).
+                               사람 · 길목의 days 에 이 이름을 적으면 그 덩이에만 섭니다 (days:['8b'] — isDay)
      away:[id, …]              그 덩이에 자리를 비우는 사람들 (늘 서 있던 문지기 조수 …)
      pen:{ maps, say, 장소:[c0, r0, c1, r1] }  그 덩이에 걸을 수 있는 장소와 칸 (칸은 js/story.js 가 봅니다)
      if:'깃발' · unless:'깃발'  그 할 일의 차례가 왔을 때 깃발이 맞지 않으면 소리 없이 건너뜁니다 — 목록에서도 숨습니다
@@ -1981,6 +1983,8 @@
                savedDay, dayStart,
                dayNo: () => (plan ? plan.n : 0),
                dayName: () => (plan && plan.dayName) || '',
+               /* 오늘인가 — 일차(숫자)나 덩이의 이름(key)으로 적은 목록 (사람 · 길목의 days) */
+               isDay: L => L.includes(Clock() ? Clock().dayNo() : 0) || !!(plan && plan.key != null && L.includes(plan.key)),
                noDate: () => !!(plan && plan.noDate),          // 날짜 없는 날 — 시계에도 D-며칠을 적지 않습니다
                /* 지금 할 일 한 줄 그대로 — 작은 지도(js/minimap.js)가 «어느 장소인가 · 무엇을 하나» 를 읽습니다 */
                step: () => (brief || over ? null : step()),

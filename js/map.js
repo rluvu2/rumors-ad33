@@ -1440,13 +1440,14 @@
      ══════════════════════════════════════════ */
   const portalAt = (w, c, r) => w.def.portals.find(p => p.c === c && p.r === r && opens(p)) || null;
 
-  /* 사람별 길목 — who(그 회차) · days(그 일차)가 맞아야 열립니다. 아무것도 적지 않은 길목은 늘 열려 있습니다.
+  /* 사람별 길목 — who(그 회차) · days(그 일차) · after(그 일이 벌어진 뒤)가 맞아야 열립니다. 아무것도 적지 않은 길목은 늘 열려 있습니다.
      작은 지도의 길 안내(js/minimap.js)도 같은 물음을 씁니다 */
   function opens(p) {
-    if (!p.who && !p.days) return true;
+    if (!p.who && !p.days && !p.after) return true;
     const Q = NS.Quest;
     if (p.who && !(Q && [].concat(p.who).includes(Q.cast()))) return false;
-    return !p.days || !!(NS.Clock && p.days.includes(NS.Clock.dayNo()));
+    if (p.after && !(Q && Q.flag(p.after))) return false;
+    return !p.days || !!(Q && Q.isDay(p.days));
   }
 
   /* 맵들이 쓰는 그림 키를 모아 준다 — 로더가 이 목록만 받으면 된다 */

@@ -66,14 +66,14 @@
        그 장면은 그날 다시 볼 수 없습니다(대사는 열리는 순간 «들은 것» 으로 적힙니다).
        대사창이 닫히면 update() 가 다시 부릅니다 (flagWait) */
     if (Dlg.isOpen()) { flagWait = true; return; }
-    const night = Clock.isNight(), dn = Clock.dayNo();
+    const night = Clock.isNight();
     const flag = f => !!(Quest.flag && Quest.flag(f));
     const away = (Quest.plan() && Quest.plan().away) || [];    // 덩이의 away — 그날 자리를 비운 사람 (재판 뜰에 문지기 조수가 어슬렁거리지 않게)
     for (const id in W.worlds)
       for (const n of W.worlds[id].npcs) {
         const off = (n.who ? ![].concat(n.who).includes(castId) : false)
                  || (n.only ? ((n.only === 'night') !== night) : false)
-                 || (n.days ? !n.days.includes(dn) : false)
+                 || (n.days ? !Quest.isDay(n.days) : false)
                  || (n.after ? !flag(n.after) : false)
                  || (n.goneAfter ? flag(n.goneAfter) : false)
                  || away.includes(n.id)
