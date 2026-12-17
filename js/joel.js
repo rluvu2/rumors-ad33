@@ -46,12 +46,17 @@
   };
   const CORE = [1, 2, 3, 4, 5, 6];         // 여섯 칸이 본줄입니다
 
-  /* 새로 배운 말 — 수첩 뒷장 한 칸. 최종장에서 다시 펼쳐집니다 */
+  /* 새로 배운 말 — 수첩 뒷장 한 칸. 최종장에서 다시 펼쳐집니다.
+     셋째 줄은 막달라 마리아의 이야기 끝에서 붙습니다 — 그 여인이 아이의 이름을 불러 소식을 전한 뒤로는
+     (jr.done.mary — js/stories/mary.js), 요엘의 하루를 다시 해도 뒷장에 그 줄이 있습니다 */
   const WORD = {
     w: '호산나',
     a: '큰일 났을 때 살려달라는 말.',
-    b: '근데 지금 큰일 안 난 것 같은데.'
+    b: '근데 지금 큰일 안 난 것 같은데.',
+    c: '큰일 났었대. 근데 그 사람, 살아났대.'
   };
+  const third = () => !!(NS.Quest && NS.Quest.flag && NS.Quest.flag('x:mary'));
+  const wordText = () => WORD.a + '\n' + WORD.b + (third() ? '\n' + WORD.c : '');
 
   let on = false;                          // 지금 요엘의 회차인가
   let branch = 0, stone = 0, heard = 0, shouts = 0;
@@ -221,7 +226,7 @@
       b.textContent = WORD.w;
       li.appendChild(b);
       const p = document.createElement('span');
-      p.textContent = WORD.a + '\n' + WORD.b;
+      p.textContent = wordText();
       li.appendChild(p);
       el.sheet.appendChild(li);
     }
@@ -408,7 +413,14 @@
         el.endSheet.appendChild(li);
       }
     }
-    if (el.endWord) el.endWord.classList.toggle('is-on', word);
+    if (el.endWord) {
+      el.endWord.classList.toggle('is-on', word);
+      const sp = el.endWord.querySelector('span');      // index.html 에 적힌 두 줄 — 셋째 줄이 붙었으면 새로 씁니다
+      if (sp && third()) {
+        sp.textContent = '';
+        [WORD.a, WORD.b, WORD.c].forEach((t, i) => { if (i) sp.appendChild(document.createElement('br')); sp.appendChild(document.createTextNode(t)); });
+      }
+    }
     el.end.classList.add('is-on');
   }
   const isEnd = () => ending;
