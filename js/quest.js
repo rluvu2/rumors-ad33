@@ -38,6 +38,7 @@
      dayNote 브리핑 날짜 줄 끝에 붙는 한 마디 (다른 회차와 어떻게 이어지는지)
    장부를 덮으면 gap 쪽지 → 다음 날 브리핑으로 이어지고, 어디까지 왔는지는 브라우저에 남습니다
    (localStorage 'jr.story.<id>' = { at, heard, where, days, chose } — 마지막 날을 마치면 { at:0, done:true, cleared:true, days }).
+   마친 기록은 따로 'jr.done.<id>' = { last, flags, rec } — 다시 시작해도 지워지지 않고, 인물 고르기의 «일곱 줄» 이 읽습니다.
    cleared 는 한 번이라도 끝까지 갔다는 표시라 처음부터 다시 해도 남습니다 («✓ 마침 · 이어서 N일차»).
    days 는 적을 때의 날 수 — 나중에 날이 늘어나면 예전 저장을 어디에 이을지 이 값으로 셈합니다.
    (6일차까지였던 때에 끝까지 간 저장은 7일차부터 이어집니다. days 가 없는 저장은 4일짜리 판에서 적힌 것으로 봅니다)
@@ -889,7 +890,10 @@
   let dayAt = 0;            // 여러 날짜리 회차에서 몇 번째 날인가 (PLANS 배열의 자리)
   let rumorBase = 0;        // 오늘 아침 수첩에 이미 있던 소문 수 — «오늘 들은 소문» 은 여기서부터 셉니다
   let hooks = {};           // main.js 가 거는 고리 { onDay, onFinish, onFlag }
-  const META = {};          // 이야기 틀이 등록한 회차의 덤 { record, last, rumors } (addPlan)
+  const META = {            // 이야기 틀이 등록한 회차의 덤 { record, last, rumors } (addPlan). 이 파일에 든 두 이야기는 마지막 줄만
+    joel:  { last: '나를 봤다.' },                                  // 수첩의 여섯째 줄 그대로 (js/joel.js 의 SHEET)
+    asaph: { last: '흠 없는 것은 그쪽이었다. 값은 치러졌다.' }      // 벧전 1:18–19 · 막 10:45
+  };
   const GOALS = {};         // 이야기 틀이 더한 과제 종류 (addGoal) — 닫힌 판정보다 먼저 묻습니다
   const subs = [];          // 하루가 열리고 닫힐 때 알릴 곳 (js/story.js 의 자막 띠 · 과제 상태)
   let rec = {};             // 날을 건너는 숫자 — 저장에 rec 한 칸으로 (옛 저장에는 없는 것으로 읽습니다)
@@ -934,8 +938,26 @@
     return !!d && (!f || (Array.isArray(d.flags) && d.flags.includes(f)));
   }
   const DONE = id => 'jr.done.' + id;
+  const doneMem = {};       // 저장이 막힌 브라우저에서도 창을 닫을 때까지는 — 일곱을 다 걸은 사람에게 여덟째가 닫혀 있지 않게
   function loadDone(id) {
-    try { return JSON.parse(localStorage.getItem(DONE(id))) || null; } catch (e) { return null; }
+    try { return JSON.parse(localStorage.getItem(DONE(id))) || doneMem[id] || null; } catch (e) { return doneMem[id] || null; }
+  }
+  /* 마지막 줄 — 다시 시작해도 지워지지 않는 마친 기록. 인물 고르기의 «일곱 줄» 과 다른 이야기의 x: 깃발이 읽습니다 */
+  function writeDone(id, flagList, r) {
+    const M = META[id];
+    if (!M || !M.last) return;
+    const v = doneMem[id] = { last: txt(M.last), flags: [...(flagList || [])], rec: Object.assign({}, r) };
+    try { localStorage.setItem(DONE(id), JSON.stringify(v)); } catch (e) { /* 못 적으면 이 창에서만 */ }
+  }
+  /* 마지막 줄이 생기기 전의 저장(요엘 · 아삽) — 켤 때 한 번 옮겨 적습니다. 80분을 다시 걷지 않아도 칸이 찹니다.
+     다시 하는 중인 회차에서 고른 것은 «마친 회차» 의 것이 아니므로 깃발로 적지 않습니다 */
+  function adoptDone() {
+    for (const id of Object.keys(META)) {
+      if (!META[id].last || loadDone(id)) continue;
+      const v = loadSave(id);
+      if (v && (v.done || v.cleared)) writeDone(id, v.done ? v.chose : [], v.done ? v.rec : {});
+    }
+    if (!loadDone('joel') && NS.Joel && NS.Joel.saved()) writeDone('joel');
   }
   const SAVE = id => 'jr.story.' + id;
   function loadSave(id) {
@@ -996,6 +1018,7 @@
       chOpts: [rd('chA'), rd('chB'), rd('chC'), rd('chD')].filter(Boolean),
       chHint: document.querySelector('#choiceCard .qcard__hint .k')
     };
+    adoptDone();
     if (el.brief) el.brief.addEventListener('click', userCloseBrief);
     for (const k of CARDS)
       if (el[k]) el[k].addEventListener('click', userCloseCard);
@@ -1556,13 +1579,7 @@
       if (chose.size) fin.chose = [...chose];
       if (Object.keys(rec).length) fin.rec = Object.assign({}, rec);
       writeSave(castNow, fin);
-      /* 마지막 줄 — 다시 시작해도 지워지지 않는 마친 기록. 인물 고르기의 «일곱 줄» 과 다른 이야기의 x: 깃발이 읽습니다 */
-      const M = META[castNow];
-      if (M && M.last) {
-        try {
-          localStorage.setItem(DONE(castNow), JSON.stringify({ last: txt(M.last), flags: [...chose], rec: Object.assign({}, rec) }));
-        } catch (e) { /* 못 적으면 그 줄만 비어 있을 뿐 */ }
-      }
+      writeDone(castNow, chose, rec);
       pend.push({ kind: 'final' });
     }
   }
@@ -1975,7 +1992,7 @@
                addFlag: (pre, f) => { PRE[pre] = f; },         // 'm:riot' 처럼 앞머리를 단 물음 (js/meters.js)
                sub: f => { subs.push(f); },
                rec: gapi.rec,
-               done: loadDone,
+               done: loadDone, markDone: writeDone,            // 마친 기록 — 마지막 줄 · 깃발 (요엘은 수첩을 덮을 때 js/joel.js 가 적습니다)
                quiet: quietRun,
                cast: () => castNow,
                choiceMove,

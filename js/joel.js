@@ -360,6 +360,7 @@
   const SAVE = 'jr.joel.sheet';
   function keep() {
     try { localStorage.setItem(SAVE, JSON.stringify([...met])); } catch (e) { /* 못 적어도 그만 */ }
+    if (NS.Quest && NS.Quest.markDone) NS.Quest.markDone(ID);      // 마지막 줄 «나를 봤다.» — 일곱 줄의 첫 줄
   }
   function saved() {
     try {
@@ -367,7 +368,7 @@
       return Array.isArray(v) ? v : null;
     } catch (e) { return null; }
   }
-  /* 인물 고르기 화면이 묻습니다 — «이 칸에 요엘이 붙인 이름이 있나» */
+  /* 인물 고르기 화면이 묻습니다 — «이 칸에 요엘이 붙인 이름이 있나» (no 는 js/cast.js 의 sheet) */
   function subtitleFor(no) {
     const v = saved();
     if (!v || !v.includes(no) || !SHEET[no]) return null;
