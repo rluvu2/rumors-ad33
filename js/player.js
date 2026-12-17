@@ -226,7 +226,8 @@
     // 열쇠판의 대각선만 보정합니다 (조이스틱은 이미 길이가 1입니다)
     if (!stick && vx && vy) { const k = Math.SQRT1_2; vx *= k; vy *= k; }
     const firm = [], soft = [];
-    for (const o of blockers || []) (o.firm ? firm : soft).push(o);
+    /* 걸어오던 firm 이 나와 겹쳤으면(행렬의 나귀) 벽으로 치지 않습니다 — 그대로 두면 다 지나갈 때까지 꼼짝도 못 합니다 */
+    for (const o of blockers || []) if (!o.firm) soft.push(o); else if (!touching(p, o, 0)) firm.push(o);
     const squeeze = soft.some(o => touching(p, o, 1)) ? SQUEEZE : 1;   // 사람 틈에서는 걸음이 조금 느려진다
     const spd = p.speed * (input.run ? p.run : 1) * squeeze * wade * dt;
     // 더 많이 기운 축으로 몸을 돌린다 (같으면 좌우가 이깁니다 — 열쇠판 때와 같게)
@@ -354,7 +355,7 @@
   }
 
   function updateNpc(world, n, dt, blockers) {
-    if (n.char && world.shoal.size) soak(world, n, dt);
+    if (n.char && world.shoal.size) { if (n.afloat) n.dip = 0; else soak(world, n, dt); }   // afloat — 배 위에 선 사람은 물에 잠기지 않습니다
     if (n.tied) return;                                                  // 앞사람의 발자국을 밟습니다 (js/story.js)
     if (n.busy) { n.moving = false; n.animT = 0; n.frame = 0; return; }   // 말 거는 동안은 멈춘다
     if (n.mode === 'idle') { homeward(world, n, dt, blockers); return; }
