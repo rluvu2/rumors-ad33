@@ -1357,8 +1357,13 @@
       deco[r * m.w + c] = m.dpal[i];
       if (s) solid[r * m.w + c] = 1;
     }
-    const wet = new Set();
-    for (const [c, r] of m.wet) { solid[r * m.w + c] = 1; wet.add(r * m.w + c); }
+    /* 물 칸 [c, r] 은 벽입니다. [c, r, 0] 은 얕은 물 — 걸어 들어갈 수 있고, 걸음이 더디고 발이 잠깁니다 (디베랴 호숫가) */
+    const wet = new Set(), shoal = new Set();
+    for (const [c, r, deep] of m.wet) {
+      const k = r * m.w + c;
+      wet.add(k);
+      if (deep === 0) shoal.add(k); else solid[k] = 1;
+    }
 
     const inter = new Map();
     for (const o of m.objs) {
@@ -1385,7 +1390,7 @@
 
     return {
       id: key, def: m, w: m.w, h: m.h, W: m.w * TILE, H: m.h * TILE,
-      solid, floor, deco, wet, inter,
+      solid, floor, deco, wet, shoal, inter,
       npcs: m.npcs.map(d => NS.Actors.createNpc(d, key)),
       objs: m.objs.slice().sort((a, b) => a.base - b.base)
     };
@@ -1419,6 +1424,7 @@
   const inBounds = (w, c, r) => c >= 0 && r >= 0 && c < w.w && r < w.h;
   const interactAt = (w, c, r) => (inBounds(w, c, r) ? w.inter.get(r * w.w + c) || null : null);
   const isWet = (w, c, r) => inBounds(w, c, r) && w.wet.has(r * w.w + c);
+  const isShoal = (w, c, r) => inBounds(w, c, r) && w.shoal.has(r * w.w + c);
   const floorAt = (w, c, r) => (inBounds(w, c, r) ? w.floor[r][c] : null);
 
   /* ══════════════════════════════════════════
@@ -1450,6 +1456,6 @@
 
   NS.World = {
     MAPS, worlds, buildAll, get, footOf, usedKeys,
-    isSolid, solidPt, solidRect, inBounds, interactAt, isWet, floorAt, portalAt, opens
+    isSolid, solidPt, solidRect, inBounds, interactAt, isWet, isShoal, floorAt, portalAt, opens
   };
 })();

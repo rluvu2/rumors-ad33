@@ -148,6 +148,8 @@
     "x32_boat_side": { name:"배의 앞 뱃전", kind:"sprite", cols:8, rows:3, fw:0, fh:0, front:[], note:"갑판에 선 사람의 발을 덮습니다 — x31 과 한 벌" },
     "x33_net_fish": { name:"고기 든 그물", kind:"sprite", cols:1, rows:1, fw:0, fh:0, front:[], note:"들 수 없이 찬 그물 (요 21:6)" },
     "x34_mat": { name:"편 자리", kind:"sprite", cols:1, rows:1, fw:0, fh:0, front:[], note:"자리를 펴고 준비한 다락방 (막 14:15) — 바닥 장식" },
+    "x35_shallows": { name:"얕은 물", kind:"floor", cols:1, rows:1, fw:0, fh:0, front:[], note:"디베랴 호숫가 — 걸어 들어갈 수 있는 물 (js/map.js 의 wet [c, r, 0])" },
+    "x36_wet_sand": { name:"젖은 모래", kind:"floor", cols:1, rows:1, fw:0, fh:0, front:[], note:"물과 자갈 사이" },
   };
   /* 돌벽 두 벌 — 로마 병영의 회색(w_r_) · 다듬은 석회암(w_s_). 조각 이름도 규격도 흙벽(w_m_)과 같아 표를 베껴 둡니다 */
   for (const k of Object.keys(ATLAS))

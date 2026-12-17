@@ -597,7 +597,7 @@
     }
     const f = frontCell();
     if (W.isWet(world(), f.c, f.r))
-      Dlg.lookAt('물', ['수조에 고인 물이다. 바닥이 비쳐 보인다.'], null);
+      Dlg.lookAt('물', world().def.wetTalk || ['수조에 고인 물이다. 바닥이 비쳐 보인다.'], null);
   }
 
   /* ══════════════════════════════════════════

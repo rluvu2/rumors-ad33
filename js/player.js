@@ -197,8 +197,19 @@
     return false;
   }
 
+  /* ── 얕은 물 (js/map.js 의 wet [c, r, 0]) — 물속에서는 걸음이 더디고(WADE), 발부터 잠깁니다(dip) ── */
+  const WADE = 0.55, DIP = 13;
+  function soak(world, e, dt) {
+    const W = NS.World;
+    const in_ = W.isShoal(world, Math.floor((e.x + e.w / 2) / TILE), Math.floor((e.y + e.h / 2) / TILE));
+    const to = in_ ? DIP : 0, d = e.dip || 0;
+    if (d !== to) e.dip = Math.abs(to - d) < 0.5 ? to : d + (to - d) * Math.min(1, dt * 9);
+    return in_;
+  }
+
   function updatePlayer(world, p, dt, input, blockers) {
     let vx = 0, vy = 0;
+    const wade = soak(world, p, dt) ? WADE : 1;
     const stick = (input.ax || input.ay);
     if (stick) {
       vx = input.ax; vy = input.ay;
@@ -217,7 +228,7 @@
     const firm = [], soft = [];
     for (const o of blockers || []) (o.firm ? firm : soft).push(o);
     const squeeze = soft.some(o => touching(p, o, 1)) ? SQUEEZE : 1;   // 사람 틈에서는 걸음이 조금 느려진다
-    const spd = p.speed * (input.run ? p.run : 1) * squeeze * dt;
+    const spd = p.speed * (input.run ? p.run : 1) * squeeze * wade * dt;
     // 더 많이 기운 축으로 몸을 돌린다 (같으면 좌우가 이깁니다 — 열쇠판 때와 같게)
     if (Math.abs(vx) >= Math.abs(vy)) p.dir = vx < 0 ? 'left' : 'right';
     else p.dir = vy < 0 ? 'up' : 'down';
@@ -343,6 +354,7 @@
   }
 
   function updateNpc(world, n, dt, blockers) {
+    if (n.char && world.shoal.size) soak(world, n, dt);
     if (n.tied) return;                                                  // 앞사람의 발자국을 밟습니다 (js/story.js)
     if (n.busy) { n.moving = false; n.animT = 0; n.frame = 0; return; }   // 말 거는 동안은 멈춘다
     if (n.mode === 'idle') { homeward(world, n, dt, blockers); return; }
@@ -393,6 +405,13 @@
     ctx.fill();
   }
 
+  /* 물에 잠긴 사람 — 그림자 대신 둘레에 물결 한 고리 */
+  function ripple(ctx, footX, footY, e) {
+    const k = e.moving ? (e.frame % 2) * 1.5 : 0;
+    ctx.strokeStyle = 'rgba(226,240,238,.62)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(footX, footY - 1, e.w / 2 + 4 + k, 4 + k * 0.4, 0, 0, 6.2832); ctx.stroke();
+  }
+
   /* 걸을 때 한 픽셀 들썩임 */
   const bobOf = e => (e.moving && (e.frame === 1 || e.frame === 3)) ? 1 : 0;
 
@@ -402,7 +421,7 @@
   const SIT = 15;                              // 앉으면 이만큼 내려앉는다 (px)
   const RIDE = { cut: 38, up: 10, back: 4 };   // 등 위로 보이는 윗몸 · 짐승 그림 꼭대기보다 높이 · 꼬리 쪽으로
   const LOAD = { over: 3, h: 13 };             // 머리에 인 짐 — 머리와 겹치는 깊이 · 짐의 키
-  const sunk = e => (e.sit && !e.moving ? SIT : 0);
+  const sunk = e => Math.max(e.sit && !e.moving ? SIT : 0, Math.round(e.dip || 0));
 
   /* 그림의 키 — 이름표와 말풍선을 얹을 높이 (main.js 의 headTop) */
   function tall(e) {
@@ -457,7 +476,7 @@
         load(ctx, e, rx, ry);
         return;
       }
-      shadow(ctx, footX, footY, e.w + (k ? 4 : 0));
+      if (e.dip > 2) ripple(ctx, footX, footY, e); else shadow(ctx, footX, footY, e.w + (k ? 4 : 0));
       if (k) bust(ctx, e, dx, dy + k, m.h - k); else A.drawChar(ctx, e.char, e.dir, dx, dy);
       load(ctx, e, dx, dy + k);
       return;
