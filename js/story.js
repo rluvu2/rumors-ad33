@@ -598,8 +598,9 @@
   }
 
   /* ══════════════════════════════════════════
-     일이 벌어질 때마다 다른 길로 (moves) — 사람의 moves:[{ on:'깃발', path:[[c, r], …], dir, speed }, …].
+     일이 벌어질 때마다 다른 길로 (moves) — 사람의 moves:[{ on:'깃발', path:[[c, r], …], dir, speed, vanish }, …].
      깃발이 설 때마다 지금 선 자리에서 그 길을 걷고, 길 끝에서 dir 쪽을 봅니다 (한 사람씩 발을 씻기며 다가오시는 그분).
+     vanish 를 단 길은 끝에서 자리를 뜹니다 (돌을 굴려 놓고 돌아가는 두 사람).
      여러 깃발이 함께 서 있으면 맨 나중 것. sit 을 단 사람은 걷는 동안에만 일어섭니다
      ══════════════════════════════════════════ */
   function movesTick() {
@@ -612,7 +613,8 @@
       if (k >= 0 && n.moveAt !== k) {
         const m = n.moves[k];
         touch(n);
-        if (!n.was) n.was = { mode: n.mode, path: n.path, speed: n.speed };
+        if (!n.was) n.was = { mode: n.mode, path: n.path, speed: n.speed, vanish: n.vanish };
+        if (m.vanish) n.vanish = true;
         Object.assign(n, { moveAt: k, mode: 'march', go: true, arrived: false, pathIdx: 0, stuckT: 0, speed: m.speed || n.was.speed || 40,
                            path: m.path.map(([c, r]) => ({ x: c * TILE + (TILE - n.w) / 2, y: r * TILE + TILE - n.h - 6 })) });
       }
