@@ -1813,6 +1813,9 @@
       title = n > 1 ? `${s.title}  (${cur}/${n})` : s.title;
       how = (s.waitHow && progOf(s) >= n) ? txt(s.waitHow) : (txt(s.how) || '');   // how 도 깃발로 갈릴 수 있습니다 (닛시 11일차)   // 다 채웠는데 아직 끝나지 않았으면 왜인지
       way = wayText(s);
+      /* 곁에 서서(길게 눌러 놓고) 띠가 흐르는 동안은 제목만 남깁니다 — 이미 시킨 대로 하고 있고, 띠 밑에서 일이 벌어질 수 있습니다
+         (바위 무덤은 올리브 뜰의 왼쪽 위 귀퉁이입니다). 서 있는 동안에도 일러 줄 것이 있는 할 일은 showHow:true */
+      if (['post', 'listen', 'act'].includes(s.goal) && !s.showHow && NS.Story && NS.Story.playing()) how = way = '';
     }
 
     const bag = bagOf();

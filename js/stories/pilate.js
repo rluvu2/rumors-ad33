@@ -217,7 +217,7 @@
           ],
           say: '무엇을 들고 있었는지 묻지 않았다.' },
 
-        { goal: 'listen', at: 'gate', npc: 'road4', r: 4,
+        { goal: 'listen', at: 'gate', npc: 'road4', r: 4, showHow: true,
           title: '창 든 열을 거느리고 성문 길을 지난다',
           how: '병사 둘이 내 발자국을 밟아 따라옵니다. 길 위의 사람에게 SPACE 를 눌러 보면 — 병사가 먼저 대답합니다',
           way: '큰길을 서쪽으로 → 골목 위쪽 끝이 성문',

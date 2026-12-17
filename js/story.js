@@ -26,6 +26,7 @@
    과제
      post    자리 지키기 — npc(자리) 곁 r 칸(기본 1) 안에 서 있는 동안 scene 이 흐르고, 다 흐르면 끝.
              자리를 뜨면 멈추고, 뜬 횟수가 rec.left 에 남습니다 (leave — 뜰 때의 혼잣말)
+             띠가 흐르는 동안 «할 일» 띠는 제목만 남습니다(post · listen · act). 그때도 how 가 보여야 하면 showHow:true
      listen  엿듣기 — npc 곁 r 칸(기본 3.5) 안에 머무는 동안 scene 이 흐르고, 다 흐르면 끝
      decide  판결 카드 — 차례가 오면 곧바로 choice 카드가 뜹니다 (대답 넷까지 · lock · why · note · move)
      scene   장면만 흐르는 할 일 — 차례가 오면 곧바로 띠가 흐르고, 다 흐르면 끝
