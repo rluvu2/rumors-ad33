@@ -375,6 +375,13 @@ body.is-talk .coach{display:none;}
 .scene__note{display:block;margin-top:3px;text-align:right;font-family:var(--mono);font-size:9.5px;color:#7F8B83;}
 .scene.is-me{border-left-color:var(--gold);}
 .scene.is-me .scene__who{color:#E3C273;}
+/* 내 차례의 말 — 흐리게 다 서 있다가 한 마디씩 밝아집니다 (js/story.js 의 say · pray) */
+.scene__text .w{opacity:.36;transition:opacity .14s linear;}
+.scene__text .w.is-lit{opacity:1;}
+.scene.is-say .scene__note,.scene.is-pray .scene__note{color:#D9BE85;}
+.scene.is-pray{border-left-color:#8FA9C4;}
+.scene.is-pray .scene__who{color:#A9BDD2;}
+@media (prefers-reduced-motion:reduce){ .scene__text .w{transition:none;} }
 .scene.is-away{opacity:.62;}
 .scene.is-away .scene__note{color:#E0A08C;}
 body.is-talk .scene{display:none;}

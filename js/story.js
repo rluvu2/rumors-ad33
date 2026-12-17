@@ -22,6 +22,8 @@
          줄 { w, t, mark } — mark 는 그 줄이 뜨는 순간 세우는 깃발(사람을 들이고 내보냅니다 — after · goneAfter).
          듣고 있는 사람을 내보내는 깃발은 줄이 아니라 할 일의 mark 에 답니다 — 줄에 달면 그 줄이 뜨자마자 사라져 듣기가 멈춥니다.
          대사창 · 카드가 떠 있는 동안은 멈춰 기다립니다.
+         줄에 say:true 를 달면 «내 차례의 말» — SPACE 를 누르고 있는 동안 한 마디씩 밝아집니다.
+         pray:true 는 거꾸로 — 아무것도 누르지 않는 동안 밝아집니다 (예수의 이야기). 다 밝아진 순간의 깃발은 said:'깃발'
 
    과제
      post    자리 지키기 — npc(자리) 곁 r 칸(기본 1) 안에 서 있는 동안 scene 이 흐르고, 다 흐르면 끝.
@@ -133,7 +135,8 @@
     well.appendChild(el.cut);
   })();
 
-  const scene = { on: false, lines: [], i: 0, t: 0, paused: false, owner: null, ok: null, onEnd: null, onLeave: null, away: '' };
+  const scene = { on: false, lines: [], i: 0, t: 0, paused: false, owner: null, ok: null, onEnd: null, onLeave: null, away: '',
+                  turn: null, words: [], p: 0, lit: 0, full: true, at: 0, fullAt: 0 };     // 내 차례의 말 (아래)
   const K = s => (NS.keyText ? NS.keyText(s) : s);
   /* 한 줄이 머무는 시간 — 대사창의 혼잣말과 같은 셈(글자 수를 따라), 7초까지 */
   /* 줄의 w · t 는 { 깃발:'…', else:'…' } 로 갈라 적을 수 있습니다 (js/quest.js 의 txt) */
@@ -152,6 +155,7 @@
   }
   function showLine() {
     const l = scene.lines[scene.i];
+    openTurn(l);
     if (l.mark) Q.mark(l.mark);
     if (l.fx || l.lock) fxRun(l.fx, l.lock);       // 번쩍임 · 흔들림 · 멈춤 (아래 «장면 효과»)
     /* «돌이켜 보시니» — 그 사람이 1.5초 멈춰 서서 나를 봅니다 (요엘의 행렬과 같은 눈길 — main.js 의 glance) */
@@ -160,7 +164,9 @@
     const w = T(l.w);
     el.who.textContent = w;
     el.who.hidden = !w || w === '—';
-    el.text.textContent = T(l.t);
+    if (scene.turn) setWords(); else el.text.textContent = T(l.t);
+    el.root.classList.toggle('is-say', scene.turn === 'say');
+    el.root.classList.toggle('is-pray', scene.turn === 'pray');
     paintNote();
     el.root.classList.add('is-on');
     el.root.classList.toggle('is-me', !!(w && Game() && w === Game().me()));
@@ -169,7 +175,52 @@
   function paintNote() {
     if (!el.root) return;
     el.root.classList.toggle('is-away', scene.paused);
-    el.note.textContent = scene.paused ? scene.away : scene.still ? '' : K(scene.i < scene.lines.length - 1 ? 'SPACE 넘기기' : 'SPACE 닫기');
+    el.note.textContent = scene.paused ? scene.away : scene.still ? ''
+      : !scene.full ? (scene.turn === 'say' ? K('SPACE 누르고 있기') : '손을 떼고')
+      : scene.turn === 'pray' ? '' : K(scene.i < scene.lines.length - 1 ? 'SPACE 넘기기' : 'SPACE 닫기');
+  }
+
+  /* ── 내 차례의 말 (say) · 맡기는 말 (pray) ──
+     글은 처음부터 흐리게 다 서 있어 먼저 읽을 수 있고, 손이 그것을 한 마디씩 밝힙니다.
+       say   SPACE 를 누르고 있는 동안. 한 번 누르면 적어도 한 마디 — 톡톡 두드려도 됩니다. 떼면 그 자리에 머뭅니다
+       pray  아무것도 누르지 않는 동안. 무엇이든 누르면 멎었다가 천천히 흐려집니다
+     다 밝아지면 «톡» 하고, 읽을 만큼 선 뒤 넘어갑니다(say 는 SPACE 로 당길 수 있습니다). 두 마디가 안 되는 말은 글자로 나눕니다 («마리아야») */
+  const SAY_T = n => Math.min(1.6, Math.max(0.8, 0.5 + n * 0.09));      // 다 밝아지기까지 누르고 있는 시간(초)
+  const PRAY_T = n => Math.min(7, Math.max(2.6, n * 0.36));
+  function openTurn(l) {
+    const turn = l.say ? 'say' : l.pray ? 'pray' : null, t = turn ? String(T(l.t)) : '';
+    const words = turn ? t.split(/\s+/).filter(Boolean) : [];
+    Object.assign(scene, { turn, p: 0, lit: 0, full: !turn, at: 0, fullAt: 0, words: words.length < 3 ? [...t.replace(/\s+/g, '')] : words });
+  }
+  function setWords() {
+    el.text.textContent = '';
+    let rest = String(T(scene.lines[scene.i].t));
+    scene.words.forEach((w, i) => {
+      const k = rest.indexOf(w), b = document.createElement('span');
+      if (k > 0) el.text.append(rest.slice(0, k));                     // 사이의 빈칸은 그대로 — 글(textContent)은 본문과 같습니다
+      b.className = 'w'; b.textContent = w;
+      el.text.append(b); rest = rest.slice(k + w.length);
+    });
+    if (rest) el.text.append(rest);
+  }
+  function lightWords() {
+    const n = Math.floor(scene.p + 1e-6);
+    if (n === scene.lit) return;
+    scene.lit = n;
+    if (el.root) el.text.querySelectorAll('.w').forEach((b, i) => b.classList.toggle('is-lit', i < n));
+  }
+  function turnTick(dt) {
+    const g = Game(), l = scene.lines[scene.i], n = scene.words.length, say = scene.turn === 'say';
+    const all = l.sec || (say ? SAY_T(n) : PRAY_T(n));
+    if (say ? g.held('Space') : !g.hands()) scene.p = Math.min(n, scene.p + dt * n / all);
+    else if (!say) scene.p = Math.max(0, scene.p - dt * n / all * 0.6);
+    lightWords();
+    if (scene.p < n - 1e-6) return;
+    scene.full = true; scene.fullAt = scene.at;
+    scene.t = Math.max(say ? 1.1 : 1.5, lineDur(l) - scene.at);
+    if (NS.Audio && NS.Audio.tok) NS.Audio.tok();
+    paintNote();
+    if (l.said) Q.mark(l.said);
   }
   function next() {
     scene.i++;
@@ -183,8 +234,9 @@
     if (f) f();
   }
   function stop() {
-    Object.assign(scene, { on: false, lines: [], i: 0, owner: null, ok: null, onEnd: null, onLeave: null, paused: false, still: false });
-    if (el.root) el.root.classList.remove('is-on', 'is-away', 'is-me');
+    Object.assign(scene, { on: false, lines: [], i: 0, owner: null, ok: null, onEnd: null, onLeave: null, paused: false, still: false,
+                           turn: null, words: [], p: 0, lit: 0, full: true });
+    if (el.root) el.root.classList.remove('is-on', 'is-away', 'is-me', 'is-say', 'is-pray');
   }
   function tickScene(dt, free) {
     if (!scene.on) return;
@@ -195,6 +247,8 @@
     }
     if (scene.paused) { scene.paused = false; paintNote(); }
     if (!free) return;                           // 대사창 · 카드 · 작은 판이 떠 있는 동안은 기다립니다
+    scene.at += dt;
+    if (!scene.full) return turnTick(dt);
     scene.t -= dt;
     if (scene.t <= 0) next();
   }
@@ -203,6 +257,12 @@
     if (!scene.on || scene.paused || scene.still) return false;
     const g = Game();
     if (g && g.locked()) return true;            // 효과로 멎은 동안은 넘기지 않습니다 («내가 그니라» 를 건너뛰지 않게)
+    if (!scene.full) {                           // 내 차례의 말 — 한 번 누름이 적어도 한 마디
+      if (scene.turn === 'say') { scene.p = Math.min(scene.words.length, Math.floor(scene.p + 1e-6) + 1); lightWords(); }
+      return true;
+    }
+    if (scene.turn === 'pray') return true;      // 맡긴 말은 저절로 지나갑니다
+    if (scene.turn && scene.at - scene.fullAt < 0.3) return true;   // 막 다 밝아진 참의 덤 누름
     next();
     return true;
   }
@@ -887,8 +947,10 @@
     sceneLine: () => {                             // 깃발로 갈리는 줄은 화면에 뜬 글 그대로 돌려줍니다
       if (!scene.on) return null;
       const l = scene.lines[scene.i];
-      return Object.assign({ i: scene.i, n: scene.lines.length, paused: scene.paused }, l, { w: T(l.w), t: T(l.t) });
+      return Object.assign({ i: scene.i, n: scene.lines.length, paused: scene.paused, turn: scene.turn, full: scene.full }, l, { w: T(l.w), t: T(l.t) });
     },
+    turn: () => (scene.on && !scene.paused && !scene.full ? scene.turn : null),      // 지금 내 차례의 말이 서 있나 — 'say' · 'pray'
+    owner: () => (scene.on ? scene.owner : null),
     /* 자동 시험(하네스)이 들여다보는 창구 — 게임 규칙은 건드리지 않습니다 */
     peek: () => {
       const s = Q.step(), L = s && s.goal === 'tail' ? tailHead(s) : null;
