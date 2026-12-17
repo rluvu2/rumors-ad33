@@ -52,7 +52,9 @@
       start: rd('btnStart'), load: rd('titleLoad'), bar: rd('titleBar'),
       sound: rd('btnVidSound'),
       pages: { main: rd('pageMain'), char: rd('pageChar'), option: rd('pageOption'),
-               help: rd('pageHelp'), credit: rd('pageCredit') },
+               help: rd('pageHelp'), credit: rd('pageCredit'), lines: rd('pageLines') },
+      lines: rd('linesList'), linesHead: rd('linesHead'), linesVerse: rd('linesVerse'), linesGo: rd('btnLinesGo'),
+      castLines: rd('btnCastLines'), castJoel: rd('castJoel'),
       pro: rd('proBox'), proKick: rd('proKick'), proText: rd('proText'), proDots: rd('proDots'),
       pick: rd('btnPick'),
       cast: rd('castList'), castName: rd('castName'), castRole: rd('castRole'),
@@ -61,6 +63,8 @@
     };
     buildCast();
     el.castGo.addEventListener('click', castGo);
+    if (el.linesGo) el.linesGo.addEventListener('click', closeLines);
+    if (el.castLines) el.castLines.addEventListener('click', () => openLines(linesReady(), false));
     if (el.pro) el.pro.addEventListener('click', () => turnProlog(1, true));
 
     /* 차림표 — 누르거나, 방향키로 고르고 Enter */
@@ -87,6 +91,10 @@
         else if (k === 'ArrowLeft' || k === 'KeyA' || k === 'ArrowUp' || k === 'KeyW') { e.preventDefault(); moveCast(-1); }
         else if (k === 'Enter' || k === 'Space') { e.preventDefault(); castGo(); }
         return;                                   // Esc 는 main.js 가 맡는다 (첫 화면으로 되돌림)
+      }
+      if (cur === 'lines') {                      // «일곱 줄» — 다 서기 전에 누르면 남은 줄을 한꺼번에, 다 선 뒤에 누르면 덮는다
+        if (ok) { e.preventDefault(); closeLines(); }
+        return;
       }
       if (cur !== 'main') {                       // 하위 쪽에서는 Enter·Space 로도 되돌아간다
         if (k === 'Enter' || k === 'Space') { e.preventDefault(); page('main'); }
@@ -301,77 +309,83 @@
   let castSel = 0;
 
   function buildCast() {
-    const A = NS.Assets, list = cast();
+    const list = cast();
     if (!el.cast || !list.length) return;
     list.forEach((c, i) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'cast__b' + (c.ready ? '' : ' is-locked');
+      b.className = 'cast__b';                          // 잠긴 칸(is-locked)은 paintFace 가 붙였다 뗍니다
       b.dataset.i = i;
-      b.title = c.ready ? c.name : '준비 중';
-
-      if (c.ready && c.sprite && A) {
-        const img = document.createElement('img');
-        img.src = A.pathOf(c.sprite); img.alt = c.name; img.loading = 'lazy'; img.draggable = false;
-        b.appendChild(img);
-      } else {
-        const q = document.createElement('span');
-        q.className = 'cast__face'; q.textContent = '?';
-        b.appendChild(q);
-      }
+      const face = document.createElement('span');      // 그림 또는 «?» — 열리고 닫히는 칸이 있으므로 paintFace 가 채웁니다
+      face.className = 'cast__pic';
       const nm = document.createElement('span');
-      nm.className = 'cast__nm'; nm.textContent = c.ready ? c.role : '???';
-      b.appendChild(nm);
-
-      /* 요엘을 해 본 사람에게만 — 아홉 살짜리가 그 사람에게 붙인 이름이 부제로 붙습니다.
-         건너뛴 사람에게는 아무것도 붙지 않고 화면은 여느 때처럼 돕니다 (기획안 5절) */
-      const sub = (NS.Joel && i > 0) ? NS.Joel.subtitleFor(i) : null;
-      if (sub) {
-        const s = document.createElement('small');
-        s.className = 'cast__sub';
-        s.textContent = sub.name;
-        b.appendChild(s);
-      }
+      nm.className = 'cast__nm';
+      b.append(face, nm);
+      paintFace(b, c);
 
       // 고른 칸을 한 번 더 누르면 바로 시작합니다
-      b.addEventListener('click', () => { if (castSel === i && c.ready) castGo(); else pickCast(i, true); });
+      b.addEventListener('click', () => { if (castSel === i && can(c) && !fresh) castGo(); else pickCast(i, true); });
       el.cast.appendChild(b);
     });
+    refreshSubs();
     castSel = suggested();
-    paintBadges();
     paintCast();
   }
 
-  /* 처음 펼칠 때 골라 둘 칸 — 요엘을 아직 안 했으면 요엘, 했으면 그다음 이야기 */
+  /* 지금 고를 수 있는 칸인가 — 다 만든 이야기이고, 여덟째(gate)는 «일곱 줄» 을 본 뒤에 */
+  const can = c => !!c && !!c.ready && !(c.gate === 'seven' && linesSeen() < 7);
+  /* 칸의 그림과 직함 — 아직 못 여는 칸은 누구인지 밝히지 않습니다 */
+  function paintFace(b, c) {
+    const on = can(c), key = on ? c.id : '?';
+    if (b.dataset.face === key) return;
+    b.dataset.face = key;
+    b.classList.toggle('is-locked', !on);
+    b.title = on ? c.name : c.gate ? '일곱 이야기를 마치면 열립니다' : '준비 중';
+    const face = b.querySelector('.cast__pic');
+    face.textContent = '';
+    if (on && c.sprite && NS.Assets) {
+      const img = document.createElement('img');
+      img.src = NS.Assets.pathOf(c.sprite); img.alt = c.name; img.loading = 'lazy'; img.draggable = false;
+      face.appendChild(img);
+    } else {
+      const q = document.createElement('span');
+      q.className = 'cast__face'; q.textContent = '?';
+      face.appendChild(q);
+    }
+    b.querySelector('.cast__nm').textContent = on ? c.role : '???';
+  }
+
+  /* 처음 펼칠 때 골라 둘 칸 — 요엘을 아직 안 했으면 요엘, 했으면 하다 만 이야기, 그도 없으면 아직 마치지 않은 첫 이야기 */
   const joelDone = () => !!(NS.Joel && NS.Joel.saved && NS.Joel.saved());
+  const savedOf = c => (NS.Quest && NS.Quest.savedDay ? NS.Quest.savedDay(c.id) : null);
+  const nextAt = () => cast().findIndex(c => can(c) && !c.tutorial && !(savedOf(c) || {}).cleared);   // 마친 적 없는 첫 칸
   function suggested() {
     const list = cast();
     /* 하다 만 이야기가 있으면 그 칸부터 — «이어서 · N일차» */
-    const Q = NS.Quest, open = c => { const s = Q && Q.savedDay ? Q.savedDay(c.id) : null; return s && !s.done; };
-    const going = list.findIndex(c => c.ready && !c.tutorial && open(c));
+    const going = list.findIndex(c => can(c) && !c.tutorial && savedOf(c) && !savedOf(c).done);
     if (going >= 0) return going;
-    const tut = list.findIndex(c => c.ready && c.tutorial);
-    const next = list.findIndex(c => c.ready && !c.tutorial);
+    const tut = list.findIndex(c => can(c) && c.tutorial);
+    const some = list.findIndex(c => can(c) && !c.tutorial), next = nextAt() >= 0 ? nextAt() : some;
     const i = (joelDone() || tut < 0) ? (next >= 0 ? next : tut) : tut;
     return i < 0 ? 0 : i;
   }
 
   /* 칸 위 꼬리표 — 처음 온 사람에게는 어디서 시작하면 되는지,
      다녀온 사람에게는 어디까지 했는지. 결말에 닿는 말은 적지 않습니다 */
-  function badgeFor(c) {
-    if (!c || !c.ready) return null;
+  function badgeFor(c, i) {
+    if (!can(c)) return null;
     if (c.tutorial) return joelDone() ? { t: '✓ 마침', done: true } : { t: '처음이라면' };
-    const Q = NS.Quest, at = (Q && Q.savedDay) ? Q.savedDay(c.id) : null;
+    const at = savedOf(c);
     if (at && at.done) return { t: '✓ 마침', done: true };
     // 끝까지 갔다가 처음부터 다시 하는 중이면 두 가지를 다 — 다시 한다고 «마침» 이 지워지지 않게
     const day = at && (at.name || `${at.day}일차`);          // 날짜 없는 날은 이름으로 («그 뒤»)
     if (at) return { t: at.cleared ? `✓ 마침 · 이어서 ${day}` : `이어서 · ${day}` };
-    return joelDone() ? { t: '다음 이야기' } : null;
+    return joelDone() && i === nextAt() ? { t: '다음 이야기' } : null;    // 차례에서 아직 마치지 않은 첫 칸 하나에만
   }
   function paintBadges() {
     if (!el.cast) return;
     for (const b of el.cast.children) {
-      const g = badgeFor(cast()[+b.dataset.i]);
+      const g = badgeFor(cast()[+b.dataset.i], +b.dataset.i);
       let s = b.querySelector('.cast__badge');
       if (!g) { if (s) s.remove(); continue; }
       if (!s) { s = document.createElement('i'); s.className = 'cast__badge'; b.appendChild(s); }
@@ -382,13 +396,20 @@
 
   /* 요엘의 수첩이 새로 남았을 수 있으므로 칸이 열릴 때마다 부제를 다시 답니다 —
      요엘의 하루를 막 끝내고 돌아온 «바로 그 화면» 에서 여섯 줄이 보여야 하기 때문입니다 */
+  const subOf = c => (NS.Joel && can(c) && c.sheet ? NS.Joel.subtitleFor(c.sheet) : null);
   function refreshSubs() {
+    if (!el.cast) return;
+    for (const b of el.cast.children) paintFace(b, cast()[+b.dataset.i]);
     paintBadges();
-    if (!castTouched) castSel = suggested();   // 요엘을 막 마치고 돌아왔으면 다음 이야기에 불을 켜 둔다
-    if (!el.cast || !NS.Joel) return;
+    /* 막 마치고 돌아왔으면 그 사람 칸에 — 마지막 줄을 먼저 보여 줍니다. 아니면 다음 이야기에 불을 켜 둔다 */
+    if (!castTouched) castSel = fresh ? Math.max(0, cast().findIndex(c => c.id === fresh)) : suggested();
+    if (el.castLines) {
+      const n = linesReady();
+      el.castLines.hidden = !n;
+      el.castLines.textContent = n === 8 ? '여덟 줄' : '일곱 줄';
+    }
     for (const b of el.cast.children) {
-      const i = +b.dataset.i;
-      const sub = i > 0 ? NS.Joel.subtitleFor(i) : null;
+      const sub = subOf(cast()[+b.dataset.i]);
       let s = b.querySelector('.cast__sub');
       if (!sub) { if (s) s.remove(); continue; }
       if (!s) { s = document.createElement('small'); s.className = 'cast__sub'; b.appendChild(s); }
@@ -397,9 +418,13 @@
   }
 
   let castTouched = false;       // 이번에 펼친 뒤로 사람이 직접 칸을 옮겼나 (시작 화면이 다시 뜨면 잊는다)
+  /* 막 마친 사람의 id — 인물 고르기로 돌아온 첫 화면에서는 그 칸에 마지막 줄이 서고, 단추는 «다음 이야기로» 가 됩니다.
+     그대로 «이 사람으로 시작» 이면 카드를 넘기던 SPACE 한 번에 마친 이야기가 첫날부터 다시 열려 버립니다 */
+  let fresh = null;
+  function ended(id) { show('title'); fresh = id || null; page('char'); }
   function pickCast(i, byHand) {
     castSel = i;
-    if (byHand) castTouched = true;
+    if (byHand) { castTouched = true; fresh = null; }
     paintCast();
   }
   function moveCast(d) {
@@ -412,16 +437,22 @@
     const c = cast()[castSel];
     if (!el.cast || !c) return;
     for (const b of el.cast.children) b.classList.toggle('is-on', +b.dataset.i === castSel);
-    el.castName.firstChild.nodeValue = c.ready ? c.name : '???';
-    el.castRole.textContent = c.ready ? [c.role, c.age ? `${c.age}세` : '', c.tag].filter(Boolean).join(' · ') : c.tag;   // 나이를 모르는 사람은 나이를 적지 않습니다
-    /* 요엘의 한 줄이 있으면 그 아이 말을 먼저 얹습니다 — 이 사람을 아이가 어떻게 봤는지 */
-    const sub = (NS.Joel && castSel > 0) ? NS.Joel.subtitleFor(castSel) : null;
-    el.castLine.textContent = sub ? `요엘의 수첩 — ${sub.line}` : (c.line || '');
-    el.castLine.classList.toggle('is-joel', !!sub);
-    el.castBrief.textContent = c.brief || '';
-    el.castSpan.textContent = c.span || '';
-    el.castGo.disabled = !c.ready;
-    el.castGo.textContent = c.ready ? '이 사람으로 시작' : '준비 중';
+    const on = can(c);
+    el.castName.firstChild.nodeValue = on ? c.name : '???';
+    el.castRole.textContent = on ? [c.role, c.age ? `${c.age}세` : '', c.tag].filter(Boolean).join(' · ') : c.tag;   // 나이를 모르는 사람은 나이를 적지 않습니다
+    /* 칸의 한 줄 — 마친 사람은 그 사람 기록의 마지막 줄, 아니면 요엘의 한 줄(이 사람을 아이가 어떻게 봤는지), 그것도 없으면 소개의 한 줄.
+       결말을 적지 않는다는 원칙(js/cast.js)의 하나뿐인 예외입니다 — 직접 걸어서 본 사람에게만 뜹니다 */
+    const last = on ? lastOf(c) : '', sub = subOf(c), joel = sub ? `요엘의 수첩 — ${sub.line}` : '';
+    const wait = !on && c.gate ? `일곱 사람의 이야기를 다 마치면 열립니다 — 지금 ${lineRows().filter(r => r.last).length} / 7` : '';
+    el.castLine.textContent = wait || (last ? `«${last}»` : joel || c.line || '');
+    el.castLine.classList.toggle('is-joel', !last && !!sub);
+    el.castLine.classList.toggle('is-last', !!last);
+    if (el.castJoel) el.castJoel.textContent = last ? joel : '';
+    el.castBrief.textContent = on ? c.brief || '' : '';
+    el.castSpan.textContent = on || !c.gate ? c.span || '' : '';
+    const go = fresh && suggested() !== castSel;        // 막 마쳤고, 다음에 갈 칸이 따로 있다
+    el.castGo.disabled = !on;
+    el.castGo.textContent = go ? '다음 이야기로' : on ? '이 사람으로 시작' : c.gate ? '아직 닫혀 있다' : '준비 중';
     const b = el.cast.children[castSel];
     if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
@@ -429,15 +460,94 @@
   /* 고른 사람으로 게임을 연다 */
   function castGo() {
     const c = cast()[castSel];
-    if (!ready || !c || !c.ready) return;
+    if (!ready || !can(c)) return;
     // 막 열린 인물 고르기는 잠깐 버팁니다 — 이야기의 끝 카드를 닫던 손가락이 한 번 더 누르면
     // 고르지도 않은 다음 이야기가 곧장 시작돼 버립니다
     if (cur === 'char' && performance.now() - charAt < 600) return;
+    /* 막 마친 칸 — 첫 누름은 다음 이야기에 불을 옮기는 데까지만 (더 갈 칸이 없으면 이 사람을 다시) */
+    if (fresh) {
+      fresh = null;
+      const i = suggested();
+      if (i !== castSel) { pickCast(i, false); charAt = performance.now(); return; }
+    }
     if (c.sprite) { opt.hero = c.sprite; save(); apply(); }
     try { localStorage.setItem(LAST_KEY, c.id); } catch (e) { /* 못 적으면 다음에도 처음처럼 */ }
     endProlog();                                   // 한 번 시작했으면 프롤로그는 다시 뜨지 않는다
     hide();
     hooks.onStart && hooks.onStart(c);
+  }
+
+  /* ══════════════════════════════════════════
+     일곱 줄 — 일곱 사람의 마지막 줄이 한 자리에 섭니다 (그리고 여덟 줄)
+
+     일곱 이야기를 다 마치고 인물 고르기로 돌아오면 그 앞에 한 번 뜹니다. 덮으면 여덟째 칸이 열리고,
+     여덟째까지 마치면 «여덟 줄» 로 한 번 더. 그 뒤로는 인물 고르기의 단추로 다시 폅니다.
+     줄은 이야기마다 남긴 마친 기록(js/quest.js 의 done — jr.done.<id>)에서 읽습니다
+     ══════════════════════════════════════════ */
+  const LINES_KEY = 'jr.lines';                  // 몇 줄짜리 카드까지 보았나 (7 · 8)
+  let linesMem = 0;                              // 저장이 막힌 브라우저 — 창을 닫을 때까지만
+  const LINES = {
+    7: { en: 'SEVEN LINES', ko: '일곱 줄 — 일곱 사람이 저마다 적은 마지막 줄',
+         verse: '제자들은 처음에 이 일을 깨닫지 못하였다가 예수께서 영광을 얻으신 후에야 이것이 예수께 대하여 기록된 것임과 사람들이 예수께 이같이 한 것임이 생각났더라', at: '요 12:16' },
+    8: { en: 'EIGHT LINES', ko: '여덟 줄 — 그리고 그가 하신 말씀',
+         verse: '오직 이것을 기록함은 너희로 예수께서 하나님의 아들 그리스도이심을 믿게 하려 함이요 또 너희로 믿고 그 이름을 힘입어 생명을 얻게 하려 함이니라', at: '요 20:31' }
+  };
+  const lastOf = c => { const d = NS.Quest && NS.Quest.done ? NS.Quest.done(c.id) : null; return (d && d.last) || ''; };
+  const lineRows = () => cast().filter(c => !c.gate).map(c => ({ c, last: c.ready ? lastOf(c) : '' }));
+  const eighth = () => cast().find(c => c.gate === 'seven') || null;
+  function linesSeen() {
+    try { return Math.max(linesMem, +localStorage.getItem(LINES_KEY) || 0); } catch (e) { return linesMem; }
+  }
+  /* 지금 세울 수 있는 줄 수 — 7 · 8, 아직이면 0 */
+  function linesReady() {
+    const L = lineRows(), e = eighth();
+    if (!el.lines || L.length < 7 || L.some(r => !r.last)) return 0;
+    return e && e.ready && lastOf(e) ? 8 : 7;
+  }
+  const linesDue = () => { const n = linesReady(); return n > linesSeen() ? n : 0; };
+
+  let linesAt = 0, linesN = 0, linesOwed = false;    // 펼친 때 · 몇 줄짜리 · 처음 펼친 것인가
+  const LINE_T = 0.75;                               // 한 줄이 서는 사이 (초)
+  const linesUp = () => (performance.now() - linesAt) / 1000 > linesN * LINE_T + 1.4;   // 절까지 다 섰나
+  function openLines(n, owed) {
+    if (!n || !el.lines) return;
+    const T = LINES[n], rows = lineRows();
+    if (n === 8) rows.push({ c: eighth(), last: lastOf(eighth()) });
+    linesAt = performance.now(); linesN = n; linesOwed = !!owed;
+    cur = 'lines';
+    for (const k in el.pages) if (el.pages[k]) el.pages[k].classList.toggle('is-on', k === 'lines');
+    el.pages.lines.classList.remove('is-all');
+    el.linesHead.firstChild.nodeValue = T.en;
+    el.linesHead.querySelector('small').textContent = T.ko;
+    el.lines.innerHTML = '';
+    rows.forEach((r, i) => {
+      const li = document.createElement('li'), b = document.createElement('b'), p = document.createElement('span');
+      b.textContent = r.c.short || r.c.name; p.textContent = r.last;
+      if (r.c.gate) li.className = 'is-eighth';
+      li.style.animationDelay = (0.4 + i * LINE_T).toFixed(2) + 's';
+      li.append(b, p);
+      el.lines.appendChild(li);
+    });
+    el.linesVerse.textContent = T.verse;
+    const at = document.createElement('small');
+    at.textContent = T.at;
+    el.linesVerse.appendChild(at);
+    el.linesVerse.style.animationDelay = (0.4 + n * LINE_T + 0.3).toFixed(2) + 's';
+    const e = eighth();
+    el.linesGo.textContent = owed && n === 7 && e && e.ready ? '덮는다 — 여덟째 칸이 열린다' : '덮는다';
+  }
+  function closeLines() {
+    if (performance.now() - linesAt < 600) return;                     // 앞 카드를 넘기던 손가락
+    if (!linesUp() && !el.pages.lines.classList.contains('is-all')) {  // 아직 서는 중 — 남은 줄을 한꺼번에
+      el.pages.lines.classList.add('is-all');
+      return;
+    }
+    if (linesOwed) {
+      linesMem = Math.max(linesMem, linesN);
+      try { localStorage.setItem(LINES_KEY, String(linesMem)); } catch (e) { /* 못 적으면 다음에 한 번 더 볼 뿐 */ }
+      if (linesN === 7 && eighth() && eighth().ready) fresh = null;    // 막 열린 여덟째 칸에 불을 켠다 (suggested)
+    }
+    page('char');
   }
 
   function paintOptions() {
@@ -482,8 +592,12 @@
 
   function page(name) {
     cur = name;
-    for (const k in el.pages) el.pages[k].classList.toggle('is-on', k === name);
-    if (name === 'char') { charAt = performance.now(); refreshSubs(); paintCast(); }
+    for (const k in el.pages) if (el.pages[k]) el.pages[k].classList.toggle('is-on', k === name);
+    if (name === 'char') {
+      const n = linesDue();
+      if (n) { openLines(n, true); return; }     // 일곱(여덟)을 막 다 마쳤다 — 카드가 먼저 한 번
+      charAt = performance.now(); refreshSubs(); paintCast();
+    }
   }
 
   const paintSel = () => items.forEach((b, i) => b.classList.toggle('is-sel', i === sel));
@@ -501,7 +615,7 @@
     /* «다른 이야기 고르기» — 요엘이 아닌 첫 이야기에 불을 켜 두고 인물 고르기를 연다 */
     if (act === 'char') {
       page('char');
-      const i = cast().findIndex(c => c.ready && !c.tutorial);
+      const i = nextAt();
       if (i >= 0 && !castTouched) pickCast(i, false);
       return;
     }
@@ -539,7 +653,7 @@
 
   function show(m) {
     mode = m || 'title';
-    castTouched = false;
+    castTouched = false; fresh = null;
     open = true;
     inertGame(true);
     el.root.classList.remove('is-off');
@@ -590,6 +704,6 @@
     el.root.classList.add('is-ready');       // 이때부터 PRESS START 가 깜빡인다
   }
 
-  NS.Title = { init, show, hide, progress, markReady, page, opt,
+  NS.Title = { init, show, ended, hide, progress, markReady, page, opt,
                isOpen: () => open, mode: () => mode, current: () => cur };
 })();

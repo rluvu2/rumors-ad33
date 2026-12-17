@@ -534,6 +534,10 @@ body.is-quiet .mmap__l--news{display:none;}
 .cast__sub{display:block;margin-top:2px;font-size:9.5px;line-height:1.25;
            color:var(--gold);opacity:.82;word-break:keep-all;}
 .cast__line.is-joel{color:var(--gold);font-style:italic;}
+/* 마친 사람 — 그 기록의 마지막 줄. 요엘의 한 줄은 그 밑에 작게 */
+.cast__line.is-last{font-size:14px;color:#F7E3B0;}
+.cast__joel{margin:5px 0 0;font-size:10.5px;line-height:1.5;font-style:italic;color:var(--gold);opacity:.78;}
+.cast__joel:empty{display:none;}
 
 /* 호산나 — 뜻을 배우기 전에는 화면에 없습니다. 배우는 것이 곧 조작 해금입니다 */
 .hud__b--shout{display:none;border-color:#8A7A45;background:rgba(52,44,22,.86);color:var(--gold);}
@@ -911,6 +915,7 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
                                      rgba(8,11,9,.34) 48%, rgba(8,11,9,0) 72%);}
 /* 하위 쪽은 글을 읽어야 하므로 통으로 어둡게 */
 #pageOption, #pageHelp, #pageCredit, #pageChar{background:rgba(8,11,9,.93);}
+#pageLines{background:rgba(8,11,9,.965);}
 
 /* 프롤로그 — 처음 여는 사람에게만, 첫 화면의 차림표 위에서 네 장이 저절로 넘어갑니다 (js/title.js 의 PROLOGUE).
    영상 속 제목(«루머스: AD 33»)을 덮지 않도록 차림표 위 띠 안에서만 — 아래쪽 그늘을 조금 더 짙게 깝니다 */
@@ -1049,6 +1054,23 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
 .cast__brief{margin:8px 0 0;font-size:11.5px;line-height:1.75;color:#98A29A;max-width:52ch;white-space:pre-line;}
 .cast__span{margin:8px 0 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.02em;color:var(--data-dim);}
 #btnCastGo[disabled]{cursor:default;}
+.cast__pic{display:block;}
+.menu__item--lines{font-family:var(--sans);font-size:12px;color:var(--gold);}
+
+/* 일곱 줄 · 여덟 줄 — 일곱 사람의 마지막 줄이 하나씩 섭니다 (js/title.js 의 openLines) */
+.lines{list-style:none;margin:0;padding:0;display:grid;gap:9px;max-width:640px;}
+.lines li{display:grid;grid-template-columns:62px 1fr;gap:0 14px;align-items:baseline;
+          font-size:14px;line-height:1.5;color:var(--parch);animation:lineIn .7s ease both;}
+.lines b{font-size:11px;font-weight:500;text-align:right;color:#98A29A;word-break:keep-all;line-height:1.3;}  /* 칸보다 긴 이름(막달라 마리아)은 띄어쓰기에서 접힘 */
+.lines li.is-eighth{margin-top:5px;padding-top:12px;border-top:1px solid #4A4128;color:var(--gold);font-size:16px;}
+.lines li.is-eighth b{color:var(--gold);}
+.lines__verse{margin:15px 0 0;max-width:640px;padding:0 0 0 76px;font-size:11.5px;line-height:1.8;color:#B9C2B9;
+              animation:lineIn .9s ease both;}
+.lines__verse small{margin-left:8px;font-size:10px;color:#8A948B;white-space:nowrap;}
+/* 한 번 더 누르면 남은 줄을 한꺼번에 */
+#pageLines.is-all .lines li,#pageLines.is-all .lines__verse{animation:none;}
+@keyframes lineIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){ .lines li,.lines__verse{animation:none;} }
 
 /* 조작법 */
 .help{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0;font-size:12.5px;align-items:baseline;}
@@ -1294,9 +1316,19 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
   .cast__ttl{font-size:11.5px;}
   .cast__ttl small{display:block;margin:3px 0 0;}
   .cast__line{font-size:11px;margin-top:6px;}
+  .cast__line.is-last{font-size:12.5px;}
+  .cast__joel{font-size:9.5px;margin-top:3px;}
   .cast__brief{font-size:10.5px;line-height:1.65;margin-top:6px;}
   .cast__span{font-size:9.5px;margin-top:6px;}
   #pageChar{gap:4px;}
+  #pageLines{gap:3px;padding-top:16px;padding-bottom:14px;}
+  #pageLines .title__head{margin-bottom:8px;}
+  .lines{gap:4px;}
+  .lines li{font-size:12px;line-height:1.45;grid-template-columns:52px 1fr;gap:0 11px;}
+  .lines b{font-size:10px;}
+  .lines li.is-eighth{font-size:13.5px;margin-top:2px;padding-top:6px;}
+  .lines__verse{margin-top:8px;padding-left:63px;font-size:10.5px;line-height:1.6;}
+  #pageLines .menu--row{margin-top:8px;}
 }
 @media (max-width:520px){
   .plate__ver{display:none;}

@@ -15,6 +15,9 @@
             전용 그림이 나오면 이 한 줄만 갈아 끼우면 됩니다
    start  — 첫 장면의 장소 (js/map.js 의 MAPS 열쇠). 없으면 lower 에서 시작합니다
    ready  — false 면 칸은 보이되 고를 수 없습니다 (다음 회차 자리)
+   sheet  — 요엘의 수첩 몇째 줄이 이 사람인가 (js/joel.js 의 SHEET). 요엘의 하루에 없던 사람은 null
+   gate   — 'seven' 이면 다른 일곱 이야기를 다 마쳐 «일곱 줄» 카드를 본 뒤에야 열립니다 (js/title.js 의 can).
+            그 전까지 이름 · 직함 · 그림 · 수첩의 줄은 모두 «???»
    dist   — 예수와의 거리 ┐ 일곱 사람을 한 줄에 세우는 잣대입니다.
    knows  — 그가 아는 것  ┘ 아직 화면에 뜨지는 않고, 차례를 정하는 표로만 씁니다
 
@@ -53,7 +56,7 @@
       age: 34,
       tag: '첫 번째 이야기',
       /* 전용 그림 p1_asaph — 그전에는 환전상 그림(g13_money_changer)을 빌려 썼습니다 */
-      sprite: 'p1_asaph',
+      sprite: 'p1_asaph', sheet: 1,
       start: 'temple',
       dist: '좌판 너머, 원한의 거리',
       knows: '이름과 원한',
@@ -66,7 +69,7 @@
     },
     {
       id: 'nitssi', name: '닛시', role: '성전 경비병', age: null, tag: '두 번째 이야기',
-      sprite: 'p2_nitssi', start: null,
+      sprite: 'p2_nitssi', sheet: 2, start: null,
       dist: '체포하는 손 · 무덤을 지킴',
       knows: '죄수 번호로 안다',
       line: SOON, brief: '',
@@ -74,7 +77,7 @@
     },
     {
       id: 'longinus', name: '롱기누스', role: '로마 군인', age: null, tag: '세 번째 이야기',
-      sprite: 'p3_longinus', start: null,
+      sprite: 'p3_longinus', sheet: 3, start: null,
       dist: '몇 달째 미행 · 감시 보고서 작성',
       knows: '행적 전부. 의미는 모름',
       line: SOON, brief: '',
@@ -83,7 +86,7 @@
     {
       id: 'pilate', name: '빌라도', role: '로마 총독', age: null, tag: '네 번째 이야기',
       /* 전용 그림 없음 — 성경 인물 그림을 그대로 빌려 씁니다 */
-      sprite: 'b17_pontius_pilate', start: null,
+      sprite: 'b17_pontius_pilate', sheet: 4, start: null,
       dist: '마주 앉아 심문 · 판결',
       knows: '얼굴을 마주보고도 «진리가 무엇이냐»',
       line: SOON, brief: '',
@@ -92,7 +95,7 @@
     {
       id: 'peter', name: '베드로', role: '사도', age: null, tag: '다섯 번째 이야기',
       /* 전용 그림 없음 — 성경 인물 그림을 그대로 빌려 씁니다 */
-      sprite: 'b05_peter', start: null,
+      sprite: 'b05_peter', sheet: 5, start: null,
       dist: '3년 동행 · 그리고 부인',
       knows: '전부 알고도 모른다 한다',
       line: SOON, brief: '',
@@ -100,7 +103,15 @@
     },
     {
       id: 'todo7', name: '???', role: '다음 사람', age: null, tag: '여섯 번째 이야기',
-      sprite: null, start: null,
+      sprite: null, sheet: null, start: null,
+      dist: null, knows: null,
+      line: SOON, brief: '',
+      span: '준비 중', ready: false
+    },
+    {
+      /* 여덟째 자리 — 일곱 사람이 저마다 본 그 사람. 앞의 일곱을 다 걸은 뒤에 열립니다 */
+      id: 'todo8', name: '???', role: '마지막 사람', age: null, tag: '여덟째 · 마지막 이야기', gate: 'seven',
+      sprite: null, sheet: 6, start: null,
       dist: null, knows: null,
       line: SOON, brief: '',
       span: '준비 중', ready: false

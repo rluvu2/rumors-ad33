@@ -364,13 +364,27 @@
         <div class="cast" id="castList"></div>
         <div class="cast__now">
           <div class="cast__ttl" id="castName">—<small id="castRole"></small></div>
+          <!-- 마친 사람은 그 기록의 마지막 줄, 아니면 요엘의 한 줄 또는 소개의 한 줄 (js/title.js 의 paintCast) -->
           <p class="cast__line" id="castLine"></p>
+          <p class="cast__joel" id="castJoel"></p>
           <p class="cast__brief" id="castBrief"></p>
           <p class="cast__span" id="castSpan"></p>
         </div>
         <nav class="menu menu--row">
           <button class="menu__item menu__item--big" id="btnCastGo">이 사람으로 시작</button>
+          <button class="menu__item menu__item--lines" id="btnCastLines" type="button" hidden>일곱 줄</button>
           <button class="menu__item" data-back="1">BACK</button>
+        </nav>
+      </div>
+
+      <!-- 일곱 줄 — 일곱 이야기를 다 마치면 인물 고르기 앞에 한 번 섭니다. 덮으면 여덟째 칸이 열립니다.
+           여덟째까지 마치면 «여덟 줄» 로 (js/title.js 의 openLines) -->
+      <div class="title__page" id="pageLines">
+        <h2 class="title__head" id="linesHead">SEVEN LINES<small>일곱 줄</small></h2>
+        <ol class="lines" id="linesList"></ol>
+        <p class="lines__verse" id="linesVerse"></p>
+        <nav class="menu menu--row">
+          <button class="menu__item menu__item--big" id="btnLinesGo" type="button">덮는다</button>
         </nav>
       </div>
 
