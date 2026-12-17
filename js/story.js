@@ -206,6 +206,11 @@
     return true;
   }
 
+  /* 지금 SPACE 를 누르면 말 걸기가 아니라 이 틀이 가져가는가 — 쪽지 · 고리 · 흐르는 띠 · 그 이야기의 손짓(grab).
+     그동안 main.js 는 곁의 사람과 물건 위에 «…» · «?» 를 띄우지 않습니다 — 눌러도 말이 걸리지 않는데 걸린다고 알리면 안 되니까요 */
+  const grabbers = [];
+  const grabs = () => !!(cut.s || act.n || (scene.on && !scene.paused && !scene.still) || grabbers.some(f => f()));
+
   /* ══════════════════════════════════════════
      과제 — post · listen · decide
      ══════════════════════════════════════════ */
@@ -733,11 +738,12 @@
 
   /* ══════════════════════════════════════════
      장면 넘김 (cut) — 검은 쪽지 한 장으로 자리와 때를 옮깁니다 (겟세마네 → 대제사장 집 뜰).
-     쪽지가 뜨는 동안 발이 묶이고, SPACE(0.7초 뒤부터) 또는 CUT_AUTO 초 뒤 저절로 넘어갑니다.
+     쪽지가 뜨는 동안 발이 묶이고, SPACE(0.7초 뒤부터) 또는 몇 초 뒤 저절로 넘어갑니다 — 기본 CUT_AUTO, 적힌 말이 길면 읽을 만큼 더.
        할 일 { goal:'cut', to:'장소', at:[c, r], dir, lab:'작은 머리글', name:'큰 글(장소 이름)', title, say:'한 줄',
                hour:제h시 — 넘어가며 낮의 시계도 그 시로 옮깁니다(앞으로만) }
      ══════════════════════════════════════════ */
   const CUT_AUTO = 3.2;
+  const cutStay = s => Math.max(CUT_AUTO, Math.min(8, 1.4 + String(T(s.say)).length * 0.07));
   const cut = { s: null, t: 0, out: 0 };
   const cutDone = new Set();
   Q.addGoal('cut', { met: s => cutDone.has(s), prog: s => (cutDone.has(s) ? 1 : 0), targets: () => [] });
@@ -748,7 +754,7 @@
     if (cut.s) {
       cut.t += dt;
       g.lock(0.25);
-      if (cut.t > CUT_AUTO) cutGo();
+      if (cut.t > cutStay(cut.s)) cutGo();
       return;
     }
     const s = Q.step();
@@ -848,10 +854,10 @@
     g.onAct(actPress);
     g.onAct(pull);
     g.onTick((dt, free) => {
-      cutTick(dt, free);
+      cutTick(dt, free); movesTick();          // 새 길(moves)을 먼저 — 따라갈 사람이 «이미 다 걸었다» 로 읽히지 않게
       goalTick(); sceneTick(free);
       followTick(dt); escortTick(dt); penTick(dt); tailTick(dt, free); reachTick(free); actTick(dt, free); miniTick(dt, free);
-      renameTick(); movesTick(); bodyTick();
+      renameTick(); bodyTick();
       tickScene(dt, free);
       fxTick(dt); dawnTick();
     });
@@ -879,6 +885,7 @@
                tail: L ? { map: L.at, id: L.n.id, gap: tailGap(L), spot: tail.spot } : null };
     },
     coach: f => { coaches.push(f); }, coachLine,
+    grab: f => { grabbers.push(f); }, grabs,       // 그 이야기의 손짓이 SPACE 를 쥐고 있는 동안 참 (베드로의 깨어 있기)
     npcAt, findNpc,
     all: () => Object.keys(stories)
   };

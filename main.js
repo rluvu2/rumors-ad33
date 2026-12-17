@@ -1680,7 +1680,7 @@
 
     /* SPACE 가 지금 닿는 것 — 사람이면 이름표 테두리와 말풍선, 물건이면 물건 위 말풍선 */
     const handsFree = !Dlg.isOpen() && !Quest.busy() && !Mini.isOpen() && !bookOn && trans.phase === 'none';
-    const rc = Dlg.isOpen() ? null : reach();
+    const rc = Dlg.isOpen() || (NS.Story && NS.Story.grabs()) ? null : reach();   // 띠나 고리가 SPACE 를 쥔 동안은 말풍선을 걷습니다
     const near = rc ? rc.npc : null;
     const nearObj = rc && handsFree ? rc.obj : null;
     /* 길게 누르기 대상 앞에서도 «살펴보기» 단추가 밝아집니다 (js/story.js 의 act) */
@@ -1730,14 +1730,17 @@
     // 오른쪽 위 작은 지도 — 캔버스 밖 칸이므로 그리는 차례와는 상관없습니다
     Map2.paint(w, player, t);
 
-    // 장소 이름표 — 화면 왼쪽 위 «할 일» 띠와 겹치지 않게 아래쪽 가운데에 둔다
+    // 장소 이름표 — 화면 왼쪽 위 «할 일» 띠와 겹치지 않게 아래쪽 가운데에 둔다.
+    // 장면이 열리자마자 자막 띠가 흐르면 그 띠 바로 위로 올립니다 (띠 밑에 깔려 이름이 비치지 않게)
     if (cardT > 0) {
+      const band = document.querySelector('.scene.is-on'), h = cv.clientHeight;
+      const top = Math.round(VH - 42 - (band && h ? Math.max(0, (band.offsetHeight + 24) * VH / h - 18) : 0));
       ctx.globalAlpha = Math.min(1, cardT * 2.2);
-      ctx.fillStyle = '#DCD6C6'; ctx.fillRect(VW / 2 - 72, VH - 42, 144, 24);
+      ctx.fillStyle = '#DCD6C6'; ctx.fillRect(VW / 2 - 72, top, 144, 24);
       ctx.fillStyle = '#28302B';
       ctx.font = '600 13px "IBM Plex Sans KR", sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(w.def.name, VW / 2, VH - 29);
+      ctx.fillText(w.def.name, VW / 2, top + 13);
       ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     }
     if (trans.a > 0) { ctx.fillStyle = `rgba(8,10,9,${trans.a})`; ctx.fillRect(0, 0, VW, VH); }

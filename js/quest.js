@@ -1666,8 +1666,8 @@
     if (i == null || i < 0) i = chAt;
     const s = now.step, o = s.choice.opts[i];
     if (!o) return false;
-    /* 잠긴 대답은 짚이되, 고르면 그 자리에 왜인지 한 줄만 — 카드는 닫히지 않습니다 */
-    if (locked(o)) {
+    /* 잠긴 대답 · 빗나간 대답(miss)은 짚이되, 고르면 그 자리에 왜인지 한 줄만 — 카드는 닫히지 않습니다 */
+    if (locked(o) || o.miss) {
       el.chQ.textContent = txt(o.why) || (NS.Meters && NS.Meters.why(o)) || '그럴 수 없다.';
       const b = el.chOpts[i];
       if (b) { b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake'); }
