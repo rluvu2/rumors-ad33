@@ -89,6 +89,8 @@
      if:'깃발' · unless:'깃발'  그 할 일의 차례가 왔을 때 깃발이 맞지 않으면 소리 없이 건너뜁니다 — 목록에서도 숨습니다
                                (닛시 9일차: 바라바의 이름을 퍼뜨린 회차에만 «세 사람에게 말한다»)
      lamp:false                 그날은 주인공이 등불을 들지 않습니다 (밤 어둠 속에서 불을 지키는 날)
+     bgm:false · bgm:{ until:'깃발' }  그 덩이는 장소의 곡을 끕니다 — until 이면 그 일이 벌어질 때 곡이 돌아옵니다
+                               (마리아의 11일차 새벽: «마리아야» 에 날이 새고 곡이 돌아옵니다 — main.js 의 bgmTick)
      낮 할 일이 없는 하루(day:[])는 해 질 녘 카드 없이 곧장 밤으로 엽니다 (밤에서 시작)
    ══════════════════════════════════════════ */
 (() => {
@@ -2052,6 +2054,13 @@
                cast: () => castNow,
                choiceMove,
                lamp: () => !(plan && plan.lamp === false),     // 주인공이 등불을 드는 날인가 (main.js 의 밤 그리기)
+               /* 지금 곡을 꺼 두는가 — 덩이의 bgm:false · bgm:{ until } (main.js 의 travel · bgmTick) */
+               bgmOff: () => {
+                 if (!plan || over) return false;
+                 const b = plan.bgm;
+                 if (b === false) return true;
+                 return !!(b && b.until && !flagX(b.until));
+               },
                len: () => (plan && plan.len) || null,
                plan: () => plan,
                gameOpen,

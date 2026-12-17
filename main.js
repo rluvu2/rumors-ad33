@@ -992,10 +992,19 @@
     portalArm = false; arrive.x = player.x; arrive.y = player.y;
     Dlg.close();
     for (const n of world().npcs) n.busy = false;
-    Snd.playBgm(mapId);
+    bgmTick(true);
     updateJump(); snapCam();
     Map2.onTravel(world());               // 작은 지도의 장소 이름과 길 안내를 갈아 끼운다
     Quest.on('visit', mapId);
+  }
+  /* 장소의 곡 — 덩이가 곡을 꺼 둔 동안(js/quest.js 의 bgmOff — 마리아의 새벽)은 조용합니다.
+     깃발이 서서 곡이 돌아오는 순간은 루프가 봅니다 (force — 장소를 옮긴 참이면 그대로 다시 겁니다) */
+  let bgmWas = null;
+  function bgmTick(force) {
+    const off = !!(Quest.bgmOff && Quest.bgmOff());
+    if (!force && off === bgmWas) return;
+    bgmWas = off;
+    Snd.playBgm(off ? null : mapId);
   }
   /* 새 회차 · 새 날 아침 — 모두 제자리로 돌아가 섭니다 (밀려나 있던 사람, 순찰 중이던 사람).
      행진한 사람도 길 처음으로 — 다시 기다렸다가(trigger · lead) 걷습니다 */
@@ -1196,6 +1205,7 @@
       if (trans.a <= 0) { trans.a = 0; trans.phase = 'none'; }
     }
     if (cardT > 0) cardT -= dt;
+    bgmTick(false);
 
     const w = world();
     const npcs = live(w);
