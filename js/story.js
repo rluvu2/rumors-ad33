@@ -510,6 +510,7 @@
   Q.addGoal('tail', {
     met: s => tailDone.has(s),
     prog: s => legsOf(s).filter(L => { const n = npcAt(L.at, L.npc); return n && n.arrived; }).length,
+    at: s => { const L = tailHead(s); return L ? L.at : null; },      // 지금 구간의 장소 — 길 안내가 첫 장소만 가리키고 있지 않게
     targets: s => { const L = tailHead(s); return L && !L.n.off && !(s.ring && scene.owner === s && !scene.paused) ? [{ map: L.at, npc: L.n.id }] : []; }
   });
   function tailTick(dt, free) {

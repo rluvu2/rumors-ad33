@@ -1876,10 +1876,17 @@
 
   const mapName = id => (NS.World && NS.World.MAPS[id]) ? NS.World.MAPS[id].name : id;
 
+  /* 지금 할 일의 장소 — 길목을 넘어 이어지는 따라가기(tail 의 legs)는 지금 구간이 어디인지 과제가 스스로 말합니다(G.at).
+     할 일 띠의 «→ 장소» · 작은 지도 · 화면 안의 길목 ▼ 가 모두 이것을 봅니다 */
+  function placeOf(s) {
+    if (!s) return null;
+    const G = GOALS[s.goal], at = (G && G.at && G.at(s, gapi)) || s.at;
+    return typeof at === 'string' ? at : null;   // 장면 넘김(cut)의 at 은 장소가 아니라 칸 자리 [c, r] 입니다 — 좌표를 «→ 14,4» 로 적지 않습니다
+  }
+
   /* 다른 장소면 «→ 장소이름» 을 앞에 붙이고, 같은 장소면 길 안내만 보여 준다 */
   function wayText(s) {
-    /* 장면 넘김(cut)의 at 은 장소가 아니라 칸 자리 [c, r] 입니다 — 좌표를 «→ 14,4» 로 적지 않습니다 */
-    const far = (typeof s.at === 'string' && s.at !== here) ? mapName(s.at) : '';
+    const at = placeOf(s), far = at && at !== here ? mapName(at) : '';
     if (far) return `→ ${far}${s.way ? ' · ' + s.way : ''}`;
     return s.way ? `→ ${s.way}` : '';
   }
@@ -2038,7 +2045,7 @@
     rec: (k, d) => { if (d) rec[k] = (rec[k] || 0) + d; return rec[k] || 0; }
   };
 
-  NS.Quest = { init, begin, beginDay, on, tick, target, targets, paint, earn, nightfall, endDay, canRest, dev,
+  NS.Quest = { init, begin, beginDay, on, tick, target, targets, place: () => placeOf(step()), paint, earn, nightfall, endDay, canRest, dev,
                /* 여러 날 — main.js 가 고리를 겁니다 · 인물 고르기가 어디까지 왔는지 묻습니다 */
                hook: h => { hooks = h || {}; },
                flag: flagX,
