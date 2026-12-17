@@ -1841,7 +1841,7 @@
     if (!clockEl.root || !started) return;
     const night = Clock.isNight(), over = Clock.isOver();
     const dn = Quest.dayName ? Quest.dayName() : '', cd = Clock.day();
-    clockEl.day.textContent = dn ? `${dn} · ${cd.dtag}` : cd.short;   // 1일차 · D-8 목 (요엘: 종려주일 · D-5)
+    clockEl.day.textContent = Quest.noDate() ? dn : dn ? `${dn} · ${cd.dtag}` : cd.short;   // 1일차 · D-8 목 (요엘: 종려주일 · D-5 · 날짜 없는 날: 이름만)
     clockEl.hour.textContent = over ? '하루 끝' : Clock.hourText();   // 제6시 · 이경
     const ecl = !!(Clock.eclipsed && Clock.eclipsed());   // 한낮의 어둠 — 해가 빛을 잃었다 (9일차 제6시~제9시)
     clockEl.ico.textContent = night ? '☾' : ecl ? '●' : '☀';

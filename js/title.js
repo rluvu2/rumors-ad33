@@ -364,7 +364,8 @@
     const Q = NS.Quest, at = (Q && Q.savedDay) ? Q.savedDay(c.id) : null;
     if (at && at.done) return { t: '✓ 마침', done: true };
     // 끝까지 갔다가 처음부터 다시 하는 중이면 두 가지를 다 — 다시 한다고 «마침» 이 지워지지 않게
-    if (at) return { t: at.cleared ? `✓ 마침 · 이어서 ${at.day}일차` : `이어서 · ${at.day}일차` };
+    const day = at && (at.name || `${at.day}일차`);          // 날짜 없는 날은 이름으로 («그 뒤»)
+    if (at) return { t: at.cleared ? `✓ 마침 · 이어서 ${day}` : `이어서 · ${day}` };
     return joelDone() ? { t: '다음 이야기' } : null;
   }
   function paintBadges() {

@@ -963,7 +963,7 @@
     if (!v) return null;
     const cleared = !!(v.done || v.cleared);          // 한 번이라도 끝까지 갔나 — 다시 해도 남습니다
     const at = resumeAt(id);
-    if (at > 0) return { day: L[at].n, done: false, cleared };
+    if (at > 0) return { day: L[at].n, name: L[at].noDate ? L[at].dayName : null, done: false, cleared };
     return cleared ? { day: L[L.length - 1].n, done: true, cleared } : null;
   }
   /* 이 회차를 열면 아침에 서 있을 장소 */
@@ -1062,7 +1062,8 @@
      누구 · 무엇을 · 첫 할 일 · 걷기와 SPACE 두 열쇠만 남기고(한글 80자 안팎),
      «내 몫 · 하루의 흐름 · 시계» 는 수첩의 «오늘 할 일» 맨 위로 옮겨 둡니다 (paintAbout).
      첫 걸음까지 읽을 것이 적어야 첫 걸음이 빨라집니다 */
-  const dayLine = d => (d ? (plan.dayName ? `니산월 ${d.nisan}일 · ${plan.dayName} · 유월절 ${d.dtag}` : d.label)
+  /* 날짜 없는 날(noDate) — 성경이 날을 적지 않은 자리(디베랴 호숫가)는 이름만 적습니다 */
+  const dayLine = d => (plan.noDate ? plan.dayName : d ? (plan.dayName ? `니산월 ${d.nisan}일 · ${plan.dayName} · 유월절 ${d.dtag}` : d.label)
                           : `${plan.n}일차`) + (plan.dayNote ? ` — ${plan.dayNote}` : '');
   function openBrief() {
     if (!el.brief || !plan) return;
@@ -1500,9 +1501,10 @@
     const rows = (R.rows ? R.rows({ plan, done, all, miss, next: nextText, rec: Object.assign({}, rec), flag: flagX, txt }) : [])
       .filter(r => r && r[1] != null && r[1] !== '');
     el.dcL.innerHTML = '';
-    for (const [k, v] of rows) {
+    for (const [k, v, cls] of rows) {          // 셋째 칸 — 그 줄에 붙일 꾸밈 (is-hi 방금 바뀐 줄 · is-old 그대로인 줄 — style.css)
       const dt = document.createElement('dt'); dt.textContent = k;
       const dd = document.createElement('dd'); dd.textContent = v;
+      if (cls) { dt.className = cls; dd.className = cls; }
       el.dcL.appendChild(dt); el.dcL.appendChild(dd);
     }
     el.dayC.classList.add('is-on');
@@ -1580,11 +1582,11 @@
       : (c.next.gap || {});
     now = { kind: c.kind }; cardT = 0; stamp();  // 저절로 닫히지 않습니다
     const same = c.kind === 'between' && plan && c.next.n === plan.n;         // 같은 날의 다음 덩이 (빌라도의 9일차)
-    const label = same ? (c.next.dayName || '') : c.kind === 'between' && Clock() ? Clock().dayOf(c.next.n).label : '';
+    const label = same || (c.next && c.next.noDate) ? (c.next.dayName || '') : c.kind === 'between' && Clock() ? Clock().dayOf(c.next.n).label : '';
     el.bwLab.textContent = txt(g.lab) || label || '';
     el.bwT.textContent = txt(g.title) || label || '';
     el.bwS.textContent = txt(g.say) || '';
-    goText(el.bwGo, c.kind === 'final' ? '인물 고르기로' : same ? '이어서' : '그날 아침으로');
+    goText(el.bwGo, c.kind === 'final' ? '인물 고르기로' : same || c.next.noDate ? '이어서' : '그날 아침으로');
     el.bw.classList.toggle('is-final', c.kind === 'final');
     el.bw.classList.add('is-on');
     if (NS.Audio) NS.Audio.play(c.kind === 'final' ? 'quest' : 'door', 0.8);
@@ -1979,6 +1981,7 @@
                savedDay, dayStart,
                dayNo: () => (plan ? plan.n : 0),
                dayName: () => (plan && plan.dayName) || '',
+               noDate: () => !!(plan && plan.noDate),          // 날짜 없는 날 — 시계에도 D-며칠을 적지 않습니다
                /* 지금 할 일 한 줄 그대로 — 작은 지도(js/minimap.js)가 «어느 장소인가 · 무엇을 하나» 를 읽습니다 */
                step: () => (brief || over ? null : step()),
                /* main.js 의 SPACE · R 은 손으로 닫는 쪽을 씁니다 (막 뜬 카드는 ARM_MS 동안 버팁니다) */
