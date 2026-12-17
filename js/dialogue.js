@@ -189,9 +189,95 @@
   const lineText = l => (l && typeof l === 'object') ? l.t : l;
   const lineWho  = l => (l && typeof l === 'object' && l.w) ? l.w : null;
 
+  /* ── 한 글자씩 (손맛 J1 — README «손맛 · 읽힘 · 마찰») ──
+     아직 안 나온 글자도 투명한 채 자리를 차지합니다 — 줄바꿈이 처음부터 제자리라 글이 흔들리지 않습니다.
+     화면의 글(textContent)은 처음부터 한 줄 전부입니다 (수첩 · 자동 주행이 읽는 글이 그대로).
+     첫 SPACE 는 그 줄을 다 보이고, 다음 SPACE 가 넘깁니다 (advance). 움직임 줄이기 설정이면 한 번에 다 뜹니다 */
+  const CPS = 48;                                                   // 1초에 나오는 글자 수
+  const PAUSE = { '.': 0.14, '?': 0.16, '!': 0.16, ',': 0.06, '…': 0.1 };   // 이 글자 뒤의 빈칸에서 잠깐
+  const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const typer = { on: false, s: '', n: 0, acc: 0, wait: 0, k: 0, voice: null, raf: 0, last: 0, shown: null, rest: null };
+
+  function paintType() {
+    typer.shown.textContent = typer.s.slice(0, typer.n);
+    typer.rest.textContent = typer.s.slice(typer.n);
+  }
+  function stopType() {
+    if (typer.raf) cancelAnimationFrame(typer.raf);
+    typer.raf = 0; typer.on = false;
+    if (el) el.box.classList.remove('is-typing');
+  }
+  function finishType() {
+    stopType();
+    if (typer.shown) { typer.n = typer.s.length; paintType(); }
+  }
+  function stepType(now) {
+    typer.raf = 0;
+    if (!typer.on) return;
+    let dt = Math.min(0.1, Math.max(0, (now - typer.last) / 1000));
+    typer.last = now;
+    if (typer.wait > 0) {                                           // 새 소문 앞의 짧은 멈춤
+      typer.wait -= dt;
+      if (typer.wait > 0) { typer.raf = requestAnimationFrame(stepType); return; }
+      dt = -typer.wait; typer.wait = 0;
+    }
+    typer.acc += dt;
+    const S = typer.s;
+    while (typer.n < S.length) {
+      const prev = S[typer.n - 1], ch = S[typer.n];
+      const cost = 1 / CPS + ((prev in PAUSE) && /\s/.test(ch) ? PAUSE[prev] : 0);
+      if (typer.acc < cost) break;
+      typer.acc -= cost;
+      typer.n++;
+      if (typer.voice && /[가-힣A-Za-z0-9]/.test(ch) && NS.Audio && NS.Audio.blip) NS.Audio.blip(typer.voice, typer.k++);
+    }
+    paintType();
+    if (typer.n >= S.length) finishType();
+    else typer.raf = requestAnimationFrame(stepType);
+  }
+  function startType(s, voice, wait) {
+    stopType();
+    typer.s = s; typer.n = 0; typer.acc = 0; typer.k = 0; typer.voice = voice; typer.wait = wait || 0;
+    el.text.textContent = '';
+    typer.shown = document.createElement('span');
+    typer.rest = document.createElement('span');
+    typer.rest.className = 'talk__rest';
+    el.text.append(typer.shown, typer.rest);
+    if (calm() || !s) { finishType(); return; }
+    typer.on = true;
+    el.box.classList.add('is-typing');
+    paintType();
+    typer.last = performance.now();
+    typer.raf = requestAnimationFrame(stepType);
+  }
+
+  /* 목소리 (손맛 J1) — 말하는 사람의 그림(char)으로 고릅니다 (js/audio.js 의 voiceOf).
+     해설 «—» · 속엣말 «( )» · 살펴보는 글(말할 사람이 없는 줄) · 예수의 말씀은 소리 없이 글자만 */
+  function voiceOf(l) {
+    const t = String(lineText(l) || ''), w = lineWho(l);
+    if (w === '—' || /^\s*\(/.test(t)) return null;
+    const G = NS.Game, tg = state.target;
+    let ch = null;
+    if (isMe(w)) ch = G && G.player ? G.player.char : null;
+    else if (!w || w === state.who) ch = tg ? (tg.char || null) : null;
+    else {
+      const n = G && G.live ? G.live().find(x => x.name === w) : null;
+      ch = n ? (n.char || null) : 'g01';                        // 이 장소에 없는 사람 — 여느 목소리
+    }
+    return NS.Audio && NS.Audio.voiceOf ? NS.Audio.voiceOf(ch) : null;
+  }
+
+  /* 새 소문의 순간 (손맛 J4) — 그 줄을 쓰기 전 0.12초 멈춤 · 두 음 · 대사창 테두리가 한 번 번쩍 · «소문» 단추가 한 번 빛남 */
+  const replay = (e, cls) => { if (!e) return; e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
+  function newsMoment() {
+    if (NS.Audio && NS.Audio.chime) NS.Audio.chime();
+    if (calm()) return;
+    replay(el.box, 'is-flash');
+    replay(document.getElementById('btnNotes'), 'is-ping');
+  }
+
   function render() {
     const l = state.lines[state.idx];
-    el.text.textContent = lineText(l);
     const rid = state.learnAt.get(state.idx) || null, isEcho = state.idx === state.echoAt;
     const who = lineWho(l) || state.who;
     el.box.classList.toggle('is-rumor', !!rid);
@@ -200,7 +286,8 @@
     el.who.textContent = rid ? '새 소문 · ' + who : (isEcho ? '이미 들은 소문 · ' + who : who);
     const last = state.idx >= state.lines.length - 1;
     el.more.textContent = keyText(last ? (state.door ? 'SPACE 들어가기' : 'SPACE 닫기') : 'SPACE 계속');
-    if (rid) learn(rid, placeOf(state.target));
+    startType(String(lineText(l) == null ? '' : lineText(l)), voiceOf(l), rid ? 0.12 : 0);
+    if (rid) { learn(rid, placeOf(state.target)); newsMoment(); }
   }
   /* 말해 준 사람이 서 있는 장소의 이름 — 수첩의 «어디서 들었나» */
   const placeOf = npc => {
@@ -208,8 +295,10 @@
     return (npc && npc.map && M && M[npc.map]) ? M[npc.map].name : null;
   };
 
-  /* SPACE 한 번 = 다음 줄. 마지막 줄이면 닫고, 출입구였으면 그 문을 돌려준다 */
+  /* SPACE 한 번 = 다음 줄. 마지막 줄이면 닫고, 출입구였으면 그 문을 돌려준다.
+     글자가 아직 나오는 중이면 그 SPACE 는 이 줄을 다 보이기만 합니다 (손맛 J1) */
   function advance() {
+    if (typer.on) { finishType(); return null; }
     if (state.idx < state.lines.length - 1) { state.idx++; render(); return null; }
     const door = state.door;
     close();
@@ -220,7 +309,8 @@
     if (state.target) state.target.busy = false;
     state.open = false; state.target = null; state.door = null;
     state.learnAt = new Map(); state.echoAt = -1;
-    el.box.classList.remove('is-open', 'is-rumor', 'is-echo');
+    stopType();
+    el.box.classList.remove('is-open', 'is-rumor', 'is-echo', 'is-flash');
     document.body.classList.remove('is-talk');
   }
 
@@ -325,6 +415,7 @@
     RUMORS, learned, init, open, advance, close, talkTo, lookAt, learn, learnAll, hasNews, hasStory, setMe, setCast,
     reset, has, avail, renderNotes,
     isOpen: () => state.open,
+    typing: () => typer.on,              // 글자가 아직 나오는 중인가 (손맛 J1)
     target: () => state.target,          // 지금 말을 걸고 있는 사람 (요엘의 수첩이 봅니다)
     count: () => learned.length,
     where: () => Object.assign({}, heardAt),   // 소문마다 들은 장소 — 여러 날짜리 회차가 함께 저장합니다

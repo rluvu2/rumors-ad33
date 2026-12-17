@@ -14,6 +14,10 @@
    시작 영상(start.mp4)의 소리는 쓰지 않습니다 — 영상은 늘 음소거입니다.
 
    브라우저 정책상 사용자가 화면을 한 번 건드려야 소리가 시작됩니다.
+
+   파일 없이 그 자리에서 합성하는 짧은 소리도 있습니다 (README «손맛 · 읽힘 · 마찰») —
+     blip(목소리, 몇째 글자)  대사가 한 글자씩 나올 때 (J1) · chime() 새 소문 (J4)
+     thud() 걸을 범위 · 닫힌 길목에서 돌려세울 때 (J6) · tok() 길게 누르기 고리가 다 찼을 때 (J6)
    ══════════════════════════════════════════ */
 (() => {
   'use strict';
@@ -82,6 +86,7 @@
   function unlock() {
     if (unlocked) return;
     unlocked = true;
+    synth();                                             // 합성 소리의 판도 이 손길에 엽니다
     if (currentKey) playBgm(currentKey, true);
   }
 
@@ -120,6 +125,7 @@
      브라우저가 첫 자동 재생을 막았을 때, 사용자가 화면을 처음 건드리는 순간
      이걸로 되살립니다 (unlock 은 한 번 부르고 나면 다시 걸어 주지 않으므로 따로 둡니다) */
   function resume() {
+    if (AC && AC.state === 'suspended' && audible()) AC.resume().catch(() => {});
     if (!audible() || !vol.bgm || !currentKey) return;
     if (current || pending) return;                      // 이미 나고 있거나 우는 중
     playBgm(currentKey, true);
@@ -145,6 +151,68 @@
     if (stepT >= (running ? 0.24 : 0.36)) { stepT = 0; play('step', 0.7); }
   }
 
+  /* ══════════════════════════════════════════
+     합성 소리 — 파일 없이 그 자리에서 만드는 짧은 소리 (손맛 J1 · J4 · J6)
+     난수를 쓰지 않습니다 — 자동 주행이 씨앗으로 묶어 둔 Math.random 의 차례를 건드리지 않게
+     ══════════════════════════════════════════ */
+  let AC = null;
+  function synth() {
+    if (!audible() || !vol.sfx) return null;
+    if (!AC) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      try { AC = new C(); } catch (e) { return null; }
+    }
+    if (AC.state === 'suspended') AC.resume().catch(() => {});
+    return AC.state === 'running' ? AC : null;
+  }
+  /* f Hz 에서 f2 Hz 로(있으면), dur 초. gain 에 효과음 볼륨이 곱해집니다 */
+  function tone(f, dur, type, gain, delay, f2) {
+    const a = synth();
+    if (!a) return;
+    const t0 = a.currentTime + (delay || 0);
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f, t0);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain * vol.sfx), t0 + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+  /* 목소리 — 아이는 높게, 여인은 가운데, 노인은 낮고 드물게, 군인 · 로마 사람은 짧고 딱딱하게, 제사장 · 서기관은 낮고 둥글게.
+     every — 몇 글자에 한 번 울리나 */
+  const VOICE = {
+    child:   { f: 860, type: 'square',   dur: 0.03,  g: 0.035, every: 2 },
+    woman:   { f: 600, type: 'triangle', dur: 0.04,  g: 0.10,  every: 2 },
+    man:     { f: 330, type: 'triangle', dur: 0.042, g: 0.11,  every: 2 },
+    old:     { f: 240, type: 'triangle', dur: 0.055, g: 0.10,  every: 3 },
+    soldier: { f: 190, type: 'square',   dur: 0.028, g: 0.035, every: 2 },
+    priest:  { f: 270, type: 'sine',     dur: 0.06,  g: 0.14,  every: 2 }
+  };
+  /* 그림(char)의 앞머리로 목소리를 고릅니다 (assets/images/8_characters). 예수의 말씀은 소리 없이 — null */
+  function voiceOf(ch) {
+    if (!ch || ch === 'b01_jesus') return null;
+    const p = String(ch).split('_')[0];
+    if (/^(g08|g09|p0)$/.test(p)) return 'child';
+    if (/^(g05|g06|b19)$/.test(p)) return 'old';
+    if (/^(g22|g23|g24|g25|b17|p2|p3)$/.test(p)) return 'soldier';
+    if (/^(b02|b03|g02|g28|g30)$/.test(p)) return 'woman';
+    if (/^(g16|g17|g18|g19|g20|g21|g27|b18)$/.test(p)) return 'priest';
+    return 'man';
+  }
+  function blip(kind, k) {
+    const v = VOICE[kind];
+    if (!v || (k % v.every)) return;
+    const wob = 1 + (((k * 7) % 5) - 2) * 0.03;          // 글자마다 높이가 조금씩 — 말소리처럼
+    tone(v.f * wob, v.dur, v.type, v.g);
+  }
+  const chime = () => { tone(784, 0.14, 'triangle', 0.16); tone(1175, 0.24, 'triangle', 0.14, 0.09); };
+  const thud  = () => { tone(150, 0.15, 'sine', 0.34, 0, 70); };
+  const tok   = () => { tone(820, 0.06, 'sine', 0.2); tone(1640, 0.03, 'triangle', 0.05); };
+
   NS.Audio = { unlock, resume, playBgm, stopBgm, play, step, setVolume, setMuted, toggleMute, isOn,
+               blip, chime, thud, tok, voiceOf,
                BGM, SFX, vol, nowPlaying: () => currentKey };
 })();
