@@ -1331,6 +1331,7 @@ body.is-joel .brief__k--rumor{display:none;}   /* 요엘에게는 소문 수첩�
   #titleMenu .menu__item::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,44px);
                                 transform:translateY(-50%);}
   .brief__go,.qcard__go,.mini__go,.rep__go,.book__close{min-height:44px;}
+  .mini__b{min-height:44px;}                                   /* 흠 검사의 «사들인다 · 물린다» (손맛 J7) */
   .rep__b{min-height:44px;}
   .rep__b i,.rep__go .k{display:none;}                 /* 숫자 열쇠는 손가락 기기에 없습니다 */
   .rep__b.is-sel{border-color:#4A574E;background:#1A211C;box-shadow:none;}   /* 짚어 둔 칸은 열쇠판에서만 */
