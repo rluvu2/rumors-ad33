@@ -211,6 +211,11 @@
      그동안 main.js 는 곁의 사람과 물건 위에 «…» · «?» 를 띄우지 않습니다 — 눌러도 말이 걸리지 않는데 걸린다고 알리면 안 되니까요 */
   const grabbers = [];
   const grabs = () => !!(cut.s || act.n || (scene.on && !scene.paused && !scene.still) || grabbers.some(f => f()));
+  /* 쪽지 넘기기 다음으로 먼저 묻는 손 — 여느 SPACE 의 뜻이 통째로 다른 이야기 (예수의 «보기»). 참이면 길게 누르기도 띠도 건너뜁니다 */
+  const firsts = [];
+  /* «살펴보기» 단추가 밝아지는 까닭 — 고리 말고도 (내 차례의 말 · 볼 사람) */
+  const glows = [];
+  const glowing = () => (scene.on && !scene.paused && scene.turn === 'say' && !scene.full) || glows.some(f => f());
 
   /* ══════════════════════════════════════════
      과제 — post · listen · decide
@@ -856,6 +861,7 @@
     const g = Game();
     if (!g) return false;
     g.onAct(cutPress);
+    g.onAct(() => firsts.some(f => f()));
     g.onAct(actPress);
     g.onAct(pull);
     g.onTick((dt, free) => {
@@ -891,6 +897,7 @@
     },
     coach: f => { coaches.push(f); }, coachLine,
     grab: f => { grabbers.push(f); }, grabs,       // 그 이야기의 손짓이 SPACE 를 쥐고 있는 동안 참 (베드로의 깨어 있기)
+    first: f => { firsts.push(f); }, glow: f => { glows.push(f); }, glowing,
     npcAt, findNpc,
     all: () => Object.keys(stories)
   };

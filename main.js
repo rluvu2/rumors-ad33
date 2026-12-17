@@ -1054,7 +1054,7 @@
     Joel.begin(castId);                            // 요엘의 회차면 가지·수첩을 새로 깝니다
     resetPeople();
     toastClear();                                  // 지난 회차의 혼잣말이 새 회차 첫 화면에 뜨지 않게
-    glanceT = 0; glancer = null; lift = 0;           // 지난 회차의 «지나가며 본다» · 들어 올린 카메라
+    glanceT = 0; glancer = null; lift = 0; eyed = null;   // 지난 회차의 «지나가며 본다» · 들어 올린 카메라 · 눈길
     /* 여러 날짜리 회차는 남겨 둔 날의 아침 장소에서 엽니다 (js/quest.js 의 dayStart) */
     /* opt.day — 아무 날로 시작 (debug 의 JR.Dbg.start) */
     const day = opt && opt.day != null ? opt.day : null;
@@ -1226,7 +1226,8 @@
     };
     if (onStick) { input.ax = stick.ax; input.ay = stick.ay; }
     const bodies = npcs.filter(n => !bodiless(n));   // 그림 없는 자리 · 바닥에 편 것은 몸이 없어 아무도 막지 않습니다
-    Actors.updatePlayer(w, player, dt, input, bodies);
+    /* 걸음을 이야기가 대신 쥐는 동안 (JR.Game.drive — 나귀 · 끌려가는 길) 열쇠는 걸음이 되지 않습니다 */
+    if (!gameH.drive.some(f => f(dt, free))) Actors.updatePlayer(w, player, dt, input, bodies);
     Snd.step(dt, player.moving, input.run);
     dustTick(dt, w, input.run);                // 발밑 먼지 (손맛 J2)
     coachTick(dt, free);                       // 화면 아래 한 줄 길잡이 · 그 위 쪽지
@@ -1326,7 +1327,8 @@
   let cheerT = 0, flagWait = false;
   let lockT = 0;                               // 장면 효과로 발이 묶인 남은 초 (JR.Game.lock)
   let shakeT = 0, shakeA = 0;                  // 화면 흔들림 남은 초 · 세기(px) (JR.Game.shake)
-  const gameH = { act: [], tick: [], draw: [], floor: [] };   // 이야기 틀이 건 손 (JR.Game.onAct · onTick · onDraw · onFloor)
+  const gameH = { act: [], tick: [], draw: [], floor: [], drive: [] };   // 이야기 틀이 건 손 (JR.Game.onAct · onTick · onDraw · onFloor · drive)
+  let eyed = null;                             // 지금 눈길이 머문 사람 (JR.Game.eye — 예수의 «보기»). 멀어도 · 무리 속이어도 이름표가 섭니다
 
   /* ══════════════════════════════════════════
      6. 그리기
@@ -1354,8 +1356,8 @@
 
   /* 멀면 옅고 가까우면 진하게. 옵션에서 «늘 보여 주기» 를 켜면 항상 1 */
   function tagAlpha(e) {
-    if (e.isPlayer) return playerTagAlpha();
-    if (show.name) return 1;
+    if (e.isPlayer) return e.noTag ? 0 : playerTagAlpha();
+    if (show.name || e === eyed) return 1;
     const d = distTo(e);
     if (d <= TAG_NEAR) return 1;
     if (d >= TAG_FAR) return 0;
@@ -1566,10 +1568,10 @@
     const cand = [];
     for (const d of draws) {
       const e = d.ent;
-      if (!e || mute(e) || (e.crowd && e !== near) || tagAlpha(e) <= 0.02) continue;   // drawTags 가 어차피 그리지 않는 것
+      if (!e || mute(e) || (e.crowd && e !== near && e !== eyed) || tagAlpha(e) <= 0.02) continue;   // drawTags 가 어차피 그리지 않는 것
       const tw = Math.ceil(ctx.measureText(e.name).width) + 9;
       cand.push({ e, x: e.x - ox + e.w / 2 - tw / 2, y: headTop(e) - oy - 15, w: tw,
-                  rank: e === near ? 0 : goal.has(e) ? 1 : e.isPlayer ? 3 : 2, d: e.isPlayer ? 0 : distTo(e) });
+                  rank: e === near || e === eyed ? 0 : goal.has(e) ? 1 : e.isPlayer ? 3 : 2, d: e.isPlayer ? 0 : distTo(e) });
     }
     cand.sort((p, q) => (p.rank - q.rank) || (p.d - q.d));
     const kept = [], room = new Set();
@@ -1584,14 +1586,14 @@
   function drawTags(e, ox, oy, focused, t) {
     /* 대로에 늘어선 군중은 이름표를 달지 않습니다 — 열두 장이 한꺼번에 포개지면
        정작 찾아가야 할 사람(옆에 선 노인)의 이름이 묻힙니다. 바로 앞에 섰을 때만 답니다 */
-    if (e.crowd && !focused) return;
+    if (e.crowd && !focused && e !== eyed) return;
     const a = tagAlpha(e);
     if (a <= 0.02) return;
     const cx = e.x - ox + e.w / 2;
     let by = headTop(e) - oy - 3;
 
     ctx.globalAlpha = a;
-    nameplate(e.name, cx, by, tagColor(e), focused);
+    nameplate(e.name, cx, by, tagColor(e), focused || e === eyed);
     by -= 13;
 
     if (focused) drawBubble(cx, by, t);
@@ -1768,7 +1770,7 @@
     const near = rc ? rc.npc : null;
     const nearObj = rc && handsFree ? rc.obj : null;
     /* 길게 누르기 대상 앞에서도 «살펴보기» 단추가 밝아집니다 (js/story.js 의 act) */
-    paintPad(handsFree && !!(near || nearObj || (NS.Story && NS.Story.peek().act)));
+    paintPad(handsFree && !!(near || nearObj || (NS.Story && (NS.Story.peek().act || NS.Story.glowing()))));
     /* 말풍선이 톡 (손맛 J3) — 말 걸 상대가 바뀐 순간을 적어 둡니다 */
     const popKey = near || nearObj || null;
     if (popKey !== popWas) { popWas = popKey; popT = t; }
@@ -1776,6 +1778,7 @@
     const edges = new Set([player]);
     for (const s of goalSpots(w)) if (s.n) edges.add(s.n);
     if (near) edges.add(near);
+    if (eyed) edges.add(eyed);
     const opt = { heroImg, sheetMode, edge: false };
     for (const d of draws) {
       if (d.obj) A.draw(ctx, d.obj.a, d.dx, d.dy);
@@ -2115,6 +2118,19 @@
     cell: () => ({ c: Math.floor((player.x + player.w / 2) / TILE), r: Math.floor((player.y + player.h / 2) / TILE) }),
     near: () => nearbyNpc(),                   // 지금 SPACE 가 닿을 사람 (없으면 null)
     held: k => held.has(k),                    // 화면의 «살펴보기» 단추도 press('Space') 로 들어와 같은 자리에 적힙니다
+    /* 손이 무엇이든 누르고 있나 — 걷는 열쇠 · SPACE · 조이스틱에 얹은 엄지. «손을 떼고» 를 셉니다 (맡기는 말 · 잠잠히 있기) */
+    hands: () => stick.id !== null || ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space'].some(k => held.has(k)),
+    /* 지금 누르고 있는 쪽 — 길이 1. 걸음이 내 것이 아닐 때 눈길을 옮깁니다 (없으면 null) */
+    aim: () => {
+      if (stick.mag > STICK.dead) return { x: stick.ax, y: stick.ay };
+      const x = (held.has('KeyD') ? 1 : 0) - (held.has('KeyA') ? 1 : 0), y = (held.has('KeyS') ? 1 : 0) - (held.has('KeyW') ? 1 : 0);
+      const d = Math.hypot(x, y);
+      return d ? { x: x / d, y: y / d } : null;
+    },
+    drive: f => { gameH.drive.push(f); },      // 참을 돌려주는 동안 걸음은 이야기의 것 — f(dt, free) 가 player 를 직접 옮깁니다
+    eye: n => { eyed = n || null; },           // 눈길이 머문 사람 — 이름표를 늘 세우고 금테를 두릅니다
+    top: n => headTop(n),                      // 그림 꼭대기 — 머리 위에 무엇을 얹을 자리
+    view: () => ({ x: cam.x, y: cam.y, w: VW, h: VH }),
     moving: () => player.moving,
     toast: (head, text, foot, now) => toast(head == null ? meShort : head, text, foot, now),
     lock: s => { lockT = Math.max(lockT, s || 0); held.clear(); padClear(); paintCaps(); },
