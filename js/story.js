@@ -614,7 +614,7 @@
         const m = n.moves[k];
         touch(n);
         if (!n.was) n.was = { mode: n.mode, path: n.path, speed: n.speed, vanish: n.vanish };
-        if (m.vanish) n.vanish = true;
+        n.vanish = !!(m.vanish || n.was.vanish);
         Object.assign(n, { moveAt: k, mode: 'march', go: true, arrived: false, pathIdx: 0, stuckT: 0, speed: m.speed || n.was.speed || 40,
                            path: m.path.map(([c, r]) => ({ x: c * TILE + (TILE - n.w) / 2, y: r * TILE + TILE - n.h - 6 })) });
       }
