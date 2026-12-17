@@ -620,6 +620,11 @@ body.is-quiet .mmap__l--news{display:none;}
 .qcard__t{margin-top:6px;font-size:13.5px;font-weight:600;line-height:1.4;color:var(--parch);}
 .qcard__say{margin:7px 0 0;font-size:11.5px;line-height:1.7;color:#98A29A;white-space:pre-line;}   /* 글에 적어 둔 줄바꿈(\n)을 그대로 */
 .qcard__say:empty{display:none;}
+/* 한 줄씩 서는 카드 (js/quest.js 의 stand) — «일곱 줄» 과 같은 걸음. 한 번 더 누르면 남은 줄을 한꺼번에 */
+.qcard__say.is-stand{color:#C9D1C7;}
+.qcard__say.is-stand .qcard__row{display:block;animation:lineIn .7s ease both;}
+.qcard__say.is-stand.is-all .qcard__row{animation:none;}
+@media (prefers-reduced-motion:reduce){ .qcard__say.is-stand .qcard__row{animation:none;} }
 .qcard__link{margin:11px 0 9px;text-align:center;font-size:14px;color:var(--gold);
              animation:qcDrop 1.2s ease-in-out infinite;}
 .qcard__how{margin-top:5px;font-size:10.5px;line-height:1.55;color:#93A197;}

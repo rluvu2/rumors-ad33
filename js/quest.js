@@ -28,6 +28,9 @@
      card   true 면 끝냈을 때 화면을 덮는 카드 한 장으로 매듭짓습니다 (sets 를 단 일도 그렇습니다).
             적지 않으면 «할 일» 띠의 ✓ 와 혼잣말로만 지나갑니다
      lab    card 로 매듭지을 때 카드 맨 위 한 줄 (적지 않으면 «낮 할 일 3/8 완료»)
+     head   카드에 띄울 제목 (적지 않으면 title) — «할 일» 띠에 미리 보이면 안 되는 말
+     stand  true 면 카드의 글을 한 줄씩 세웁니다(줄마다 «톡», 인물 고르기의 «일곱 줄» 과 같은 걸음).
+            저절로 닫히지 않고, 다 서기 전의 SPACE 는 남은 줄을 한꺼번에 세웁니다 — 하나씩 맞춰 보는 대목
 
    새 인물의 하루를 넣으려면 PLANS 에 인물 id(js/cast.js)로 한 덩이 더하면 됩니다.
 
@@ -1173,6 +1176,7 @@
   }
   function userCloseCard() {
     if (!now || now.kind === 'choice' || !armed()) return false;   // 갈림길은 대답을 골라야 닫힙니다
+    if (now.stand && !standUp()) { el.qS.classList.add('is-all'); return false; }   // 아직 서는 중 — 남은 줄을 한꺼번에
     closeCard();
     return true;
   }
@@ -1218,6 +1222,7 @@
   function tick(dt, busy) {
     if (now) {                                 // 카드가 떠 있는 동안은 판정을 멈춘다
       if (cardT > 0) { cardT -= dt; if (cardT <= 0) closeCard(); }
+      if (now && now.stand) standTick();       // 한 줄씩 서는 카드 — 설 때마다 «톡»
       return;
     }
     if (brief) return;
@@ -1446,12 +1451,43 @@
   function openDoneCard(s) {
     if (!el.card) return;
     const say = txt(s.say) || '';
-    now = { kind: 'done' }; cardT = say ? Math.max(6, cheerFor(s) + 2) : 6; stamp();
+    /* 한 줄씩 서는 카드(stand)는 저절로 닫히지 않습니다 — 넷을 맞춰 보는 데 8초는 짧으니까요 */
+    now = { kind: 'done', stand: !!s.stand }; cardT = s.stand ? 0 : say ? Math.max(6, cheerFor(s) + 2) : 6; stamp();
     el.qLab.textContent = s.lab || doneLab(s);
-    el.qT.textContent = s.title;
-    el.qS.textContent = say;
+    el.qT.textContent = txt(s.head) || s.title;
+    standSay(el.qS, say, !!s.stand);
     el.card.classList.add('is-on');
     if (NS.Audio) NS.Audio.play('quest', 0.9);
+  }
+
+  /* 한 줄씩 (stand) — 첫 줄은 STAND_0 초 뒤, 그다음은 STAND_T 초마다 섭니다. 설 때마다 나무를 두드리는 «톡» (js/audio.js 의 tok).
+     움직임 줄이기 설정이면 처음부터 다 선 채로, 소리 없이 */
+  const STAND_T = 0.75, STAND_0 = 0.35;
+  let standN = 0, standRung = 0;              // 줄 수 · 소리를 낸 줄 수
+  function standSay(box, say, on) {
+    box.classList.remove('is-stand', 'is-all');
+    standN = 0; standRung = 0;
+    if (!on) { box.textContent = say; return; }
+    box.textContent = '';
+    const rows = say.split('\n');
+    rows.forEach((t, i) => {
+      const r = document.createElement('span');
+      r.className = 'qcard__row'; r.textContent = t || '\u00a0';
+      r.style.animationDelay = (STAND_0 + i * STAND_T).toFixed(2) + 's';
+      box.appendChild(r);
+    });
+    box.classList.add('is-stand');
+    standN = rows.length;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { box.classList.add('is-all'); standRung = standN; }
+  }
+  const standAll = () => el.qS.classList.contains('is-all');
+  const standUp = () => !standN || standAll() || (performance.now() - shownAt) / 1000 >= STAND_0 + standN * STAND_T + 0.4;
+  function standTick() {
+    const t = (performance.now() - shownAt) / 1000;
+    while (standRung < standN && (standAll() || t >= STAND_0 + standRung * STAND_T)) {
+      standRung++;
+      if (!standAll() && NS.Audio && NS.Audio.tok) NS.Audio.tok();
+    }
   }
 
   /* 해 질 녘 — 낮에 놓친 일을 보여 준다 (밤의 첫 할 일은 카드를 닫으면 «할 일» 띠가 번쩍이며 짚습니다) */
