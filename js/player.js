@@ -49,6 +49,7 @@
       mount: d.mount || null,                  // mount:"x15_donkey" — 타고 있는 짐승 (종려주일의 나귀 탄 사람)
       carry: d.carry || null,                  // carry:"x27_small_jar" — 머리에 인 짐 (물 한 동이를 가지고 가는 사람)
       sit: !!d.sit,                            // sit:true — 바닥에 앉은 사람 (걷는 동안에는 일어섭니다)
+      lie: !!d.lie,                            // lie:true — 바닥에 누운 사람 (죽은 사람과 같이 된 파수꾼 — 마 28:4). dir 은 머리 쪽
       days: d.days || null,                    // days:[5,6] — 그 일차에만 나오는 사람 (아삽의 여러 날)
       story: d.story || null,                  // story:{ asaph:{ 5:{ say, lines } } } — 회차·일차마다 다른 대사
       after: d.after || null,                  // after:'cleansed' — 그 일이 벌어진 뒤에야 나오는 사람
@@ -427,6 +428,7 @@
 
   /* 그림의 키 — 이름표와 말풍선을 얹을 높이 (main.js 의 headTop) */
   function tall(e) {
+    if (e.lie) return 22;                      // 누운 사람 — 이름표는 바닥 가까이
     if (e.char) return (e.mount ? rideTall(e) : A.CHARS[e.char].h - sunk(e)) + (e.carry ? LOAD.h - LOAD.over : 0);
     return e.sprite ? A.ATLAS[e.sprite].h : 29;
   }
@@ -479,6 +481,17 @@
     if (e.char) {
       const m = A.CHARS[e.char], k = sunk(e);
       const dx = Math.round(footX - m.w / 2), dy = Math.round(footY - m.h + 2 - bob);
+      /* 누운 사람 — 선 그림 한 벌을 눕혀 그립니다. 머리는 dir 쪽(left · 그 밖은 right), 몸 아래 끝이 발치 칸의 바닥에 닿게 */
+      if (e.lie) {
+        const left = e.dir === 'left';
+        shadow(ctx, footX, footY, m.h - 10);
+        ctx.save();
+        ctx.translate(Math.round(footX), Math.round(footY - 11));
+        ctx.rotate(left ? -Math.PI / 2 : Math.PI / 2);
+        A.drawChar(ctx, e.char, 'down', -m.w / 2, -m.h / 2);
+        ctx.restore();
+        return;
+      }
       if (e.mount) {                             // 짐승을 발치에, 사람은 그 등 위에
         /* 한 장 그림 — 방향마다 한 장(정면 · 측면 · 후면). 나귀 자리가 x15_donkey 와 같아 발치도 그대로입니다 */
         const art = rideArt(e);
