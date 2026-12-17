@@ -102,9 +102,11 @@
       span: '준비 중', ready: false
     },
     {
-      id: 'todo7', name: '???', role: '다음 사람', age: null, tag: '여섯 번째 이야기',
-      sprite: null, sheet: null, start: null,
-      dist: null, knows: null,
+      id: 'mary', name: '막달라 마리아', short: '마리아', role: '갈릴리에서 따라온 여인', age: null, tag: '여섯 번째 이야기',
+      /* 전용 그림 없음 — 성경 인물 그림을 그대로 빌려 씁니다 */
+      sprite: 'b03_mary_magdalene', sheet: null, start: null,
+      dist: '갈릴리에서부터 섬김 · 무덤에서 이름이 불림',
+      knows: '받은 것을 안다. 그분은 «선생님» 까지',
       line: SOON, brief: '',
       span: '준비 중', ready: false
     },
