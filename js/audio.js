@@ -7,7 +7,7 @@
      bgm_title.mp3   시작 화면 (지금 들어 있는 곡)
      bgm_alley.mp3   bgm_market.mp3  bgm_temple.mp3
      bgm_gate.mp3    bgm_grove.mp3   bgm_roof.mp3
-     sfx_step.wav    sfx_talk.wav    sfx_door.wav    sfx_quest.wav
+     sfx_step.wav    sfx_talk.wav    sfx_door.wav    sfx_quest.wav   sfx_cock.wav
 
    장소가 바뀌면 곡은 곧바로 멈추고, 그 장소의 파일이 있으면 새로 겁니다.
    (파일이 아직 없는 장소는 조용해집니다)
@@ -33,7 +33,8 @@
     shore:  'bgm_grove.mp3'           // 디베랴 호숫가 — 성 밖의 곡
   };
   const SFX = { step: 'sfx_step.wav', talk: 'sfx_talk.wav', door: 'sfx_door.wav',
-                quest: 'sfx_quest.wav' };     // 할 일 하나를 끝냈을 때
+                quest: 'sfx_quest.wav',       // 할 일 하나를 끝냈을 때
+                cock: 'sfx_cock.wav' };       // 먼 데서 우는 닭 (베드로 8일차 깊은 밤)
 
   const cache = {};                 // 파일 이름 -> Audio (없으면 null)
   let unlocked = false;             // 브라우저는 사용자가 한 번 건드려야 소리를 낸다
