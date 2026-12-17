@@ -20,6 +20,10 @@
    그 좌표만 다시 잡아 주면 됩니다 — box 는 부위를 가리키는 상자(칸 단위 x,y,너비,높이).
 
    여는 곳: js/map.js 의 오브젝트에 game:"blemish" 를 적으면 그 앞에서 SPACE 로 열립니다.
+
+   사는 쪽 (opts.side:'buy') — 베드로가 유월절 양을 고릅니다 (출 12:5 «흠 없고 일 년 된 수컷»).
+   파는 쪽의 눈으로 익힌 것을 사는 쪽에서 — 세겔도 다섯 마리 셈도 없이, 흠 없는 한 마리를 찾을 때까지.
+   흠을 놓치고 고르면 물려서 다시 고릅니다(rec.sent — 물린 양). 첫 마리는 늘 흠이 있고, 다섯째부터는 흠이 없습니다
    ══════════════════════════════════════════ */
 (() => {
   'use strict';
@@ -85,6 +89,7 @@
   let round = 0, coin = 0, right = 0;
   let beast = null, flaws = null, seen = null, looks = 0, sel = 0;
   let phase = 'look';                          // 'look' | 'result' | 'end'
+  let side = false, sent = 0, took = false;    // 사는 쪽인가 · 흠을 놓치고 골랐다가 물린 양 · 골랐나
 
   const rd = id => document.getElementById(id);
   const pick = a => a[(Math.random() * a.length) | 0];
@@ -97,6 +102,7 @@
       ask: rd('miniAsk'), buy: rd('miniBuy'), no: rd('miniNo'),
       go: rd('miniGo'), hint: rd('miniHint')
     };
+    el.ttl = el.root && el.root.querySelector('.mini__ttl');
     if (!el.grid) return;
     PARTS.forEach((p, i) => {
       const b = document.createElement('button');
@@ -115,10 +121,14 @@
   /* ══════════════════════════════════════════
      열고 닫기
      ══════════════════════════════════════════ */
-  function start(onDone) {
+  function start(onDone, opts) {
     if (!el.root) return;
     open = true; done = onDone || null;
     round = 0; coin = 0; right = 0;
+    side = !!(opts && opts.side === 'buy'); sent = 0; took = false;
+    if (el.ttl) el.ttl.textContent = side ? '양을 고른다' : '흠 검사';
+    el.buy.lastChild.nodeValue = side ? '이 양으로 한다' : '사들인다';
+    el.no.lastChild.nodeValue = side ? '다른 양을 본다' : '물린다';
     el.root.classList.add('is-on');
     newRound();
   }
@@ -128,14 +138,15 @@
     open = false;
     el.root.classList.remove('is-on');
     const cb = done; done = null;
-    if (finished && cb) cb({ coin, right, rounds: ROUNDS });
+    if (finished && side && NS.Quest) NS.Quest.rec('sent', sent);
+    if (finished && cb) cb({ coin, right, rounds: side ? round : ROUNDS, sent });
   }
 
   function newRound() {
     round++;
-    beast = pick(BEASTS);
+    beast = side ? BEASTS[0] : pick(BEASTS);
     flaws = new Set();
-    if (Math.random() < FLAW_ODDS) {
+    if (side ? round === 1 || (round < ROUNDS && Math.random() < FLAW_ODDS) : Math.random() < FLAW_ODDS) {
       const pool = PARTS.map(p => p.id);
       const n = Math.random() < 2 / 3 ? 1 : 2;     // 흠 있는 것 가운데 셋에 하나는 흠이 둘
       for (let i = 0; i < n && pool.length; i++)
@@ -205,6 +216,7 @@
   function judge(buy) {
     if (phase !== 'look') return;
     const bad = flaws.size > 0;
+    if (side) { choose(buy, bad); return; }
     const ok = buy ? !bad : bad;
     if (ok) right++;
     coin += buy ? (bad ? PAY.flawBuy : PAY.cleanBuy)
@@ -222,8 +234,25 @@
     paint();
   }
 
+  /* ── 사는 쪽 — 이 양으로 하거나, 다른 양을 보거나 ── */
+  function choose(this1, bad) {
+    const list = PARTS.filter(p => flaws.has(p.id)).map(p => p.flaw).join(' · ');
+    const ok = this1 ? !bad : bad;
+    if (this1 && bad) sent++;
+    took = this1 && !bad;
+    el.res.textContent = took ? '흠 없고 일 년 된 수컷이다. 줄을 건네받는 동안에도 소리를 내지 않는다.'
+      : this1 ? `요한이 부른다 — «여기 좀 보게.» ${list}. 물리고 다시 고른다.`
+      : bad ? `잘 보았다 — ${list}. 다른 양을 본다.`
+      : '흠을 찾지 못했는데 지나쳤다. 다른 양을 본다.';
+    el.res.className = 'mini__res ' + (ok ? 'is-ok' : 'is-bad');
+    phase = 'result';
+    if (NS.Audio) NS.Audio.play(ok ? 'quest' : 'door', 0.8);
+    paint();
+  }
+
   /* ── 다음 마리 · 결산 · 닫기 ── */
   function next() {
+    if (phase === 'result' && side) { if (took) close(true); else newRound(); return; }
     if (phase === 'result') {
       if (round >= ROUNDS) { phase = 'end'; paintEnd(); return; }
       newRound(); return;
@@ -249,11 +278,12 @@
     el.n.textContent = `${Math.min(round, ROUNDS)} / ${ROUNDS} 마리`;
     el.coin.textContent = `${coin >= 0 ? '+' : ''}${coin} 세겔`;
     el.coin.className = 'mini__coin ' + (coin < 0 ? 'is-bad' : 'is-ok');
+    if (side) { el.n.textContent = `${round} 번째 양`; el.coin.textContent = sent ? `물린 양 ${sent}` : ''; el.coin.className = 'mini__coin is-bad'; }
     el.beast.textContent = beast ? beast.name : '';
     el.looks.textContent = res || end ? '' : `살펴보기 ${looks}번 남음`;
     if (el.tip) {
       el.tip.textContent = end ? ''
-        : res ? '흠이 있던 자리에 붉은 상자가 붙었습니다. 그림의 그 점이 흠입니다.'
+        : res ? (flaws.size ? '흠이 있던 자리에 붉은 상자가 붙었습니다. 그림의 그 점이 흠입니다.' : '')
         : looks > 0 ? `그림을 눈으로 훑어 흠을 찾으세요. 살펴본 곳에만 상자가 붙습니다 — 지금 고른 곳은 «${PARTS[sel].name}» (SPACE).`
                     : '더 살펴볼 수 없습니다. 눈으로 본 것만 믿고 셈하세요.';
     }
@@ -278,7 +308,8 @@
     el.go.textContent = '';
     const k = document.createElement('span');
     k.className = 'k'; k.textContent = 'SPACE — ';
-    el.go.append(k, end ? '좌판으로 돌아간다' : (round >= ROUNDS ? '오늘 몫을 셈한다' : '다음 마리'));
+    el.go.append(k, side ? (took ? '이 양을 데려간다' : '다른 양을 본다')
+      : end ? '좌판으로 돌아간다' : (round >= ROUNDS ? '오늘 몫을 셈한다' : '다음 마리'));
     /* 셈은 고르기 전에 보여 줍니다 — 흠 있는 것을 사들이면 크게 잃고, 물리면 덜 잃습니다.
        예전에는 첫 손해를 보고 나서야 값이 고르지 않다는 것을 알았습니다 */
     const pay = `사들인다 +${PAY.cleanBuy} (흠이면 ${PAY.flawBuy}) · 물린다 +${PAY.flawPass} (흠 없으면 ${PAY.cleanPass})`;
@@ -287,6 +318,8 @@
       : (looks > 0 ? (coarse ? `부위를 눌러 살펴봅니다 (두 번뿐) · ${pay}`
                              : `WASD·방향키로 부위를 옮기고 SPACE 로 살펴봅니다 (두 번뿐) · 1 ${pay.replace(' · 물린다', ' · 2 물린다')}`)
                    : `더 볼 수 없습니다 · ${coarse ? '' : '1 '}${coarse ? pay : pay.replace(' · 물린다', ' · 2 물린다')} — 확신이 서지 않으면 물리는 편이 덜 잃는다`);
+    if (side && !res) el.hint.textContent = coarse ? '부위를 눌러 살펴봅니다 (두 번뿐) · 흠이 하나라도 있으면 유월절 양이 되지 못합니다'
+      : 'WASD·방향키로 부위를 옮기고 SPACE 로 살펴봅니다 (두 번뿐) · 1 이 양으로 한다 · 2 다른 양을 본다';
   }
 
   /* ══════════════════════════════════════════
@@ -328,9 +361,9 @@
     key: k => { const c = live(); if (c) games[c].key(k); else key(k); },
     close: f => { const c = live(); if (c) games[c].close(f); else close(f); },
     has: name => name === 'blemish' || !!games[name],
-    earns: name => name === 'blemish' || !!(games[name] && games[name].earn),
+    earns: name => (name === 'blemish' ? !side : !!(games[name] && games[name].earn)),   // 사는 쪽(side)은 벌이가 아닙니다
     open: (name, onDone, opts) => {
-      if (name === 'blemish') { start(onDone); return; }
+      if (name === 'blemish') { start(onDone, opts); return; }
       const g = games[name];
       if (!g) return;
       cur = name;
