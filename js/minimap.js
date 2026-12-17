@@ -99,10 +99,12 @@
      문은 그림 한복판이 아니라 «앞에 서는 칸»(발판의 앞줄)을 자리로 씁니다
      ══════════════════════════════════════════ */
   const exitCache = new Map();
-  /* 회차 · 일차에 따라 열리고 닫히는 길목(js/map.js 의 opens)이 있어, 길 기억도 회차 · 일차마다 따로 둡니다 */
-  let exitFor = '';
+  /* 회차 · 덩이 · 깃발에 따라 열리고 닫히는 길목(js/map.js 의 opens)이 있어, 열린 모양이 달라지면 길 기억을 비웁니다.
+     날짜만 보면 같은 날의 다음 덩이(11a → 11b)에서 새로 열린 문을 모릅니다 */
+  let gated = null, exitFor = '';
   function freshExits() {
-    const Q = NS.Quest, key = `${(Q && Q.cast && Q.cast()) || ''}/${NS.Clock ? NS.Clock.dayNo() : ''}`;
+    if (!gated) gated = Object.values(W().MAPS).flatMap(m => m.portals).filter(p => p.who || p.days || p.after);
+    const key = gated.map(p => (W().opens(p) ? 1 : 0)).join('') + '/';
     if (key === exitFor) return;
     exitFor = key; exitCache.clear(); routeCache.clear();
   }
