@@ -1699,6 +1699,9 @@
     if (!plan) { hideAll(); return; }
     const s = step();
     const L = list();
+    /* 밤에서 시작하는 하루(닛시 8일차 · 베드로의 다락방)의 첫 0.5초 — 낮 할 일이 없는 낮입니다.
+       «해가 지기를 기다린다» 가 번쩍했다 사라지지 않게, 밤의 첫 할 일이 설 때까지 띠를 띄우지 않습니다 */
+    if (ph === 'day' && !L.length && !over && NS.Clock.isNight()) { el.goal.classList.remove('is-on'); sig = ''; return; }
     let no, title, how, way;
     /* 방금 끝낸 일 — 띠가 «✓ 끝냈다» 로 머무는 동안(cheer), 그리고 대화가 끝나기를 기다리는 동안에도
        띠는 끝낸 일을 붙들고 있습니다. 말을 거는 사이에 띠가 먼저 다음 일로 넘어가 버리면
