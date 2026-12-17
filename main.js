@@ -895,14 +895,16 @@
     if (!n) return false;
     return Math.abs((n.x + n.w / 2) - (player.x + player.w / 2)) <= PASS_NEAR;
   }
-  /* 멈춰 서서 본다 — 그 길이(초)를 돌려줍니다. js/quest.js 가 그동안 카드를 미룹니다 */
-  function glance(id) {
+  /* 멈춰 서서 본다 — 그 길이(초)를 돌려줍니다. js/quest.js 가 그동안 카드를 미룹니다.
+     side — 옆에 있는 나도 봅니다 (베드로의 뜰). 요엘의 행렬은 늘 위아래로만 — 그분은 요엘 위쪽 길을 지나갑니다 */
+  function glance(id, side) {
     const n = live().find(x => x.id === id);
     if (!n) return 0;
     if (glancer) glancer.busy = false;
     glancer = n;
     n.busy = true;
-    n.dir = player.y > n.y ? 'down' : 'up';    // 이쪽을 본다
+    const dx = player.x + player.w / 2 - n.x - n.w / 2, dy = player.y - n.y;
+    n.dir = side && Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');    // 이쪽을 본다
     glanceT = GLANCE;
     return GLANCE;
   }
@@ -2034,6 +2036,7 @@
     },
     /* 머리 위 말풍선 한 마디 — 대사창을 열지 않습니다 (빌라도 곁의 창 든 병사 «물러서라.») */
     bark: (n, text, s) => { if (n) barks.set(n, { text, left: s || BARK_HOLD }); },
+    glance: id => glance(id, true),            // 그 사람이 1.5초 멈춰 서서 나를 봅니다 (자막 띠의 줄에 look:'사람 id')
     objAt: (map, c, r) => { const wd = W.get(map); return wd ? wd.objs.find(o => o.c === c && o.r === r) || null : null; },
     talkOpen: () => Dlg.isOpen(),
     /* 작은 판을 연다 — 이야기의 할 일(goal:'mini')이 부릅니다 (js/story.js). 발이 묶이고 열쇠는 판이 받습니다 */

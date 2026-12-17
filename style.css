@@ -66,6 +66,9 @@ body.play{padding:0;display:grid;place-items:center;background:#0B0F0C;
    비율이 고정이 아니고, CSS 로는 셈할 수 없습니다. 여기서는 감싸는 칸이 그 크기에 딱 붙게만 둡니다 */
 .play .stage{width:max-content;}
 .play canvas{width:auto;height:auto;aspect-ratio:auto;}
+/* 눈물 — 그 할 일이 떠 있는 동안 화면이 젖어 흐려집니다 (할 일의 tears · js/story.js) */
+#screen{transition:filter 1.6s ease;}
+#screen.is-tears{filter:blur(2.4px) brightness(.88) saturate(.8);}
 /* 흠 검사의 짐승 그림도 캔버스라 위 규칙에 크기를 빼앗깁니다 — 이름으로 다시 돌려줍니다
    (휴대폰에서 그림이 커져 «사들인다 · 물린다» 단추가 판 밖으로 밀려났습니다) */
 .play .mini__pic{width:192px;height:192px;}

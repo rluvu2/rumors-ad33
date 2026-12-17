@@ -30,7 +30,9 @@
      decide  판결 카드 — 차례가 오면 곧바로 choice 카드가 뜹니다 (대답 넷까지 · lock · why · note · move)
      scene   장면만 흐르는 할 일 — 차례가 오면 곧바로 띠가 흐르고, 다 흐르면 끝
      act     길게 누르기 — 대상 앞에서 SPACE 를 누르고 있으면 고리가 차오르고, 다 차면 일이 됩니다
-     tail    따라가기 — 걷는 사람을 far 칸 안에서 따라갑니다. 멀어지면 서서 기다리고, 놓치면 rec.lost
+     tail    따라가기 — 걷는 사람을 far 칸 안에서 따라갑니다. 멀어지면 서서 기다리고, 놓치면 rec.lost.
+             min 을 달면 «멀찍이» — 그 안으로 다가서면 들킵니다(rec.seen). scene 은 곁에 있는 동안에만 흐릅니다
+     reach   칸까지 가기 — npc(자리) 곁 r 칸(기본 1.2) 안에 닿으면 끝. scene 을 달면 가는 동안 띠가 흐릅니다
      follow  데리고 가기 — 사람이 내 발자국을 밟아 뒤따르고, dest 자리에 닿으면 끝
      cut     장면 넘김 — 검은 쪽지 한 장으로 자리와 때를 옮깁니다
      tell    여럿에게 말하기 — 장소가 달라도 되는 meetSet
@@ -40,6 +42,8 @@
          act 의 mid (고리가 반쯤 찼을 때 깃발 · 끊김) · scene · 사람의 rename (이름표 바꾸기) · play 의 still (넘길 수 없는 띠)
          할 일의 times (같은 대상에 여러 번 길게 누르기) · 덩이의 escort (함께 걷는 사람들) · pen (그날 걸을 수 있는 칸)
          사람의 flat (바닥에 편 것) · thru (그려지지만 막지 않는 것) — main.js 의 bodiless
+         사람의 moves (일이 벌어질 때마다 다른 길로 걷기) · 줄의 look:'사람 id' (그 사람이 멈춰 서서 나를 본다 — 1.5초)
+         덩이의 sitAt (그 자리에 서면 바닥에 앉습니다) · 할 일의 tears (눈물로 흐려진 화면)
          카드가 떠 있거나 줄을 서 있으면 새 장면 · 장면 넘김을 열지 않습니다 (Quest.queued)
    ══════════════════════════════════════════ */
 (() => {
@@ -149,6 +153,8 @@
     const l = scene.lines[scene.i];
     if (l.mark) Q.mark(l.mark);
     if (l.fx || l.lock) fxRun(l.fx, l.lock);       // 번쩍임 · 흔들림 · 멈춤 (아래 «장면 효과»)
+    /* «돌이켜 보시니» — 그 사람이 1.5초 멈춰 서서 나를 봅니다 (요엘의 행렬과 같은 눈길 — main.js 의 glance) */
+    if (typeof l.look === 'string' && Game()) Game().glance(l.look);
     if (!el.root) return;
     const w = T(l.w);
     el.who.textContent = w;
@@ -273,6 +279,7 @@
   function untouch() {
     for (const n of touched) {
       n.stall = false; n.hushed = false; n.lightR = n.lightR0;
+      if (n.was) { Object.assign(n, n.was); n.was = null; n.moveAt = null; }
       if (n.tiedBy) { n.tied = false; n.tiedBy = false; }
     }
     touched.clear();
@@ -298,6 +305,8 @@
          mark   다 찼을 때 세우는 깃발 (사람을 들이고 내보냅니다 — after · goneAfter)
          say    그때 띄우는 혼잣말 쪽지      lit  불을 붙일 등잔 (덩이의 unlit)
          lightR 그 사람(모닥불)의 불빛 반지름을 이만큼으로 되살립니다 (닛시 10일차 밤 경비)
+         marks  [ … ] times 로 거듭 누를 때 차례마다 세우는 깃발 (그물이 한 번에 한 걸음씩 뭍으로 올라옵니다)
+         go     [c, r, 보는 쪽] 다 찼을 때 내가 그 칸으로 옮겨 섭니다 (배에서 뛰어내리기)
          label  고리 곁 글 (없으면 그 대상의 이름 — 이름표가 바뀌면 고리 곁 글도 따라 바뀝니다)
          scene  다 찼을 때 흘릴 자막 띠 (제비를 뽑자 들려오는 말 · 창 뒤의 말씀).
                 그 띠가 흐르는 동안은 다음 고리가 차지 않고, 할 일도 띠가 다 흐른 뒤에 끝납니다
@@ -360,8 +369,9 @@
   /* cut — 중간에서 끊겼다(mid.stop): 그 대상은 끝난 것으로 세되, 다 찼을 때의 말(say · scene)은 건너뜁니다 */
   function actDone(s, n, cut) {
     const g = Game(), a = n.act || {};
-    const say = Q.txt(actPart(s, a.say));
+    const say = Q.txt(actPart(s, a.say)), step = a.marks && a.marks[actTurn(s)];
     act.fill = 0; act.last = null; act.n = null;
+    if (step && !cut) Q.mark(step);
     if (s.rec && !cut) Q.rec(s.rec, 1);
     if (s.pass && NS.Clock && NS.Clock.push) NS.Clock.push(s.pass);
     if (s.times || s.till) {
@@ -379,6 +389,7 @@
     if (a.lightR != null) { touch(n); n.lightR = a.lightR; }
     if (NS.Audio) NS.Audio.play(cut ? 'door' : 'quest', 0.5);
     if (say && !cut) g.toast(null, say, null, !!s.times);
+    if (a.go && !cut) g.place([a.go[0], a.go[1]], a.go[2]);
     if (a.scene && !cut && !scene.on) play(a.scene, { owner: ACT_SAY });
     if (a.mark) Q.mark(a.mark); else Q.on('act', n.id);
   }
@@ -459,9 +470,16 @@
      far 를 넘어 lose 초(기본 4)가 지나면 «놓침» 이 rec.lost 에 하나 붙습니다 — 되찾으면 그대로 이어집니다.
      한 번은 곁에 섰던 뒤부터 셉니다 — 할 일을 막 받고 걸어가는 사이를 «놓쳤다» 로 적지 않게.
      마지막 표적이 길 끝에 닿으면 끝. 표적을 lead 로 따르는 사람들도 같이 서고 같이 걷습니다.
-       할 일 { goal:'tail', at, npc | legs:[{ at, npc }, …], far(칸, 기본 5), lose(초), lost:'놓쳤을 때 혼잣말' }
+       할 일 { goal:'tail', at, npc | legs:[{ at, npc }, …], far(칸, 기본 5), lose(초), lost:'놓쳤을 때 혼잣말',
+               ring, min, seen:'들켰을 때 혼잣말', scene }
+       ring   바닥에 동그라미를 그립니다 — far 는 금빛(이 안에 있어야 한다), min 을 달면 푸른빛(이 밖에 있어야 한다).
+              낮에는 바닥에, 어두울 때는 어둠 위에
+       min    «멀찍이 따라» (막 14:54). 이 칸 안으로 다가서면 무리가 서고 맨 뒤의 사람(표적)이 돌아섭니다 — rec.seen.
+              반 칸 남짓 물러나면 다시 걷습니다. 처음부터 안에 서 있었으면 한 번 벗어난 뒤부터 셉니다
+       scene  곁(far 안 · min 밖)에 있는 동안에만 흐르는 띠. 길과 띠가 둘 다 끝나야 할 일이 끝납니다 —
+              길이 먼저 끝나면 그 사람 곁에서 마저 듣고, 표적이 자리를 떴으면(vanish) 그대로 흐릅니다
      ══════════════════════════════════════════ */
-  const tail = { away: 0, told: false, seen: null };     // seen — 이 할 일에서 한 번은 곁에 섰다
+  const tail = { away: 0, told: false, seen: null, out: null, spot: false };     // seen — 이 할 일에서 한 번은 곁에 섰다 · out — 한 번은 min 밖에 있었다 · spot — 지금 들켰다
   const tailDone = new Set();
   const legsOf = s => s.legs || [{ at: s.at, npc: s.npc }];
   /* 지금 따르는 구간 — 아직 길 끝에 닿지 않은 첫 표적 */
@@ -469,17 +487,37 @@
     for (const L of legsOf(s)) { const n = npcAt(L.at, L.npc); if (n && !n.arrived) return { at: L.at, n }; }
     return null;
   }
+  /* 지금 곁에 있어야 할 사람 — 걷는 표적, 다 걸었으면 길 끝에 선 마지막 표적 (자리를 떴으면 없음) */
+  function tailHead(s) {
+    const L = legNow(s);
+    if (L) return L;
+    const z = legsOf(s)[legsOf(s).length - 1], n = npcAt(z.at, z.npc);
+    return n && !n.off ? { at: z.at, n } : null;
+  }
+  const tailGap = L => { const g = Game(); return g && g.map() === L.at && !L.n.off ? g.distTo(L.n) / TILE : Infinity; };
+  function beside(s) {                             // 띠가 흐르는 자리인가
+    const L = tailHead(s);
+    if (!L) return true;
+    const d = tailGap(L);
+    return d <= (s.far || 5) && !(s.min && d < s.min);
+  }
   Q.addGoal('tail', {
     met: s => tailDone.has(s),
     prog: s => legsOf(s).filter(L => { const n = npcAt(L.at, L.npc); return n && n.arrived; }).length,
-    targets: s => { const L = legNow(s); return L && !L.n.off ? [{ map: L.at, npc: L.n.id }] : []; }
+    targets: s => { const L = tailHead(s); return L && !L.n.off && !(s.ring && scene.owner === s && !scene.paused) ? [{ map: L.at, npc: L.n.id }] : []; }
   });
   function tailTick(dt, free) {
     const s = Q.step(), g = Game();
-    if (!s || s.goal !== 'tail' || !g || tailDone.has(s)) { tail.away = 0; tail.told = false; return; }
+    if (!s || s.goal !== 'tail' || !g || tailDone.has(s)) { tail.away = 0; tail.told = false; tail.spot = false; return; }
+    /* 곁에서만 들리는 말 */
+    if (s.scene && !done.has(s) && scene.owner !== s && !scene.on && free && calm() && beside(s))
+      play(s.scene, { owner: s, ok: () => beside(s), onEnd: () => done.add(s),
+                      away: s.away || (s.min ? '들켰다 — 물러나면 다시 걷습니다' : '멀어서 들리지 않는다 — 다가가면 이어집니다') });
     const L = legNow(s);
     if (!L) {                                    // 마지막 표적까지 길 끝에 닿았다
       for (const leg of legsOf(s)) for (const x of W.get(leg.at).npcs) if (x.id === leg.npc || x.lead === leg.npc) x.stall = false;
+      tail.spot = false;
+      if (s.scene && !done.has(s)) return;       // 아직 하시는 말씀이 남았다
       tailDone.add(s);
       Q.on('tail', s.npc || null);
       return;
@@ -487,8 +525,18 @@
     const n = L.n;
     const crew = W.get(L.at).npcs.filter(x => x === n || x.lead === n.id);
     const here = g.map() === L.at;
-    const near = here && !n.off && g.distTo(n) <= (s.far || 5) * TILE;
-    for (const x of crew) { touch(x); x.go = true; x.stall = !(near && free); }
+    const gap = tailGap(L), near = gap <= (s.far || 5);
+    if (s.min && here && !n.off && free) {
+      if (gap >= s.min) tail.out = s;
+      if (!tail.spot && gap < s.min && tail.out === s) {          // 다가섰다 — 뒤의 횃불이 돌아선다
+        tail.spot = true;
+        Q.rec('seen', 1);
+        if (NS.Audio) NS.Audio.play('door', 0.5);
+        if (s.seen) g.toast(null, Q.txt(s.seen), null, true);
+      } else if (tail.spot && gap >= s.min + 0.6) tail.spot = false;
+    }
+    for (const x of crew) { touch(x); x.go = true; x.stall = !(near && free) || tail.spot; }
+    if (tail.spot) n.dir = faceMe(n);
     if (near) tail.seen = s;
     if (!here || near || tail.seen !== s) { tail.away = 0; tail.told = false; return; }
     tail.away += dt;
@@ -497,6 +545,82 @@
       Q.rec('lost', 1);                          // «놓침» — 하루를 막지 않고 기록에만 남습니다
       if (s.lost) g.toast(null, s.lost);
     }
+  }
+  function faceMe(n) {                             // 그 사람이 나를 보는 쪽
+    const p = Game().player, dx = (p.x + p.w / 2) - (n.x + n.w / 2), dy = (p.y + p.h / 2) - (n.y + n.h / 2);
+    return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  }
+  /* 따라가는 둘레 — 낮에는 바닥에(onFloor), 어두울 때는 어둠 위에(onDraw). 가만히 있어도 점선이 천천히 돕니다 */
+  function ringDraw(ctx, ox, oy, t, over) {
+    const s = Q.step(), g = Game();
+    if (!g || !s || s.goal !== 'tail' || !s.ring || tailDone.has(s)) return;
+    if (!!(NS.Clock && NS.Clock.dark() > 0.3) !== over) return;
+    const L = tailHead(s);
+    if (!L || L.n.off || g.map() !== L.at) return;
+    const cx = L.n.x + L.n.w / 2 - ox, cy = L.n.y + L.n.h / 2 - oy, d = tailGap(L);
+    const one = (r, rgb, ok) => {
+      ctx.save();
+      ctx.lineWidth = 2; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -t * 9;
+      ctx.strokeStyle = `rgba(${rgb},${ok ? 0.9 : 0.45})`;
+      ctx.beginPath(); ctx.arc(cx, cy, r * TILE, 0, 6.2832);
+      if (ok && !over) { ctx.fillStyle = `rgba(${rgb},.07)`; ctx.fill(); }
+      ctx.stroke();
+      ctx.restore();
+    };
+    if (s.min) one(s.min, tail.spot ? '224,102,90' : '128,176,226', true);
+    else one(s.far || 5, '242,200,107', d <= (s.far || 5));
+  }
+
+  /* ══════════════════════════════════════════
+     칸까지 가기 (reach) — 자리(npc) 곁 r 칸(기본 1.2) 안에 닿으면 끝. 서서 기다릴 것이 없습니다
+     (앞뜰로 나간다 · 내가 먼저 들어간다). scene 을 달면 가는 동안 띠가 흐르고, 둘 다 끝나야 끝납니다
+       할 일 { goal:'reach', at, npc(자리), r, scene }
+     ══════════════════════════════════════════ */
+  const reached = new Set();
+  Q.addGoal('reach', {
+    met: s => reached.has(s) && (!s.scene || done.has(s)),
+    prog: s => (reached.has(s) ? 1 : 0),
+    targets: s => (reached.has(s) ? [] : [{ map: s.at, npc: s.npc }])
+  });
+  function reachTick(free) {
+    const s = Q.step();
+    if (!s || s.goal !== 'reach' || !free) return;
+    if (s.scene && !done.has(s) && scene.owner !== s && !scene.on && calm()) play(s.scene, { owner: s, onEnd: () => done.add(s) });
+    if (!reached.has(s) && within(s, s.r || 1.2)) { reached.add(s); Q.on('reach', s.npc); }
+  }
+
+  /* ══════════════════════════════════════════
+     일이 벌어질 때마다 다른 길로 (moves) — 사람의 moves:[{ on:'깃발', path:[[c, r], …], dir, speed }, …].
+     깃발이 설 때마다 지금 선 자리에서 그 길을 걷고, 길 끝에서 dir 쪽을 봅니다 (한 사람씩 발을 씻기며 다가오시는 그분).
+     여러 깃발이 함께 서 있으면 맨 나중 것. sit 을 단 사람은 걷는 동안에만 일어섭니다
+     ══════════════════════════════════════════ */
+  function movesTick() {
+    const g = Game(), w = g && g.world();
+    if (!w) return;
+    for (const n of w.npcs) {
+      if (!n.moves || n.off) continue;
+      let k = -1;
+      n.moves.forEach((m, i) => { if (Q.flag(m.on)) k = i; });
+      if (k >= 0 && n.moveAt !== k) {
+        const m = n.moves[k];
+        touch(n);
+        if (!n.was) n.was = { mode: n.mode, path: n.path, speed: n.speed };
+        Object.assign(n, { moveAt: k, mode: 'march', go: true, arrived: false, pathIdx: 0, stuckT: 0, speed: m.speed || n.was.speed || 40,
+                           path: m.path.map(([c, r]) => ({ x: c * TILE + (TILE - n.w) / 2, y: r * TILE + TILE - n.h - 6 })) });
+      }
+      if (k >= 0 && n.arrived && n.moves[k].dir) n.dir = n.moves[k].dir;
+    }
+  }
+
+  /* 앉는 자리 (덩이의 sitAt:{ 장소:[c, r] }) — 그 칸에 서서 발을 멈추면 바닥에 앉습니다 (다락방의 내 자리).
+     눈물 (할 일의 tears) — 그 할 일이 떠 있는 동안 화면이 젖어 흐려집니다 */
+  const cvEl = document.getElementById('screen');
+  let wetEyes = false;
+  function bodyTick() {
+    const g = Game(), P = Q.plan(), s = Q.step(), at = g && P && P.sitAt && P.sitAt[g.map()], p = g && g.player;
+    if (p) p.sit = !!(at && Math.hypot(p.x + p.w / 2 - (at[0] + 0.5) * TILE, p.y + p.h / 2 - ((at[1] + 1) * TILE - 12)) < 20);
+    const cry = !!(s && s.tears);
+    if (cry !== wetEyes && cvEl) { wetEyes = cry; cvEl.classList.toggle('is-tears', cry); }
   }
 
   /* ══════════════════════════════════════════
@@ -705,8 +829,8 @@
     act.done.clear(); act.mid.clear(); act.turn.clear(); act.fill = 0; act.n = null; act.last = null;
     esc.map = null; esc.trail.length = 0; penT = 0;
     miniDone.clear(); mini.s = null;
-    tailDone.clear(); followDone.clear(); cutDone.clear(); trail.length = 0;
-    tail.away = 0; tail.told = false; tail.seen = null;
+    tailDone.clear(); followDone.clear(); cutDone.clear(); reached.clear(); trail.length = 0;
+    Object.assign(tail, { away: 0, told: false, seen: null, out: null, spot: false });
     cut.s = null; cut.out = 0; if (el.cut) el.cut.classList.remove('is-on');
     fx.flash = 0;
     untouch();
@@ -726,11 +850,13 @@
     g.onTick((dt, free) => {
       cutTick(dt, free);
       goalTick(); sceneTick(free);
-      followTick(dt); escortTick(dt); penTick(dt); tailTick(dt, free); actTick(dt, free); miniTick(dt, free);
-      renameTick();
+      followTick(dt); escortTick(dt); penTick(dt); tailTick(dt, free); reachTick(free); actTick(dt, free); miniTick(dt, free);
+      renameTick(); movesTick(); bodyTick();
       tickScene(dt, free);
       fxTick(dt); dawnTick();
     });
+    g.onFloor((ctx, ox, oy, t) => ringDraw(ctx, ox, oy, t, false));
+    g.onDraw((ctx, ox, oy, t) => ringDraw(ctx, ox, oy, t, true));
     g.onDraw(actDraw);
     g.onDraw(fxDraw);
     return true;
@@ -747,7 +873,11 @@
       return Object.assign({ i: scene.i, n: scene.lines.length, paused: scene.paused }, l, { w: T(l.w), t: T(l.t) });
     },
     /* 자동 시험(하네스)이 들여다보는 창구 — 게임 규칙은 건드리지 않습니다 */
-    peek: () => ({ act: act.n ? act.n.id : null, fill: act.fill, turn: actTurn(Q.step() || {}), cut: !!cut.s, tailAway: tail.away }),
+    peek: () => {
+      const s = Q.step(), L = s && s.goal === 'tail' ? tailHead(s) : null;
+      return { act: act.n ? act.n.id : null, fill: act.fill, turn: actTurn(s || {}), cut: !!cut.s, tailAway: tail.away,
+               tail: L ? { map: L.at, id: L.n.id, gap: tailGap(L), spot: tail.spot } : null };
+    },
     coach: f => { coaches.push(f); }, coachLine,
     npcAt, findNpc,
     all: () => Object.keys(stories)
