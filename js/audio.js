@@ -28,7 +28,9 @@
     gate:   'bgm_gate.mp3',
     grove:  'bgm_grove.mp3',
     roof:   'bgm_roof.mp3',
-    hall:   'bgm_gate.mp3'            // 관정 — 성문의 곡을 그대로 (안팎을 오가도 곡이 처음부터 다시 흐르지 않습니다)
+    hall:   'bgm_gate.mp3',           // 관정 — 성문의 곡을 그대로 (안팎을 오가도 곡이 처음부터 다시 흐르지 않습니다)
+    upper:  'bgm_roof.mp3',           // 큰 다락방 — 옥상의 곡을 그대로
+    shore:  'bgm_grove.mp3'           // 디베랴 호숫가 — 성 밖의 곡
   };
   const SFX = { step: 'sfx_step.wav', talk: 'sfx_talk.wav', door: 'sfx_door.wav',
                 quest: 'sfx_quest.wav' };     // 할 일 하나를 끝냈을 때
