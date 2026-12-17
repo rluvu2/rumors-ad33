@@ -239,16 +239,35 @@
     c.key = k; c.kind = 'char'; c.cols = 1; c.rows = 1.5;
     c.fw = 1; c.fh = 1; c.w = 32; c.h = 48;
   }
+  /* ── 탄 사람 — 짐승과 탄 사람을 한 장에 (나귀 탄 예수) ──
+     인물 그림처럼 방향마다 한 장씩: 정면(다가옴) · _side(오른쪽 기준, 왼쪽은 뒤집어) · _back(멀어짐).
+     예전에는 짐승 그림 위에 사람 그림을 무릎 위까지 잘라 얹었습니다. 다리가 없어 «안장 위에 선 사람» 처럼 보이고,
+     위아래로 걸을 때는 옆모습 나귀에 앞모습 사람이 얹혀 따로 노는 것 같았습니다.
+     그래서 앉은 허벅지 · 옆구리로 늘어진 다리 · 등 뒤로 덮인 겉옷까지, 나귀는 정면 · 후면도 새로 그려 한 장에 담았습니다.
+     mount 를 단 사람을 그릴 때 그 짝(rider + mount)의 그림이 있으면 이것을, 없으면 예전처럼 잘라 얹습니다 (js/player.js 의 draw).
+     top — 그림 맨 위에서 머리(후광) 꼭대기까지 비운 줄 수 (이름표 높이 · js/player.js 의 tall) */
+  const RIDES = {
+    "b01_jesus_ride": { name:"나귀 탄 예수", rider:"b01_jesus", mount:"x15_donkey", w:64, h:72, top:6,
+                        note:"나귀 새끼 위에 겉옷을 얹고 타심 (막 11:7) — 나귀 자리는 x15_donkey 와 같아 발굽 밑이 그림 밑에서 4px 위" },
+  };
+  for (const k in RIDES) { const r = RIDES[k]; r.key = k; r.kind = 'ride'; }
+  /* 이 사람이 이 짐승을 탄 그림이 있나 — 키를 돌려주고, 없으면 null */
+  function rideOf(rider, mount) {
+    for (const k in RIDES) if (RIDES[k].rider === rider && RIDES[k].mount === mount) return k;
+    return null;
+  }
+
   /* 규격을 물을 때 g01_laborer_side 같은 방향 그림은 대표 키로 되돌려 본다 */
   function meta(key) {
-    return ATLAS[key] || CHARS[key] || CHARS[key.replace(/_(side|back)$/, '')] || null;
+    const base = key.replace(/_(side|back)$/, '');
+    return ATLAS[key] || CHARS[key] || RIDES[key] || CHARS[base] || RIDES[base] || null;
   }
 
   /* ══════════════════════════════════════════
      방향 — 인물이 어느 쪽을 보느냐에 따라 어느 장을 쓸지
      ══════════════════════════════════════════ */
   const POSE = { down: '', up: '_back', left: '_side', right: '_side' };
-  const poseKeys = key => (CHARS[key] ? [key, key + '_side', key + '_back'] : [key]);
+  const poseKeys = key => ((CHARS[key] || RIDES[key]) ? [key, key + '_side', key + '_back'] : [key]);
   const usable = key => { const i = IMG[key]; return !!i && !i.broken; };
 
   /* 측면 그림은 오른쪽을 보고 있으므로 왼쪽으로 갈 때만 뒤집는다.
@@ -361,6 +380,6 @@
     ctx.restore();
   }
 
-  NS.Assets = { TILE, ROOT, ATLAS, CHARS, IMG, meta, pathOf, poseOf, poseKeys,
+  NS.Assets = { TILE, ROOT, ATLAS, CHARS, RIDES, IMG, meta, rideOf, pathOf, poseOf, poseKeys,
                 load, draw, drawFlipped, drawChar, drawCharEdge, missing };
 })();

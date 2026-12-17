@@ -1470,7 +1470,11 @@
       m.fpal.forEach(k => keys.add(k));
       m.dpal.forEach(k => keys.add(k));
       m.objs.forEach(o => keys.add(o.a));
-      m.npcs.forEach(n => { for (const k of [n.char, n.sprite, n.mount, n.carry]) if (k) keys.add(k); });
+      m.npcs.forEach(n => {
+        for (const k of [n.char, n.sprite, n.mount, n.carry]) if (k) keys.add(k);
+        const ride = n.char && n.mount && NS.Assets.rideOf ? NS.Assets.rideOf(n.char, n.mount) : null;   // 나귀 탄 예수 — 한 장 그림
+        if (ride) keys.add(ride);
+      });
     }
     return [...keys];
   }

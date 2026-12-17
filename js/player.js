@@ -418,7 +418,8 @@
 
   /* ── 앉은 사람 · 탄 사람 · 인 사람 ──
      인물 그림은 선 모습 한 벌뿐입니다. 그래서 무릎 아래를 자르고 그만큼 내려 얹어
-     바닥에 앉은 모습(sit)과 짐승 등에 오른 모습(mount)을 냅니다 — 새 그림을 그리지 않습니다 */
+     바닥에 앉은 모습(sit)과 짐승 등에 오른 모습(mount)을 냅니다.
+     탄 사람은 그 짝을 한 장에 그린 그림(js/assets.js 의 RIDES — 나귀 탄 예수)이 있으면 그것을 씁니다 */
   const SIT = 15;                              // 앉으면 이만큼 내려앉는다 (px)
   const RIDE = { cut: 38, up: 10, back: 4 };   // 등 위로 보이는 윗몸 · 짐승 그림 꼭대기보다 높이 · 꼬리 쪽으로
   const LOAD = { over: 3, h: 13 };             // 머리에 인 짐 — 머리와 겹치는 깊이 · 짐의 키
@@ -426,8 +427,18 @@
 
   /* 그림의 키 — 이름표와 말풍선을 얹을 높이 (main.js 의 headTop) */
   function tall(e) {
-    if (e.char) return (e.mount ? A.ATLAS[e.mount].h + RIDE.up : A.CHARS[e.char].h - sunk(e)) + (e.carry ? LOAD.h - LOAD.over : 0);
+    if (e.char) return (e.mount ? rideTall(e) : A.CHARS[e.char].h - sunk(e)) + (e.carry ? LOAD.h - LOAD.over : 0);
     return e.sprite ? A.ATLAS[e.sprite].h : 29;
+  }
+  /* 탄 사람을 한 장에 그린 그림 — 있고 받아 두었으면 그 키 */
+  function rideArt(e) {
+    const k = A.rideOf ? A.rideOf(e.char, e.mount) : null, img = k ? A.IMG[k] : null;
+    return img && !img.broken ? k : null;
+  }
+  /* 탄 사람의 키 — 한 장 그림이면 머리(후광) 꼭대기까지, 아니면 짐승 그림 위로 RIDE.up 만큼 */
+  function rideTall(e) {
+    const k = rideArt(e), R = k ? A.meta(k) : null;
+    return R ? R.h - R.top : A.ATLAS[e.mount].h + RIDE.up;
   }
   /* 위에서 cut 픽셀까지만 */
   function bust(ctx, e, dx, dy, cut) {
@@ -469,6 +480,15 @@
       const m = A.CHARS[e.char], k = sunk(e);
       const dx = Math.round(footX - m.w / 2), dy = Math.round(footY - m.h + 2 - bob);
       if (e.mount) {                             // 짐승을 발치에, 사람은 그 등 위에
+        /* 한 장 그림 — 방향마다 한 장(정면 · 측면 · 후면). 나귀 자리가 x15_donkey 와 같아 발치도 그대로입니다 */
+        const art = rideArt(e);
+        if (art) {
+          const R = A.meta(art);
+          const ax = Math.round(footX - R.w / 2), ay = Math.round(footY - R.h + 2 - bob);
+          if (opt && opt.edge && A.drawCharEdge) A.drawCharEdge(ctx, art, e.dir, ax, ay);   // 외곽선 1px (손맛 J5)
+          A.drawChar(ctx, art, e.dir, ax, ay);
+          return;
+        }
         const b = A.ATLAS[e.mount], left = e.dir === 'left';
         const bx = Math.round(footX - b.w / 2), by = Math.round(footY - b.h + 2 - bob);
         if (left) A.drawFlipped(ctx, e.mount, bx, by); else A.draw(ctx, e.mount, bx, by);

@@ -763,6 +763,29 @@
       ]
     },
     {
+      "key": "b01_jesus_ride",
+      "name_ko": "나귀 탄 예수",
+      "category": "성경 인물",
+      "note": "나귀 새끼 위에 겉옷을 얹고 타심 (막 11:7). b01_jesus 의 윗몸에 앉은 허벅지 · 늘어진 다리 · 등 뒤 겉옷을 더하고, 나귀(x15_donkey)를 정면 · 후면으로 새로 그려 한 장에",
+      "sprite_tiles": [
+        2,
+        2.25
+      ],
+      "sprite_px": [
+        64,
+        72
+      ],
+      "footprint_tiles": [
+        2,
+        1
+      ],
+      "variants": [
+        "b01_jesus_ride.png (정면 — 다가옴)",
+        "b01_jesus_ride_side.png (측면, 오른쪽 기준)",
+        "b01_jesus_ride_back.png (후면 — 멀어짐)"
+      ]
+    },
+    {
       "key": "b02_mary_mother",
       "name_ko": "마리아(예수의 모친)",
       "category": "성경 인물",
