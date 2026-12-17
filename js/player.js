@@ -478,7 +478,11 @@
         return;
       }
       if (e.dip > 2) ripple(ctx, footX, footY, e); else shadow(ctx, footX, footY, e.w + (k ? 4 : 0));
-      if (k) bust(ctx, e, dx, dy + k, m.h - k); else A.drawChar(ctx, e.char, e.dir, dx, dy);
+      if (k) bust(ctx, e, dx, dy + k, m.h - k);
+      else {
+        if (opt && opt.edge && A.drawCharEdge) A.drawCharEdge(ctx, e.char, e.dir, dx, dy);   // 외곽선 1px (손맛 J5) — 물에 잠긴 몸은 빼 둡니다
+        A.drawChar(ctx, e.char, e.dir, dx, dy);
+      }
       load(ctx, e, dx, dy + k);
       return;
     }

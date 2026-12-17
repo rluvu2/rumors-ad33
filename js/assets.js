@@ -335,6 +335,32 @@
     else draw(ctx, p.key, dx, dy);
   }
 
+  /* 외곽선 1px (손맛 J5 — README «손맛 · 읽힘 · 마찰») — 인물 그림의 실루엣을 어둡게 한 장씩 구워 두고(그림마다 한 번),
+     네 방향으로 1px 씩 밀어 찍은 위에 그림을 얹습니다. 주인공 · 찾아갈 사람 · 말 걸 사람만 (main.js 의 edges) */
+  const EDGE = {};
+  function edgeOf(key) {
+    if (EDGE[key]) return EDGE[key];
+    const img = IMG[key], m = meta(key);
+    if (!m || !img || img.broken || !img.complete || !img.naturalWidth) return null;   // 다 받기 전에는 굽지 않습니다
+    const c = document.createElement('canvas');
+    c.width = m.w; c.height = m.h;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = 'rgba(14,11,8,.88)';
+    g.fillRect(0, 0, m.w, m.h);
+    return (EDGE[key] = c);
+  }
+  function drawCharEdge(ctx, key, dir, dx, dy) {
+    const p = poseOf(key, dir), sil = edgeOf(p.key);
+    if (!sil) return;
+    ctx.save();
+    if (p.flip) { ctx.translate(dx + sil.width, dy); ctx.scale(-1, 1); dx = 0; dy = 0; }
+    ctx.drawImage(sil, dx - 1, dy); ctx.drawImage(sil, dx + 1, dy);
+    ctx.drawImage(sil, dx, dy - 1); ctx.drawImage(sil, dx, dy + 1);
+    ctx.restore();
+  }
+
   NS.Assets = { TILE, ROOT, ATLAS, CHARS, IMG, meta, pathOf, poseOf, poseKeys,
-                load, draw, drawFlipped, drawChar, missing };
+                load, draw, drawFlipped, drawChar, drawCharEdge, missing };
 })();

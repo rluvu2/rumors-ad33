@@ -1378,13 +1378,26 @@
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
 
+  /* 말풍선이 톡 (손맛 J3) — 말 걸 상대가 바뀌는 순간 0.18초에 걸쳐 밑에서 솟았다가(살짝 넘쳤다가) 제자리에 앉습니다.
+     움직임 줄이기 설정이면 곧바로 제자리 */
+  let popWas = null, popT = -9;
+  function popOf(t) {
+    const u = (t - popT) / 0.18;
+    if (u >= 1 || u < 0 || calmMotion()) return { dy: 0, a: 1 };
+    const e = 1 + 2.4 * Math.pow(u - 1, 3) + 1.4 * Math.pow(u - 1, 2);      // 넘쳤다 돌아오는 곡선
+    return { dy: Math.round((1 - e) * 6), a: Math.min(1, u * 2.5) };
+  }
+
   /* 말풍선 — 지금 SPACE 로 말 걸 수 있는 사람 위에 */
   function drawBubble(cx, by, t) {
-    const x = Math.round(cx - 7), y = Math.round(by - 12 + Math.sin(t * 4) * 1.5);
+    const p = popOf(t), ga = ctx.globalAlpha;
+    const x = Math.round(cx - 7), y = Math.round(by - 12 + Math.sin(t * 4) * 1.5) + p.dy;
+    ctx.globalAlpha = ga * p.a;
     ctx.fillStyle = 'rgba(18,22,19,.86)';
     ctx.fillRect(x, y, 14, 10); ctx.fillRect(x + 5, y + 10, 4, 2);
     ctx.fillStyle = '#8ECDAE';
     ctx.fillRect(x + 3, y + 4, 2, 2); ctx.fillRect(x + 6, y + 4, 2, 2); ctx.fillRect(x + 9, y + 4, 2, 2);
+    ctx.globalAlpha = ga;
   }
 
   /* 물건 위의 말풍선 — 지금 SPACE 가 닿는 물건(종려나무 · 문 · 좌판 · 살펴볼 것) 위에.
@@ -1412,13 +1425,15 @@
     return { x: o.c * TILE + a.w / 2, y: o.r * TILE };
   }
   function drawObjBubble(o, ox, oy, t) {
-    const p = objAnchor(o), g = GLYPH[objKind(o)];
-    const x = Math.round(p.x - ox - 7), y = Math.round(p.y - oy - 13 + Math.sin(t * 4) * 1.5);
+    const p = objAnchor(o), g = GLYPH[objKind(o)], pop = popOf(t), ga = ctx.globalAlpha;
+    const x = Math.round(p.x - ox - 7), y = Math.round(p.y - oy - 13 + Math.sin(t * 4) * 1.5) + pop.dy;
+    ctx.globalAlpha = ga * pop.a;
     ctx.fillStyle = 'rgba(18,22,19,.86)';
     ctx.fillRect(x, y, 14, 10); ctx.fillRect(x + 5, y + 10, 4, 2);
     ctx.fillStyle = '#F2C86B';
     for (let j = 0; j < g.length; j++)
       for (let i = 0; i < 5; i++) if (g[j][i] === '#') ctx.fillRect(x + 4 + i, y + 2 + j, 1, 1);
+    ctx.globalAlpha = ga;
   }
 
   /* 지금 찾아가야 할 사람·물건 위에 붙는 금색 표지.
@@ -1745,10 +1760,17 @@
     const nearObj = rc && handsFree ? rc.obj : null;
     /* 길게 누르기 대상 앞에서도 «살펴보기» 단추가 밝아집니다 (js/story.js 의 act) */
     paintPad(handsFree && !!(near || nearObj || (NS.Story && NS.Story.peek().act)));
-    const opt = { heroImg, sheetMode };
+    /* 말풍선이 톡 (손맛 J3) — 말 걸 상대가 바뀐 순간을 적어 둡니다 */
+    const popKey = near || nearObj || null;
+    if (popKey !== popWas) { popWas = popKey; popT = t; }
+    /* 외곽선 1px (손맛 J5) — 주인공 · 지금 찾아갈 사람(▼) · 말 걸 사람만. 바닥과 건물은 낮은 대비 그대로 */
+    const edges = new Set([player]);
+    for (const s of goalSpots(w)) if (s.n) edges.add(s.n);
+    if (near) edges.add(near);
+    const opt = { heroImg, sheetMode, edge: false };
     for (const d of draws) {
       if (d.obj) A.draw(ctx, d.obj.a, d.dx, d.dy);
-      else if (!d.ent.ghost) Actors.draw(ctx, d.ent, d.ent.x - ox, d.ent.y - oy, opt);
+      else if (!d.ent.ghost) { opt.edge = edges.has(d.ent); Actors.draw(ctx, d.ent, d.ent.x - ox, d.ent.y - oy, opt); }
     }
     if (w.def.dark) {                                  // 좁은 골목·실내의 어둠
       const px = player.x + player.w / 2 - ox, py = player.y + player.h / 2 - oy;
